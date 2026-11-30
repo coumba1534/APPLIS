@@ -8,7 +8,7 @@ import { daysBetween } from '../store';
 import { Moon, Stars, StarBurst } from './RamadanArt';
 import { APP_NAME } from '../brand';
 import { toast } from '../ui';
-import { GenderChoice, RestoreForm } from './Profile';
+import { GenderChoice } from './Profile';
 import { update } from '../store';
 import {
   createGroup, findGroup, requestJoin, cancelRequest, acceptRequest, refuseRequest, removeMember, leaveGroup,
@@ -72,21 +72,7 @@ export function Group() {
     <>
       {s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />}
       {reading}
-      {!s.group && !s.groupRequest && !s.rgroupRequest && <FindMyGroup />}
     </>
-  );
-}
-
-/** Nouveau téléphone : retrouver son groupe (et toute sa progression) avec le code personnel. */
-function FindMyGroup() {
-  const [open, setOpen] = useState(false);
-  if (!open) return <button class="link find-group" onClick={() => setOpen(true)}>Nouveau téléphone ? Retrouver mon groupe</button>;
-  return (
-    <div class="card">
-      <h3>Retrouver mon groupe</h3>
-      <p class="note">Entrez votre code personnel (KHTM-…), noté sur votre ancien téléphone dans Réglages › Mon code personnel. Votre groupe, votre rôle et toute votre progression reviennent.</p>
-      <RestoreForm onCancel={() => setOpen(false)} replaceWarning />
-    </div>
   );
 }
 
