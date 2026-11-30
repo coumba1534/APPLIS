@@ -98,6 +98,24 @@ function dayItems(s: State, id: TrackId, date: string, day: number, items: Item[
   const checked = new Set(t.sessions[day] ?? []);
   const prefix = id === 'ramadan' ? '🌙 ' : '';
   const p = portion(N, day);
+  // Lecture toujours à la suite : en retard aujourd'hui, le rappel indique où reprendre (et non la part du jour).
+  const missed = date === todayISO() ? Array.from({ length: Math.min(day - 1, N) }, (_, i) => i + 1).filter((d) => !t.done.includes(d)) : [];
+  if (missed.length) {
+    const first = missed[0];
+    const chk = new Set(t.sessions[first] ?? []);
+    const nextS = sessionsFor(prog, portion(N, first)).find((x) => !chk.has(x.index));
+    const page = nextS?.pageFrom ?? portion(N, first)[0];
+    const late = `${missed.length} jour${missed.length > 1 ? 's' : ''} de retard`;
+    if (s.reminders.sessions) {
+      for (const sess of sessionsFor(prog, p)) {
+        if (checked.has(sess.index)) continue;
+        items.push({ at: atTime(date, timeFor(prog.id, sess.index, sess.defaultTime)), title: `${prefix}${sess.label} · reprendre page ${page}`, body: `Vous avez ${late} : votre lecture reprend page ${page}, à la suite. Bismillah !`, tag: `${date}:${id}:s${sess.index}` });
+      }
+    }
+    const evening = id === 'ramadan' ? s.ramadan?.extras?.evening !== false : s.reminders.lateEvening;
+    if (evening) items.push({ at: atTime(date, id === 'ramadan' ? '22:30' : '21:00'), title: `${prefix}Encore un peu de lecture ce soir`, body: `${late} : reprenez page ${page}, à la suite. Courage !`, tag: `${date}:${id}:soir` });
+    return;
+  }
   if (s.reminders.sessions) {
     for (const sess of sessionsFor(prog, p)) {
       if (checked.has(sess.index)) continue;

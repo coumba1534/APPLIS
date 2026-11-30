@@ -11,7 +11,14 @@ import { ramadanStart, ramadanName, ramadanEnd, ramadanTest, setRamadanTest, day
  * Rattrapage d'un jour manqué : la portion de ce jour est lue en `parts` morceaux égaux,
  * un morceau par jour en plus de la lecture normale.
  */
-export interface CatchPlan { day: number; parts: number; partsDone: number; lastDay: string | null }
+/**
+ * Rattrapage sur 2 jours (lecture toujours à la suite) : le jour où il a été choisi (`since`), on lit jusqu'à la séance
+ * `until` (jour, séance) ; le lendemain, jusqu'à la fin de la part du jour, et on est à jour.
+ * (Les anciens rattrapages « par morceaux », lus à côté de la part du jour, ne sont plus utilisés.)
+ */
+export interface CatchPlan { mode: 'two'; since: string; until: { day: number; index: number } }
+/** Clé spéciale dans `sessions` : « J'ai lu jusqu'à… » arrêté au milieu d'une séance (numéro absolu du dernier verset lu). */
+export const UPTO_KEY = 'u';
 export interface ReaderPrefs { script: string; size: number; spacing: number | null; paper: boolean; french: boolean; layout?: 'scroll' | 'page' }
 
 export type KhatamKind = 'ramadan' | 'custom' | 'group';
@@ -224,7 +231,7 @@ function migrate(old: Record<string, unknown>): State {
   if (cp && cp.juz) {
     const [a, b] = portion(30, cp.juz);
     const parts = Math.max(1, Math.round(portionPages(a, b) / Math.max(1, cp.perDay)));
-    catchPlan = { day: cp.juz, parts, partsDone: Math.min(parts - 1, Math.round(cp.read / Math.max(1, cp.perDay))), lastDay: cp.lastDay };
+    catchPlan = null; void parts; // ancien rattrapage « par morceaux » : abandonné (lecture à la suite)
   }
   const { ramadanStart: _r, trialStart: _t, ...rest } = old;
   return { ...initial, ...(rest as Partial<State>), version: 2, khatam, history: [], customProgramme: [], catchPlan };
@@ -408,7 +415,7 @@ function commitDone(s: State, id: TrackId, doneSet: Set<number>, extra: TrackPat
   }
   // Un jour terminé autrement (séances cochées, « Je l'ai déjà lu ») n'a plus besoin de son rattrapage.
   const plan = 'catchPlan' in extra ? extra.catchPlan : t.catchPlan;
-  const catchPlan = plan && doneSet.has(plan.day) ? null : plan;
+  const catchPlan = plan && (plan as Partial<CatchPlan>).mode === 'two' ? plan : null;
   return { ...patchTrack(s, id, { done, khatam, ...extra, catchPlan }), history };
 }
 
@@ -440,18 +447,40 @@ export function setCatchPlan(plan: CatchPlan | null, id: TrackId = 'personal') {
   update((s) => patchTrack(s, id, { catchPlan: plan }));
 }
 
-/** Valide le morceau de rattrapage du jour. Renvoie true si le jour rattrapé est terminé. */
-export function readCatchUp(id: TrackId = 'personal'): boolean {
-  const plan = getTrack(state, id)?.catchPlan;
-  if (!plan) return false;
-  const partsDone = plan.partsDone + 1;
-  if (partsDone >= plan.parts) {
-    setDayDone(plan.day, true, id);
-    setCatchPlan(null, id);
-    return true;
-  }
-  setCatchPlan({ ...plan, partsDone, lastDay: todayISO() }, id);
-  return false;
+/**
+ * Coche des séances dans l'ordre (plusieurs jours possibles) et retient, s'il y a lieu, l'endroit exact où l'on s'est arrêté
+ * au milieu de la séance suivante. Les jours dont toutes les séances sont cochées deviennent lus.
+ */
+export function checkSessions(items: { day: number; index: number; total: number }[], upTo: number | null, id: TrackId = 'personal') {
+  update((s) => {
+    const t = getTrack(s, id);
+    if (!t) return {};
+    const sessions: Record<string, number[]> = { ...t.sessions };
+    const doneSet = new Set(t.done);
+    for (const it of items) {
+      const cur = new Set(sessions[it.day] ?? []);
+      cur.add(it.index);
+      sessions[it.day] = [...cur];
+      if (cur.size >= it.total) doneSet.add(it.day);
+    }
+    if (upTo === null) delete sessions[UPTO_KEY]; else sessions[UPTO_KEY] = [upTo];
+    return commitDone(s, id, doneSet, { sessions });
+  });
+}
+
+/** Décoche une séance (la dernière cochée de la file) ; son jour n'est plus lu. */
+export function uncheckSession(day: number, index: number, total: number, id: TrackId = 'personal') {
+  update((s) => {
+    const t = getTrack(s, id);
+    if (!t) return {};
+    const cur = new Set(t.sessions[day] ?? (t.done.includes(day) ? [...Array(total).keys()] : []));
+    cur.delete(index);
+    const doneSet = new Set(t.done);
+    doneSet.delete(day);
+    const sessions: Record<string, number[]> = { ...t.sessions, [day]: [...cur] };
+    delete sessions[UPTO_KEY];
+    return commitDone(s, id, doneSet, { sessions });
+  });
 }
 
 /** Vrai si le khatam a déjà un début de lecture (un jour terminé ou une séance cochée). */

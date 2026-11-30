@@ -693,3 +693,30 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 @keyframes ip-rise { from { opacity: .25; transform: scale(.7) } }
 @media (prefers-reduced-motion: no-preference) { .ip-moons span { display: block; animation: ip-rise .5s ease-out both } }
 @media (prefers-reduced-motion: reduce) { .ip-ui.hl { animation: none } .ip-sticky { transition: none } }
+
+/* ---- Lecture à la suite (30/11/2026) ---- */
+.sessions li { display: flex; gap: 8px; align-items: stretch }
+.sessions li > .sess { flex: 1; min-width: 0 }
+.sessions li.qday { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 2px 0; font-size: 12.5px }
+.sessions li.qday b { font-size: 12.5px; letter-spacing: .02em }
+.sessions li.qday small { opacity: .75 }
+.sess.locked { opacity: .5; cursor: default }
+.sess.locked input { cursor: default }
+.sess .lock { font-size: 13px; flex: 0 0 auto }
+.sess.next { box-shadow: 0 0 0 2px var(--saffron) inset }
+.sess input:disabled { cursor: default }
+.read-btn { flex: 0 0 auto; align-self: center; padding: 8px 12px; font-weight: 700 }
+.today .read-btn { color: inherit; border-color: currentColor; background: transparent }
+.choices { display: grid; gap: 8px }
+.choice { width: 100%; display: grid; gap: 2px; text-align: left; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer }
+.choice b { color: var(--ink) !important; font-size: 14px }
+.choice small { color: var(--muted); font-size: 12.5px }
+.choice.on { border-color: var(--saffron); box-shadow: 0 0 0 2px var(--saffron-soft) }
+.today .goal { font-weight: 700 }
+.upto .seg { display: grid; grid-template-columns: 1fr 1fr }
+.upto .stepper { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; text-align: center }
+.upto .stepper button { height: 48px; font-size: 22px; font-weight: 700 }
+.upto .stepper b { font: 800 30px var(--display, inherit); display: block }
+.upto .stepper small { display: block; font-size: 12px; color: var(--muted) }
+.upto .res { background: var(--teal-soft); border-radius: 12px; padding: 9px 11px; font-size: 13.5px; display: grid; gap: 2px }
+.upto-verse { display: grid; grid-template-columns: 1fr 110px; gap: 10px }

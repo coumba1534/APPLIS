@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
 import { groupPaused } from '../store';
-import { useStore, update, currentDay, toggleSession, setDayDone, readCatchUp, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, State, TrackId } from '../store';
+import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
+import type { State, TrackId, CatchPlan } from '../store';
+import type { Session } from '../data/programmes';
 import { ramadanEnd, useConfig } from '../config';
 import { programmeOf, sessionsFor } from '../data/programmes';
-import { portion, portionPages, juzTitle, arabicName, pagesLabel, dayLabel, pageSpan, isPageStart, refShort, splitEqual, sectionEnd, pn, wholeJuz } from '../data/khatam';
-import { TOTAL_PAGES, juzOf } from '../data/quran';
-import { toast } from '../ui';
+import { portion, portionPages, juzTitle, arabicName, pagesLabel, dayLabel, pageSpan, isPageStart, refShort, pn, wholeJuz } from '../data/khatam';
+import { TOTAL_PAGES, TOTAL_VERSES, juzOf, SURAHS, absOf, posOf, pageOf, pageFirstVerse, pagesBetween } from '../data/quran';
+import { toast, useSwipeClose } from '../ui';
 import { InstallCard } from './InstallCard';
 import { RamadanBanner } from './RamadanBanner';
 import { Moon } from './RamadanArt';
@@ -57,6 +59,8 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const pagesRange = (a: number, b: number) => { const [x, y] = pageSpan(a, b); return x === y ? `p. ${x}` : `p. ${x}–${y}`; };
 
 type Props = { openReader: (abs?: number) => void; onNewKhatam: () => void };
+/** Une séance de la file de lecture. */
+type Item = { day: number; s: Session; ok: boolean; total: number };
 
 export function Today(props: Props) {
   const s = useStore();
@@ -110,9 +114,11 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   const s = useStore();
   const t = getTrack(s, id);
   const k = t?.khatam ?? null;
-  const [showAllMissed, setShowAllMissed] = useState(false);
   const isRamadan = id === 'ramadan';
   const isGroup = id === 'group';
+  /** Fenêtre « J'ai lu jusqu'à… » ouverte ; toutes les séances de la file affichées. */
+  const [reading, setReading] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   // ---- Pas de khatam en cours ----
   if (!k) {
@@ -176,66 +182,139 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   const over = day > N;
   const cur = Math.min(day, N);
   const [a, b] = portion(N, cur);
-  const sessions = over ? [] : sessionsFor(prog, [a, b]);
   const total = portionPages(a, b);
-  const done = tDone.includes(cur);
-  const checked = new Set(tSessions[cur] ?? []);
-  const readToday = done ? total : sessions.filter((x) => checked.has(x.index)).reduce((t, x) => t + x.pages, 0);
-  const missed = Array.from({ length: Math.min(day - 1, N) }, (_, i) => i + 1).filter((d) => !tDone.includes(d));
-  const plan = t!.catchPlan;
-  // Jour manqué déjà commencé : on propose de cocher les séances qui restent.
-  const missedSessions = missed.length ? sessionsFor(prog, portion(N, missed[0])) : [];
-  const missedChecked = new Set(missed.length ? tSessions[missed[0]] ?? [] : []);
-  const missedLeft = missedSessions.filter((x) => !missedChecked.has(x.index));
-  const missedPartial = missedChecked.size > 0 && missedLeft.length > 0;
-  const catchDoneToday = plan?.lastDay === todayISO();
   const whole = wholeJuz(a, b);
   const showRange = !whole;
 
-  // Lien de lecture : au début de la portion, puis à la prochaine séance une fois qu'on a commencé.
-  const next = done ? undefined : sessions.find((x) => !checked.has(x.index));
-  const resume = done ? { label: 'Relire la portion du jour', from: a }
-    : checked.size > 0 && next ? { label: `Continuer de lire · ${next.label}`, from: next.a }
-    : { label: 'Lire la portion du jour', from: a };
-
-  const onSession = (index: number) => {
-    const unchecking = done || checked.has(index);
-    const completes = !unchecking && checked.size + 1 >= sessions.length;
-    toggleSession(cur, index, sessions.length, id);
-    toast(completes ? `Machallah ! ${dayName(N, cur)[0].toUpperCase() + dayName(N, cur).slice(1)} terminé` : unchecking ? 'Séance décochée' : 'Séance validée, machallah !');
-  };
-
-  // Rattrapage : la portion du jour manqué est lue en `parts` morceaux égaux.
-  let catchRow = null;
-  if (plan) {
-    const [pa, pb] = portion(N, plan.day);
-    const starts = splitEqual(pa, pb, plan.parts);
-    const i = Math.min(plan.parts - 1, catchDoneToday ? plan.partsDone - 1 : plan.partsDone);
-    const from = starts[i], to = sectionEnd(starts, i, pb);
-    const onCatch = () => {
-      if (catchDoneToday) { setCatchPlan({ ...plan, partsDone: plan.partsDone - 1, lastDay: null }, id); return; }
-      const finishedDay = readCatchUp(id);
-      toast(finishedDay ? `Machallah ! ${dayName(N, plan.day)} rattrapé` : `Rattrapage : ${plan.partsDone + 1}/${plan.parts} du ${dayName(N, plan.day)}`);
-    };
-    catchRow = (
-      <li>
-        <label class={`sess catch ${catchDoneToday ? 'ok' : ''}`}>
-          <input type="checkbox" checked={catchDoneToday} onChange={onCatch} />
-          <div><b>Rattrapage · {dayName(N, plan.day)}</b><small>{pagesLabel(portionPages(from, to))} · {pagesRange(from, to)} · {plan.partsDone - (catchDoneToday ? 1 : 0) + 1}/{plan.parts}</small></div>
-        </label>
-      </li>
-    );
+  // ---- La file de lecture, toujours dans l'ordre du mushaf ----
+  // Les jours en retard (non lus, avant aujourd'hui), puis la part d'aujourd'hui. Seule la prochaine séance se coche.
+  const upTo = tSessions[UPTO_KEY]?.[0] ?? null;
+  const missed = Array.from({ length: over ? N : cur - 1 }, (_, i) => i + 1).filter((d) => !tDone.includes(d));
+  const shownDays = over ? missed : [...missed, cur];
+  const queue: Item[] = [];
+  for (const d of shownDays) {
+    const ss = sessionsFor(prog, portion(N, d));
+    const checked = new Set(tSessions[d] ?? []);
+    for (const x of ss) queue.push({ day: d, s: x, ok: tDone.includes(d) || checked.has(x.index), total: ss.length });
   }
+  const pointer = queue.findIndex((q) => !q.ok);
+  const next = pointer >= 0 ? queue[pointer] : null;
+  /** Début de la lecture à reprendre : là où l'on s'est arrêté dans la prochaine séance. */
+  const nextFrom = next ? (upTo !== null && upTo >= next.s.a && upTo < next.s.b ? upTo + 1 : next.s.a) : null;
+  const lastOk = pointer === -1 ? queue.length - 1 : pointer - 1;
+
+  // Rattrapage sur 2 jours : aujourd'hui jusqu'à la séance `until`, demain jusqu'à la fin de la part du jour.
+  const raw = t!.catchPlan as Partial<CatchPlan> | null;
+  const plan = raw && raw.mode === 'two' && missed.length > 0 && (raw.since === todayISO() || addDays(raw.since!, 1) === todayISO()) ? raw as CatchPlan : null;
+  const goalIdx = plan && plan.since === todayISO()
+    ? queue.findIndex((q) => q.day === plan.until.day && q.s.index === plan.until.index)
+    : queue.length - 1;
+  const goalAt = goalIdx >= 0 ? goalIdx : queue.length - 1;
+  // Pour proposer « sur 2 jours » : la moitié de ce qui reste jusqu'à demain soir.
+  const tomorrow = cur < N && !over ? sessionsFor(prog, portion(N, cur + 1)) : [];
+  const left = pointer >= 0 ? queue.slice(pointer) : [];
+  const twoTotal = left.length + tomorrow.length;
+  const twoCount = Math.ceil(twoTotal / 2);
+  const canTwo = missed.length > 0 && tomorrow.length > 0 && twoCount < left.length;
+  const pagesOf = (items: { pages: number }[]) => items.reduce((x, y) => x + y.pages, 0);
+
+  const onCheck = (q: Item) => {
+    const completesDay = queue.filter((x) => x.day === q.day && !x.ok).length === 1;
+    checkSessions([{ day: q.day, index: q.s.index, total: q.total }], null, id);
+    const isToday = q.day === cur && !over;
+    toast(completesDay ? `Machallah ! ${cap(dayName(N, q.day))} ${isToday ? 'terminé' : 'rattrapé'}` : 'Séance validée, machallah !');
+  };
+  const onUncheck = (q: Item) => { uncheckSession(q.day, q.s.index, q.total, id); toast('Séance décochée'); };
+  /** « J'ai tout lu » : toutes les séances de la file jusqu'à l'objectif du jour. */
+  const allUntilGoal = () => queue.slice(Math.max(pointer, 0), goalAt + 1).filter((q) => !q.ok).map((q) => ({ day: q.day, index: q.s.index, total: q.total }));
+
+  // Séances regroupées par jour, dans l'ordre.
+  const groups: { day: number; items: { q: Item; i: number }[] }[] = [];
+  queue.forEach((q, i) => {
+    const g = groups[groups.length - 1];
+    if (g && g.day === q.day) g.items.push({ q, i }); else groups.push({ day: q.day, items: [{ q, i }] });
+  });
+  const LIMIT = 6;
+  let shownCount = 0;
+
+  const sessionList = (
+    <ul class="sessions">
+      {groups.map((g) => {
+        if (!showAll && shownCount >= LIMIT) return null;
+        const late = g.day !== cur || over;
+        return (
+          <>
+            {(missed.length > 0 || over) && <li class="qday"><b>{late ? `Jour ${g.day} · en retard` : `Jour ${g.day} · aujourd'hui`}</b><small>{pagesRange(...portion(N, g.day))}</small></li>}
+            {g.items.map(({ q, i }) => {
+              if (!showAll && shownCount >= LIMIT) return null;
+              shownCount++;
+              const isNext = i === pointer;
+              const canUndo = q.ok && i === lastOk;
+              const locked = !q.ok && !isNext;
+              const from = isNext && nextFrom !== null ? nextFrom : q.s.a;
+              const exact = isPageStart(from) && isPageStart(q.s.b + 1);
+              const beyond = plan && i > goalAt;
+              return (
+                <li key={`${q.day}-${q.s.index}`}>
+                  <label class={`sess ${q.ok ? 'ok' : ''} ${locked ? 'locked' : ''} ${isNext ? 'next' : ''}`}>
+                    <input type="checkbox" checked={q.ok} disabled={locked || (q.ok && !canUndo)}
+                      onChange={() => (q.ok ? onUncheck(q) : onCheck(q))} />
+                    <div>
+                      <b>{q.s.label}{beyond ? ' · demain' : ''}</b>
+                      <small>{isNext && from !== q.s.a ? `reprendre ${pagesRange(from, q.s.b)} · ` : `${q.s.detail ? `${q.s.detail} · ` : ''}${pagesLabel(q.s.pages)} · ${pagesRange(q.s.a, q.s.b)}`}{locked ? ' · à la suite' : ''}</small>
+                      {!exact && !locked && <small>{refShort(from)} → {refShort(q.s.b)}</small>}
+                    </div>
+                    {locked && <span class="lock" aria-hidden="true">🔒</span>}
+                  </label>
+                  {isNext && <button class="ghost read-btn" onClick={() => openReader(from)}>Lire</button>}
+                </li>
+              );
+            })}
+          </>
+        );
+      })}
+      {!showAll && queue.length > LIMIT && <li><button class="link" onClick={() => setShowAll(true)}>Voir les {queue.length - LIMIT} séances suivantes</button></li>}
+    </ul>
+  );
+
+  const todayDone = !over && tDone.includes(cur);
+  const behind = missed.length;
 
   return (
     <>
+      {behind > 0 && (
+        <div class="catchup on">
+          <b>{over ? `${behind} jour${behind > 1 ? 's' : ''} encore à lire` : `Vous avez ${behind} jour${behind > 1 ? 's' : ''} de retard`}</b>
+          <p>{isRamadan && s.ramadan && s.ramadan.joinedOn > k.start && !over
+            ? `Vous avez rejoint le khatm en cours de route. Votre lecture reprend ${next ? pagesRange(nextFrom!, next.s.b).replace(/–.*/, '') : ''}, à la suite, jusqu'au ${formatDate(ramadanEnd())}.`
+            : `Votre lecture reprend ${next ? `page ${pageSpan(nextFrom!, next.s.b)[0]}` : ''}, là où vous vous êtes arrêté${s.gender === 'f' ? 'e' : ''}. On lit toujours à la suite.`}</p>
+          {!over && (
+            <div class="choices">
+              <button class={`choice ${plan ? '' : 'on'}`} aria-pressed={!plan} onClick={() => { setCatchPlan(null, id); }}>
+                <b>Rattraper aujourd'hui</b><small>{pagesLabel(pagesOf(left.map((q) => q.s)))}, à la suite</small>
+              </button>
+              {canTwo && (
+                <button class={`choice ${plan ? 'on' : ''}`} aria-pressed={!!plan} onClick={() => {
+                  const until = left[twoCount - 1];
+                  setCatchPlan({ mode: 'two', since: todayISO(), until: { day: until.day, index: until.s.index } }, id);
+                  toast('Rattrapage sur 2 jours : vous serez à jour demain soir, in shaa Allah');
+                }}>
+                  <b>Rattraper sur 2 jours</b><small>≈ {pn(pagesOf([...left.map((q) => q.s), ...tomorrow]) / 2)} pages aujourd'hui et demain, au lieu de {pn(total)}</small>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {over ? (
         <div class="card">
           <h3>{isRamadan ? `${k.name} · dernier jour pour rattraper` : isGroup ? `${k.name} · la période est terminée` : 'La période est terminée'}</h3>
           <p>{tDone.length} jour{tDone.length > 1 ? 's' : ''} lu{tDone.length > 1 ? 's' : ''} sur {N}. {isRamadan
-            ? `Vous pouvez rattraper les jours manquants jusqu'au ${formatDate(ramadanEnd())}, dernier jour du Ramadan.`
-            : isGroup ? 'Vous pouvez encore rattraper les jours manquants.' : 'Vous pouvez encore rattraper les jours manquants, ou commencer un nouveau khatm.'}</p>
-          {catchRow && <ul class="sessions plain">{catchRow}</ul>}
+            ? `Vous pouvez terminer jusqu'au ${formatDate(ramadanEnd())}, dernier jour du Ramadan, toujours à la suite.`
+            : isGroup ? 'Vous pouvez encore terminer, toujours à la suite.' : 'Vous pouvez encore terminer, toujours à la suite, ou commencer un nouveau khatm.'}</p>
+          {sessionList}
+          <div class="links"><button class="link" onClick={() => setReading(true)}>J'ai lu jusqu'à…</button></div>
           {!isRamadan && !isGroup && <button class="btn teal" onClick={() => onNewKhatam()}>Commencer un nouveau khatm</button>}
         </div>
       ) : (
@@ -251,114 +330,39 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
           <div class="row"><span class="small">Jour {cur} sur {N}</span><span class="small">{pagesRange(a, b)}</span></div>
           <div class="row"><span class="juz">{juzTitle(a, b) ?? `Jour ${cur}`}</span><span class="ar">{arabicName(a, b)}</span></div>
           {showRange && <span class="small">{juzSpan(a, b)} · de {refShort(a)} à {refShort(b)} · {pagesLabel(total)}</span>}
-          <div>
-            <div class="row small" style="margin-bottom:6px"><span>Pages lues aujourd'hui</span><span>{pn(readToday)}/{pn(total)}</span></div>
-            <div class="bar"><i style={{ width: `${(readToday / total) * 100}%` }} /></div>
-          </div>
-          <ul class="sessions">
-            {sessions.map((x) => {
-              const ok = done || checked.has(x.index);
-              const exact = isPageStart(x.a) && isPageStart(x.b + 1);
-              return (
-                <li key={x.index}>
-                  <label class={`sess ${ok ? 'ok' : ''}`}>
-                    <input type="checkbox" checked={ok} onChange={() => onSession(x.index)} />
-                    <div>
-                      <b>{x.label}</b>
-                      <small>{x.detail ? `${x.detail} · ` : ''}{pagesLabel(x.pages)} · {pagesRange(x.a, x.b)}</small>
-                      {!exact && <small>{refShort(x.a)} → {refShort(x.b)}</small>}
-                    </div>
-                  </label>
-                </li>
-              );
-            })}
-            {catchRow}
-          </ul>
-          <button class={done ? 'btn soft' : 'btn'} onClick={() => { setDayDone(cur, !done, id); if (!done) toast('Machallah ! Jour terminé'); }}>
-            {done ? 'Annuler « jour terminé »' : 'Jour terminé'}
-          </button>
+          {plan && <span class="small goal">{plan.since === todayISO() ? `Rattrapage sur 2 jours · objectif aujourd'hui : jusqu'à ${pagesRange(queue[goalAt].s.a, queue[goalAt].s.b).replace(/^p\. (\d+–)?/, 'p. ')}` : 'Rattrapage sur 2 jours · aujourd\'hui, vous serez à jour'}</span>}
+          {sessionList}
+          {next ? (
+            <button class="btn" onClick={() => {
+              const items = allUntilGoal();
+              checkSessions(items, null, id);
+              toast(behind > 0 && !plan ? 'Machallah ! Vous êtes à jour' : 'Machallah ! Lecture du jour terminée');
+            }}>{behind > 0 ? (plan && plan.since === todayISO() ? "J'ai lu l'objectif du jour" : "J'ai tout lu, je suis à jour") : 'Jour terminé'}</button>
+          ) : todayDone && (
+            <button class="btn soft" onClick={() => { setDayDone(cur, false, id); }}>Annuler « jour terminé »</button>
+          )}
           {isRamadan && s.ramadan?.niyya && <div class="rm-niyya">{s.ramadan.niyya}</div>}
           <div class="links">
-            <button class="link" onClick={() => openReader(resume.from)}>{resume.label}</button>
+            {next && <button class="link" onClick={() => setReading(true)}>J'ai lu jusqu'à…</button>}
+            {!next && <button class="link" onClick={() => openReader(a)}>Relire la portion du jour</button>}
             {s.bookmark && <button class="link" onClick={() => openReader()}>Reprendre au marque-page</button>}
           </div>
         </div>
       )}
 
-      {plan ? (
-        <div class="catchup on">
-          <b>Rattrapage du {dayName(N, plan.day)}</b>
-          <p>{plan.partsDone}/{plan.parts} morceaux lus · un morceau par jour en plus de la lecture normale</p>
-          <div class="bar"><i style={{ width: `${(plan.partsDone / plan.parts) * 100}%` }} /></div>
-          <div class="opts"><button onClick={() => { setCatchPlan(null, id); toast('Rattrapage arrêté'); }}>Arrêter le rattrapage</button></div>
-        </div>
-      ) : missedPartial ? (
-        <div class="catchup on">
-          <b>{cap(dayName(N, missed[0]))} : il reste {missedLeft.length === 1 ? 'une séance' : `${missedLeft.length} séances`}</b>
-          <p>Vous l'avez commencé. Cochez ce qu'il reste dès que c'est lu.</p>
-          <ul class="sessions plain">
-            {missedLeft.map((x) => (
-              <li key={x.index}>
-                <label class="sess">
-                  <input type="checkbox" checked={false} onChange={() => {
-                    const last = missedLeft.length === 1;
-                    toggleSession(missed[0], x.index, missedSessions.length, id);
-                    toast(last ? `Machallah ! ${cap(dayName(N, missed[0]))} terminé` : 'Séance validée, machallah !');
-                  }} />
-                  <div><b>{x.label}</b><small>{pagesLabel(x.pages)} · {pagesRange(x.a, x.b)}</small></div>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <button class="link" onClick={() => openReader(missedLeft[0].a)}>Lire la suite du {dayName(N, missed[0])}</button>
-        </div>
-      ) : missed.length > 1 ? (
-        <div class="catchup">
-          <b>{missed.length} jours à rattraper</b>
-          <p>{isRamadan && s.ramadan && s.ramadan.joinedOn > k.start
-            ? `Vous avez rejoint le khatm en cours de route : lisez ces jours à votre rythme, jusqu'au ${formatDate(ramadanEnd())}.`
-            : 'Pas d\'inquiétude : lisez-les à votre rythme, en plus de la lecture du jour.'}</p>
-          <ul class="missed-list">
-            {(showAllMissed ? missed : missed.slice(0, 5)).map((d) => {
-              const [pa, pb] = portion(N, d);
-              return (
-                <li key={d}>
-                  <div><b>Jour {d}</b><small>{juzTitle(pa, pb) ? `${juzTitle(pa, pb)} · ` : ""}{pagesRange(pa, pb)}</small></div>
-                  <button class="ghost" onClick={() => openReader(pa)}>Lire</button>
-                  <button class="ghost ok" onClick={() => { setDayDone(d, true, id); toast(`Machallah ! ${cap(dayName(N, d))} rattrapé`); }}>Lu ✓</button>
-                </li>
-              );
-            })}
-          </ul>
-          {missed.length > 5 && <button class="link" onClick={() => setShowAllMissed(!showAllMissed)}>{showAllMissed ? 'Voir moins' : `Voir les ${missed.length} jours`}</button>}
-          <p class="note">Ou étalez le {dayName(N, missed[0])} sur plusieurs jours :</p>
-          <div class="opts">
-            {[2, 4].map((d) => {
-              const [pa, pb] = portion(N, missed[0]);
-              return (
-                <button key={d} onClick={() => { setCatchPlan({ day: missed[0], parts: d, partsDone: 0, lastDay: null }, id); toast(`Rattrapage ajouté à vos séances (${d} jours)`); }}>
-                  {d} jours · +{pn(portionPages(pa, pb) / d)} p./jour
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : missed.length > 0 && (
-        <div class="catchup">
-          <b>{cap(dayName(N, missed[0]))} pas encore lu</b>
-          <p>Pas d'inquiétude : rattrapez-le en ajoutant un morceau à vos journées. Sur combien de jours ?</p>
-          <div class="opts">
-            {[1, 2, 4].map((d) => {
-              const [pa, pb] = portion(N, missed[0]);
-              return (
-                <button key={d} onClick={() => { setCatchPlan({ day: missed[0], parts: d, partsDone: 0, lastDay: null }, id); toast(`Rattrapage ajouté à vos séances (${d} jour${d > 1 ? 's' : ''})`); }}>
-                  {d} jour{d > 1 ? 's' : ''} · +{pn(portionPages(pa, pb) / d)} p./jour
-                </button>
-              );
-            })}
-          </div>
-          <button class="link" onClick={() => { setDayDone(missed[0], true, id); toast(`${cap(dayName(N, missed[0]))} marqué comme lu`); }}>Je l'ai déjà lu</button>
-        </div>
+      {reading && next && (
+        <ReadUpTo from={nextFrom!} to={queue[queue.length - 1].s.b} onClose={() => setReading(false)} onSave={(abs) => {
+          const items: { day: number; index: number; total: number }[] = [];
+          let partial: number | null = null;
+          for (const q of queue.slice(pointer)) {
+            if (q.ok) continue;
+            if (q.s.b <= abs) items.push({ day: q.day, index: q.s.index, total: q.total });
+            else { if (abs >= q.s.a) partial = abs; break; }
+          }
+          checkSessions(items, partial, id);
+          setReading(false);
+          toast('Enregistré : la suite reprendra au bon endroit');
+        }} />
       )}
 
       <div class="stats">
@@ -367,5 +371,59 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
         <div class="stat"><b>{streak(s, id)}</b><span>jours d'affilée</span></div>
       </div>
     </>
+  );
+}
+
+/**
+ * « J'ai lu jusqu'à… » : pour qui lit dans un mushaf papier et s'arrête ailleurs que prévu.
+ * On choisit la fin d'une page, ou une sourate et un verset, entre l'endroit où l'on en est et la fin de la lecture prévue.
+ */
+function ReadUpTo({ from, to, onClose, onSave }: { from: number; to: number; onClose: () => void; onSave: (abs: number) => void }) {
+  const p0 = pageOf(from), p1 = pageOf(to);
+  const lastOfPage = (p: number) => Math.min(to, (p < TOTAL_PAGES ? pageFirstVerse(p + 1) : TOTAL_VERSES + 1) - 1);
+  const [mode, setMode] = useState<'page' | 'verse'>('page');
+  const [page, setPage] = useState(p0);
+  const start = posOf(from);
+  const [sura, setSura] = useState(start.s);
+  const [verse, setVerse] = useState(String(start.n));
+  const swipe = useSwipeClose(onClose);
+  const suras = Array.from({ length: posOf(to).s - start.s + 1 }, (_, i) => start.s + i);
+  const vMin = sura === start.s ? start.n : 1;
+  const vMax = sura === posOf(to).s ? posOf(to).n : SURAHS[sura - 1][3];
+  const vNum = parseInt(verse, 10);
+  const abs = mode === 'page' ? lastOfPage(page) : Number.isFinite(vNum) ? absOf(sura, Math.min(Math.max(vNum, vMin), vMax)) : null;
+  const ok = abs !== null && abs >= from && abs <= to;
+  return (
+    <div class="sheet-backdrop" onClick={onClose}>
+      <div class="sheet upto" role="dialog" aria-label="J'ai lu jusqu'à" onClick={(e) => e.stopPropagation()} {...swipe}>
+        <div class="sheet-head"><b>J'ai lu jusqu'à…</b><button class="close" aria-label="Fermer" onClick={onClose}>✕</button></div>
+        <div class="seg">
+          <button aria-pressed={mode === 'page'} onClick={() => setMode('page')}>Page</button>
+          <button aria-pressed={mode === 'verse'} onClick={() => setMode('verse')}>Sourate et verset</button>
+        </div>
+        {mode === 'page' ? (
+          <div class="stepper">
+            <button class="ghost" aria-label="Page précédente" disabled={page <= p0} onClick={() => setPage(page - 1)}>−</button>
+            <div><b>{page}</b><small>fin de la page {page}{page === p1 && lastOfPage(page) < (page < TOTAL_PAGES ? pageFirstVerse(page + 1) - 1 : TOTAL_VERSES) ? ' (jusqu\'à la fin de la lecture prévue)' : ''}</small></div>
+            <button class="ghost" aria-label="Page suivante" disabled={page >= p1} onClick={() => setPage(page + 1)}>+</button>
+          </div>
+        ) : (
+          <div class="upto-verse">
+            <label class="field">Sourate
+              <select value={sura} onChange={(e) => { setSura(Number((e.target as HTMLSelectElement).value)); setVerse(''); }}>
+                {suras.map((n) => <option value={n}>{n} · {SURAHS[n - 1][1]}</option>)}
+              </select>
+            </label>
+            <label class="field">Verset ({vMin} à {vMax})
+              <input type="number" inputMode="numeric" min={vMin} max={vMax} value={verse} onInput={(e) => setVerse((e.target as HTMLInputElement).value)} />
+            </label>
+          </div>
+        )}
+        {ok ? (
+          <div class="res"><b>{pn(pagesBetween(from, abs!))} page{pagesBetween(from, abs!) > 1 ? 's' : ''} de plus</b><span>{abs! >= to ? 'Toute la lecture prévue est faite.' : `La suite reprendra page ${pageOf(abs! + 1)}${pageOf(abs! + 1) === pageOf(abs!) ? ` (${SURAHS[posOf(abs! + 1).s - 1][1]} ${posOf(abs! + 1).n})` : ''}.`}</span></div>
+        ) : <p class="note">Choisissez un endroit entre la page {p0} et la page {p1}.</p>}
+        <button class="btn teal" disabled={!ok} onClick={() => ok && onSave(abs!)}>Enregistrer</button>
+      </div>
+    </div>
   );
 }
