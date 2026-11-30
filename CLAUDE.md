@@ -56,7 +56,12 @@ Maquette : https://claude.ai/artifact/N2red9a8keoGj6YJorP27n. Après « Rejoindr
 - **Onglet Réglages** (ex « Rappels », changé le 26/11/2026, `src/screens/Reminders.tsx`, identifiant interne `bell` gardé) : Rappels (notifications, heures des séances), Mon profil (prénom, genre figé, code personnel), À propos (sources, lien « Confidentialité »), Outils de test.
 - **Confidentialité** (26/11/2026) : un seul texte, `public/confidentialite.html`, page publique https://coumba1534.github.io/APPLIS/confidentialite.html (pour les stores) et affiché dans l'appli (fenêtre ouverte depuis Réglages > À propos, qui lit cette page). Elle a refusé pour l'instant : bouton « Supprimer mes données », polices dans l'appli (ne pas surcharger l'appli) ; tout est mentionné dans le texte (effacement sur demande par e-mail avec le code). **Contact : khatmalquran@gmail.com** (adresse dédiée, pas son nom ; écrite seulement dans ce fichier). Mettre à jour le texte à chaque nouvelle donnée envoyée hors du téléphone.
 
-## Si les stores ne se font pas (décidé le 26/11/2026, à NE PAS coder tant qu'elle ne le demande pas)
+## Page d'installation et invitation par code (décidées le 26/11, **mises en place le 30/11/2026 à sa demande**, avant le domaine)
+
+- `src/screens/InstallPage.tsx` (styles `.ip-*`), choisie dans `src/main.tsx` : hors appli installée (`isStandalone`), seulement cette page (choix A), sans écran d'ouverture. `localStorage['khatm-navigateur']='1'` permet d'utiliser l'appli dans le navigateur (tests Playwright : à mettre dans les scripts). Bandeau Ramadan seulement pendant l'annonce (`ramadanVisible`). Android : bouton « Installer Khatm » direct quand Chrome le permet. Ordinateur : phrase pour Chrome/Edge/Safari.
+- Invitations (`shareInvite` dans `Group.tsx`) : texte + lien de l'appli (sans `#CODE`) + « Groupe › Rejoindre un groupe › code ».
+
+## Si les stores ne se font pas (décidé le 26/11/2026)
 
 - Plan de secours si elle n'arrive pas à publier sur l'App Store / le Play Store : rester en appli web et la présenter comme un outil à mettre sur l'écran d'accueil.
 - **Page d'installation** validée (maquette https://claude.ai/artifact/WrBPWGqnJTZ1iPcH1HJ17b, version « lien simple », sans bloc d'invitation) : logo, « Khatm al-Qur'an », repères (gratuit, sans pub, sans compte, hors connexion), étapes iPhone / Android (onglet choisi selon le téléphone), 4 questions, contact. **Choix A** : dans Safari/Chrome sans appli installée, on voit **seulement** cette page (pas d'usage dans le navigateur).

@@ -12,7 +12,7 @@ import { GenderChoice } from './Profile';
 import { update } from '../store';
 import {
   createGroup, findGroup, requestJoin, cancelRequest, acceptRequest, refuseRequest, removeMember, leaveGroup,
-  joinBlock, cleanCode, inviteLink, useLive, MAX_MEMBERS, ramadanGroupsOpen, inRamadanMonth, RAMADAN_GROUPS_DAYS_BEFORE,
+  joinBlock, cleanCode, useLive, MAX_MEMBERS, ramadanGroupsOpen, inRamadanMonth, RAMADAN_GROUPS_DAYS_BEFORE,
 } from '../group';
 import type { GroupInfo, Member } from '../group';
 
@@ -26,6 +26,19 @@ const ramadanDay = () => daysBetween(ramadanStart(), todayISO()) + 1;
 /** Code reçu par un lien d'invitation (…/APPLIS/#K7M4QX), à proposer dans « Rejoindre ». */
 let pendingCode = '';
 export const setPendingCode = (c: string) => { pendingCode = c; };
+
+/**
+ * Invitation par code seul (décidé le 26/11/2026) : le lien sert à installer l'appli, le code à rejoindre le groupe
+ * depuis l'appli installée (sur iPhone, un lien s'ouvre dans Safari, qui n'a pas les données de l'appli).
+ */
+async function shareInvite(intro: string, code: string) {
+  const app = `${location.origin}${location.pathname}`;
+  const text = `${intro}\n\n1. Installe l'appli ${APP_NAME} (gratuite) : ${app}\n2. Ouvre-la depuis son icône, va dans Groupe › « Rejoindre un groupe » et entre le code : ${code}`;
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); toast('Invitation copiée'); }
+  } catch { /* partage annulé */ }
+}
 
 const sectionWord = (g: Gender, plural = true) => (g === 'f' ? (plural ? 'sœurs' : 'sœur') : (plural ? 'frères' : 'frère'));
 const kindLabel = (kind: 'classic' | 'guided', gender: Gender | null, adminName: string) =>
@@ -273,16 +286,9 @@ function GroupView({ slot }: { slot: GroupSlot }) {
     .sort((a, b) => (a.role === 'admin' ? -1 : b.role === 'admin' ? 1 : a.name.localeCompare(b.name)));
   const sectionCount = (x: Gender) => live.stats.filter((m) => m.section === x).length;
 
-  const share = async () => {
-    const text = isR
-      ? `Assalamou alaykoum ! Faisons notre khatm du Ramadan ensemble avec « ${g.name} » : le Coran en entier en ${N} nuits, à partir du ${formatDate(ramadanStart())}.\n\nRejoins-nous sur l'appli ${APP_NAME} : dans l'onglet Groupe, touche « Rejoindre un groupe » et entre le code ${g.code}.\nPas encore l'appli ? Ouvre ce lien dans Safari, puis « Sur l'écran d'accueil »`
-      : `Assalamou alaykoum ! Je lance un khatm du Coran avec « ${g.name} » : ${N} jours, à partir du ${formatDate(g.khatam.start)}.\n\nRejoins-nous sur l'appli ${APP_NAME} : dans l'onglet Groupe, touche « Rejoindre un groupe » et entre le code ${g.code}.\nPas encore l'appli ? Ouvre ce lien dans Safari, puis « Sur l'écran d'accueil »`;
-    const url = inviteLink(g.code);
-    try {
-      if (navigator.share) await navigator.share({ text, url });
-      else { await navigator.clipboard.writeText(`${text} : ${url}`); toast('Invitation copiée'); }
-    } catch { /* partage annulé */ }
-  };
+  const share = () => shareInvite(isR
+    ? `Assalamou alaykoum ! Faisons notre khatm du Ramadan ensemble avec « ${g.name} » : le Coran en entier en ${N} nuits, à partir du ${formatDate(ramadanStart())}.`
+    : `Assalamou alaykoum ! Je lance un khatm du Coran avec « ${g.name} » : ${N} jours, à partir du ${formatDate(g.khatam.start)}.`, g.code);
 
   return (
     <>
@@ -541,13 +547,7 @@ function GroupWelcome({ slot }: { slot: GroupSlot }) {
   const [burst, setBurst] = useState(false);
   const creator = g.role === 'admin';
   const done = () => { setBurst(true); window.setTimeout(() => update((st) => { const cur = st[slot]; return cur ? { [slot]: { ...cur, welcomed: true } } : {}; }), 1400); };
-  const invite = async () => {
-    const text = `Assalamou alaykoum ! Faisons notre khatm ${isR ? 'du Ramadan ' : ''}ensemble avec « ${g.name} ».\n\nRejoins-nous sur l'appli ${APP_NAME} : dans l'onglet Groupe, touche « Rejoindre un groupe » et entre le code ${g.code}.\nPas encore l'appli ? Ouvre ce lien dans Safari, puis « Sur l'écran d'accueil »`;
-    try {
-      if (navigator.share) await navigator.share({ text, url: inviteLink(g.code) });
-      else { await navigator.clipboard.writeText(`${text} : ${inviteLink(g.code)}`); toast('Invitation copiée'); }
-    } catch { /* partage annulé */ }
-  };
+  const invite = () => shareInvite(`Assalamou alaykoum ! Faisons notre khatm ${isR ? 'du Ramadan ' : ''}ensemble avec « ${g.name} ».`, g.code);
   return (
     <div class="rw gw" role="dialog" aria-label={`Bienvenue dans ${g.name}`}>
       <Stars />

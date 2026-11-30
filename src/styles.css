@@ -596,3 +596,100 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .privacy ul { padding-left: 18px; margin: 0 }
 .privacy .muted { color: var(--muted); font-size: 12.5px }
 .note.ramadan-cross { background: var(--saffron-soft); color: var(--ink); border-radius: 10px; padding: 8px 10px }
+
+/* ---- Page d'installation (navigateur, appli pas encore installée) ---- */
+.ip { --n: #0C2A25; --n2: #133A33; --g: #D9A441; --gs: #F1D9A6; --sd: #F4EAD6; --sd2: #EADCBF; --pp: #FBF7EE; --ik: #173A33; --mu: #5E6F69; --ln: #E2D5BA; --gr: #1F5C52;
+  background: var(--sd); color: var(--ik); min-height: 100vh; font: 16px/1.5 "Atkinson Hyperlegible", system-ui, sans-serif }
+.ip-in { max-width: 480px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)) }
+.ip h1, .ip h2, .ip-brand, .ip-cta, .ip-feat b, .ip-done b, .ip-rband b { font-family: "Bricolage Grotesque", system-ui, sans-serif }
+.ip-hero { background: radial-gradient(120% 80% at 50% 0%, var(--n2), var(--n) 70%); color: var(--sd); padding: calc(env(safe-area-inset-top, 0px) + 22px) 0 34px; position: relative; overflow: hidden }
+.ip-hero .ip-in { display: grid; gap: 16px; justify-items: center; text-align: center; position: relative }
+.ip-stars { position: absolute; inset: 0; pointer-events: none }
+.ip-stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: var(--gs) }
+.ip-brand { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 15px; letter-spacing: .04em }
+.ip-brand img { width: 34px; height: 34px; border-radius: 9px }
+.ip-rband { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; text-align: left; background: rgba(217,164,65,.14); border: 1px solid rgba(217,164,65,.5); border-radius: 14px; padding: 10px 12px; width: 100%; max-width: 380px }
+.ip-rband > span { font-size: 24px }
+.ip-rband b { display: block; color: var(--g); font-size: 15px }
+.ip-rband small { color: rgba(244,234,214,.85); font-size: 13.5px }
+.ip h1 { font-weight: 800; font-size: clamp(31px, 9vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance }
+.ip h1 em, .ip-hero em { font-style: normal; color: var(--g) }
+.ip-sub { margin: 0; color: rgba(244,234,214,.85); max-width: 34ch; font-size: 17px }
+.ip-moons { display: grid; grid-template-columns: repeat(15, 1fr); gap: 6px; width: 100%; max-width: 360px; margin-top: 4px }
+.ip-moons svg { width: 100%; height: auto; display: block }
+.ip-lbl { grid-column: 1 / -1; font-size: 13px; color: rgba(244,234,214,.75); margin-top: 2px }
+.ip-cta { font-weight: 800; font-size: 18px; border: 0; border-radius: 16px; padding: 16px 22px; width: 100%; max-width: 360px; cursor: pointer; background: linear-gradient(180deg, #E8B85A, var(--g)); color: var(--n); box-shadow: 0 10px 26px rgba(217,164,65,.35); text-decoration: none; display: block; text-align: center }
+.ip-cta small { display: block; font: 400 13px "Atkinson Hyperlegible", system-ui, sans-serif; opacity: .8; margin-top: 2px }
+.ip-cta.small { font-size: 16px; padding: 12px 16px; justify-self: start }
+.ip-free { font-size: 13.5px; color: rgba(244,234,214,.75) }
+.ip-show { padding: 34px 0 10px }
+.ip-show .ip-in, .ip-install .ip-in { display: grid; gap: 18px }
+.ip h2 { font-weight: 800; font-size: 25px; line-height: 1.12; margin: 0; text-wrap: balance; text-transform: none; letter-spacing: 0; color: var(--ik) }
+.ip h2 em { font-style: normal; color: var(--gr) }
+.ip-lead { margin: 0; color: var(--mu) }
+.ip-notif { justify-self: center; width: min(92%, 340px); margin-top: -8px; background: rgba(255,255,255,.92); color: #222; border-radius: 16px; padding: 10px 12px; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.14); font-size: 13.5px; position: relative; z-index: 1 }
+.ip-notif img { width: 34px; height: 34px; border-radius: 8px }
+.ip-notif b { display: block }
+.ip-phone { justify-self: center; width: min(78%, 300px); aspect-ratio: 9 / 17; border-radius: 38px; background: #111; padding: 9px; box-shadow: 0 24px 50px rgba(12,42,37,.28); transform: rotate(-2deg) }
+.ip-scr { height: 100%; border-radius: 30px; background: #F4EFE5; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; font-size: 11px; color: #173A33; container-type: inline-size }
+.ip-top { padding: 18px 14px 8px; background: #FBFCFA; border-bottom: 1px solid #E5E0D4 }
+.ip-top b { font: 700 6.4cqw "Bricolage Grotesque", sans-serif; display: block }
+.ip-top span { color: #6B7A75; font-size: 4.2cqw }
+.ip-body { padding: 10px; display: grid; gap: 8px; align-content: start }
+.ip-night { background: radial-gradient(120% 90% at 80% 0%, #1A4A41, #0C2A25); color: #F4EAD6; border-radius: 14px; padding: 10px; display: grid; gap: 6px }
+.ip-r { display: flex; justify-content: space-between; align-items: center; gap: 6px }
+.ip-night b { font: 700 5.2cqw "Bricolage Grotesque", sans-serif }
+.ip-night small { color: #D9A441; font-size: 3.8cqw }
+.ip-bar { height: 6px; border-radius: 9px; background: rgba(244,234,214,.18); overflow: hidden }
+.ip-bar i { display: block; height: 100%; width: 20%; background: linear-gradient(90deg, #D9A441, #F1D9A6) }
+.ip-mini { display: flex; gap: 3px }
+.ip-mini svg { width: 9%; height: auto }
+.ip-card { background: #FBFCFA; border: 1px solid #E5E0D4; border-radius: 12px; padding: 9px; display: grid; gap: 5px }
+.ip-card b { font: 700 4.6cqw "Bricolage Grotesque", sans-serif }
+.ip-chk { display: flex; gap: 6px; align-items: center; font-size: 4cqw }
+.ip-chk i { width: 4.4cqw; height: 4.4cqw; border-radius: 50%; border: 1.5px solid #1F5C52; display: grid; place-items: center; font-style: normal; font-size: 3cqw; color: #fff }
+.ip-chk.on i { background: #1F5C52 }
+.ip-nav { display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px 12px; background: #FBFCFA; border-top: 1px solid #E5E0D4; font-size: 3.2cqw; text-align: center; color: #6B7A75 }
+.ip-nav .on { color: #1F5C52; font-weight: 700 }
+.ip-feats { display: grid; gap: 10px }
+.ip-feat { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; background: var(--pp); border: 1px solid var(--ln); border-radius: 16px; padding: 12px 14px }
+.ip-ic { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; background: var(--n); color: var(--g) }
+.ip-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.ip-feat b { font-weight: 700; font-size: 16.5px; line-height: 1.2; display: block }
+.ip-feat span { color: var(--mu); font-size: 14.5px }
+.ip-install { padding: 30px 0 18px }
+.ip-box { background: var(--pp); border: 1px solid var(--ln); border-radius: 22px; padding: 18px; display: grid; gap: 16px }
+.ip-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--sd2); border-radius: 13px; padding: 4px; gap: 4px }
+.ip-tabs button { font: 700 15px "Atkinson Hyperlegible", sans-serif; border: 0; border-radius: 10px; padding: 10px; background: transparent; color: var(--mu); cursor: pointer }
+.ip-tabs button[aria-selected="true"] { background: var(--pp); color: var(--gr); box-shadow: 0 1px 4px rgba(0,0,0,.1) }
+.ip-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; counter-reset: s }
+.ip-steps li { display: grid; grid-template-columns: 38px 1fr; gap: 12px; counter-increment: s }
+.ip-steps li::before { content: counter(s); width: 38px; height: 38px; border-radius: 50%; background: var(--n); color: var(--g); display: grid; place-items: center; font: 800 17px "Bricolage Grotesque", sans-serif }
+.ip-st { display: grid; gap: 8px; min-width: 0; padding-top: 7px }
+.ip-st small { color: var(--mu); font-size: 14px }
+.ip-shot { background: var(--sd2); border-radius: 12px; padding: 10px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 14px }
+.ip-ui { background: var(--pp); border: 1px solid var(--ln); border-radius: 10px; padding: 7px 11px; display: inline-flex; gap: 8px; align-items: center; color: var(--ik) }
+.ip-ui.hl { outline: 2.5px solid var(--g); outline-offset: 2px; animation: ip-pulse 1.8s ease-in-out infinite }
+.ip-ui svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.ip-ui img { width: 26px; height: 26px; border-radius: 6px }
+.ip-done { text-align: center; display: grid; gap: 6px; justify-items: center; padding: 6px 0 2px }
+.ip-done img { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 8px 20px rgba(12,42,37,.2) }
+.ip-done b { font-weight: 800; font-size: 19px }
+.ip-done span { color: var(--mu); font-size: 14.5px; max-width: 30ch }
+.ip-desk { margin: 0; font-size: 14px; color: var(--mu); text-align: center }
+.ip-trust { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center }
+.ip-trust span { font-size: 13px; background: var(--pp); border: 1px solid var(--ln); padding: 4px 11px; border-radius: 99px }
+.ip-qa { display: grid; gap: 8px; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) }
+.ip details { background: var(--pp); border: 1px solid var(--ln); border-radius: 14px; padding: 12px 16px }
+.ip summary { font-weight: 700; cursor: pointer }
+.ip details p { margin: 8px 0 0; color: var(--mu) }
+.ip details a { color: var(--gr) }
+.ip-foot { text-align: center; font-size: 13px; color: var(--mu); margin: 6px 0 0 }
+.ip-sticky { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px max(18px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); background: linear-gradient(180deg, transparent, var(--sd) 35%); display: flex; justify-content: center; transition: transform .25s ease, opacity .25s ease; z-index: 5 }
+.ip-sticky.away { transform: translateY(110%); opacity: 0; pointer-events: none }
+.ip-sticky .ip-cta { max-width: 444px; padding: 14px }
+.ip-cta:focus-visible, .ip button:focus-visible { outline: 3px solid var(--gs); outline-offset: 3px }
+@keyframes ip-pulse { 50% { outline-color: rgba(217,164,65,.35) } }
+@keyframes ip-rise { from { opacity: .25; transform: scale(.7) } }
+@media (prefers-reduced-motion: no-preference) { .ip-moons span { display: block; animation: ip-rise .5s ease-out both } }
+@media (prefers-reduced-motion: reduce) { .ip-ui.hl { animation: none } .ip-sticky { transition: none } }
