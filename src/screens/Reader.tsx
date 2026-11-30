@@ -74,6 +74,9 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     page = pageOf(markAbs >= a0 && markAbs <= b0 ? markAbs : a0);
   }
   const shown: ReaderTarget = pageMode ? { mode: 'page', page } : target.mode === 'page' ? { mode: 'juz', juz: juzOf(pageFirstVerse(target.page)) } : target;
+  // Mode page : dès qu'une page est affichée, on la fixe. Sinon, poser ou retirer un marque-page
+  // changerait la page calculée ci-dessus, et le lecteur se retrouverait ailleurs sans l'avoir voulu.
+  useLayoutEffect(() => { if (pageMode && target.mode !== 'page') setTarget({ mode: 'page', page }); }, [pageMode, target.mode, page]);
   const [a, b] = versesOf(shown);
 
   // Défilement continu : on affiche une suite de juz [lo, hi], qui s'allonge quand on arrive en haut ou en bas.
