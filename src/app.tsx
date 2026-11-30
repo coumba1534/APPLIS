@@ -47,6 +47,10 @@ export function App() {
   const [start, setStart] = useState<'resume' | 'bookmark'>('resume');
   const setTab = (t: Tab) => { setTabState(t); update({ lastTab: t }); };
   const setTarget = (t: ReaderTarget) => { setTargetState(t); update({ readerTarget: t }); };
+  // Position de lecture changée ailleurs (« J'ai lu jusqu'à… ») : l'onglet Lire s'ouvrira là.
+  useEffect(() => {
+    if (s.readerTarget && JSON.stringify(s.readerTarget) !== JSON.stringify(target)) setTargetState(s.readerTarget);
+  }, [s.readerTarget]);
   const [readerTitle, setReaderTitle] = useState<[string, string]>(['Lire', '']);
   const N = s.khatam?.days ?? 0;
   // Écran de fin : affiché une fois, quand on valide le dernier jour d'un khatam (personnel ou du Ramadan).

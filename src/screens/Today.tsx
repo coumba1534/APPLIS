@@ -360,6 +360,9 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
             else { if (abs >= q.s.a) partial = abs; break; }
           }
           checkSessions(items, partial, id);
+          // L'onglet Lire reprendra juste après l'endroit indiqué.
+          const resumeAt = Math.min(abs + 1, TOTAL_VERSES);
+          update({ readerAbs: resumeAt, readerTarget: s.reader.layout === 'page' ? { mode: 'page', page: pageOf(resumeAt) } : { mode: 'juz', juz: juzOf(resumeAt) } });
           setReading(false);
           toast('Enregistré : la suite reprendra au bon endroit');
         }} />
@@ -391,7 +394,9 @@ function ReadUpTo({ from, to, onClose, onSave }: { from: number; to: number; onC
   const vMin = sura === start.s ? start.n : 1;
   const vMax = sura === posOf(to).s ? posOf(to).n : SURAHS[sura - 1][3];
   const vNum = parseInt(verse, 10);
-  const abs = mode === 'page' ? lastOfPage(page) : Number.isFinite(vNum) ? absOf(sura, Math.min(Math.max(vNum, vMin), vMax)) : null;
+  // Verset tapé hors des limites : on le dit, sans le corriger en silence.
+  const outOfRange = mode === 'verse' && Number.isFinite(vNum) && (vNum < vMin || vNum > vMax);
+  const abs = mode === 'page' ? lastOfPage(page) : Number.isFinite(vNum) && !outOfRange ? absOf(sura, vNum) : null;
   const ok = abs !== null && abs >= from && abs <= to;
   return (
     <div class="sheet-backdrop" onClick={onClose}>
@@ -421,7 +426,9 @@ function ReadUpTo({ from, to, onClose, onSave }: { from: number; to: number; onC
         )}
         {ok ? (
           <div class="res"><b>{pn(pagesBetween(from, abs!))} page{pagesBetween(from, abs!) > 1 ? 's' : ''} de plus</b><span>{abs! >= to ? 'Toute la lecture prévue est faite.' : `La suite reprendra page ${pageOf(abs! + 1)}${pageOf(abs! + 1) === pageOf(abs!) ? ` (${SURAHS[posOf(abs! + 1).s - 1][1]} ${posOf(abs! + 1).n})` : ''}.`}</span></div>
-        ) : <p class="note">Choisissez un endroit entre la page {p0} et la page {p1}.</p>}
+        ) : outOfRange
+          ? <p class="block-msg">{vNum < vMin ? `Vous en êtes déjà au verset ${vMin} : choisissez un verset après.` : `La lecture prévue s'arrête au verset ${vMax} de cette sourate : choisissez entre ${vMin} et ${vMax}.`}</p>
+          : <p class="note">Choisissez un endroit entre la page {p0} et la page {p1}.</p>}
         <button class="btn teal" disabled={!ok} onClick={() => ok && onSave(abs!)}>Enregistrer</button>
       </div>
     </div>

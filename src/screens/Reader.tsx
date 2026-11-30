@@ -73,6 +73,18 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     page = pageOf(markAbs >= a0 && markAbs <= b0 ? markAbs : a0);
   }
   const shown: ReaderTarget = pageMode ? { mode: 'page', page } : target.mode === 'page' ? { mode: 'juz', juz: juzOf(pageFirstVerse(target.page)) } : target;
+  // Mode page : en arrivant sur un verset précis (portion du jour, « J'ai lu jusqu'à… »), on le fait briller un instant.
+  useEffect(() => {
+    if (!pageMode || focus === null) return;
+    const v = focus;
+    const tm = window.setTimeout(() => {
+      const els = document.querySelectorAll<HTMLElement>(`.mushaf [data-abs="${v}"]`);
+      els.forEach((el) => el.classList.add('flash-word'));
+      window.setTimeout(() => els.forEach((el) => el.classList.remove('flash-word')), 2600);
+      setFocus(null);
+    }, 400);
+    return () => window.clearTimeout(tm);
+  }, [pageMode, focus, page]);
   // Mode page : dès qu'une page est affichée, on la fixe. Sinon, poser ou retirer un marque-page
   // changerait la page calculée ci-dessus, et le lecteur se retrouverait ailleurs sans l'avoir voulu.
   useLayoutEffect(() => { if (pageMode && target.mode !== 'page') setTarget({ mode: 'page', page }); }, [pageMode, target.mode, page]);
