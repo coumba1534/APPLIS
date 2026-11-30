@@ -133,9 +133,17 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
 
   /** Place un verset (ou une en-tête) juste sous la barre, puis recommence une fois les polices chargées. */
   const placeAt = (el: Element, off = 0) => {
-    const go = () => window.scrollBy(0, el.getBoundingClientRect().top - barBottom() - off);
+    const go = () => { if (el.isConnected) window.scrollBy(0, el.getBoundingClientRect().top - barBottom() - off); };
     go();
     document.fonts?.ready.then(() => requestAnimationFrame(go));
+    // Sur iPhone, le clavier qui se ferme (après « Aller à » une page) ou la barre de Safari qui bouge
+    // déplacent l'écran juste après : on se replace encore un peu plus tard, sauf si le lecteur a touché l'écran.
+    let touched = false;
+    const stop = () => { touched = true; };
+    window.addEventListener('touchstart', stop, { once: true, passive: true });
+    window.addEventListener('wheel', stop, { once: true, passive: true });
+    for (const ms of [250, 600, 1000]) window.setTimeout(() => { if (!touched) go(); }, ms);
+    window.setTimeout(() => { window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); }, 1100);
   };
 
   // Défilement : se placer quand on arrive (reprise, marque-page, « Aller à », changement de mode).
@@ -385,6 +393,8 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
         onClose={() => setGoto(false)}
         onBookmark={() => { setGoto(false); goBookmark(); }}
         onGo={(t) => {
+          // Fermer le clavier tout de suite (numéro de page tapé), avant de se placer.
+          (document.activeElement as HTMLElement | null)?.blur?.();
           setGoto(false);
           fromGoto.current = true;
           // Une page en mode défilement : se placer sur son premier verset.
