@@ -47,7 +47,6 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
   const [focusMode, setFocusMode] = useState(false);
   /** Verset à afficher en haut de l'écran après un changement de mode (numéro absolu). */
   const [focus, setFocus] = useState<number | null>(() => (start === 'resume' ? s.readerAbs : null));
-  const focusDone = useRef(false);
   /** Choix fait dans « Aller à » : on va au début de la sourate ou du juz, pas au marque-page. */
   const fromGoto = useRef(false);
   const markAbs = s.bookmark ? absOf(s.bookmark.s, s.bookmark.n) : -1;
@@ -121,44 +120,66 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     return () => window.removeEventListener('scroll', onScroll);
   }, [pageMode]);
 
-  // Défilement : en venant du mode page, se placer sur le même verset ;
-  // sinon aller au marque-page quand il est dans la portion affichée.
+  /** Bas de la barre d'outils : c'est là que commence la zone de lecture. */
+  const barBottom = () => (document.querySelector('.tools')?.getBoundingClientRect().bottom ?? 0);
+  /** Verset en haut de la zone de lecture et son décalage (en px) sous la barre : la position exacte du lecteur. */
+  const anchor = useRef<{ abs: number; off: number } | null>(null);
+  /** Position à retrouver après un changement d'affichage (traduction, taille, écriture, espacement). */
+  const restore = useRef<{ abs: number; off: number } | null>(null);
+  /** Dernière navigation déjà placée : on ne se replace pas tout seul quand le texte se recharge. */
+  const placed = useRef('');
+  /** Verset d'où l'on vient en passant au mode page : on y revient si l'on n'a pas tourné la page. */
+  const fromVerse = useRef<number | null>(null);
+
+  /** Place un verset (ou une en-tête) juste sous la barre, puis recommence une fois les polices chargées. */
+  const placeAt = (el: Element, off = 0) => {
+    const go = () => window.scrollBy(0, el.getBoundingClientRect().top - barBottom() - off);
+    go();
+    document.fonts?.ready.then(() => requestAnimationFrame(go));
+  };
+
+  // Défilement : se placer quand on arrive (reprise, marque-page, « Aller à », changement de mode).
+  // Rien ne bouge ensuite tant qu'on ne navigue pas : ni recharger le texte, ni poser un marque-page.
   useLayoutEffect(() => {
-    if (pageMode || !ar || ar.kind !== textKind) return;
-    // Le verset demandé vient d'être affiché : ne pas repartir ailleurs quand `focus` se remet à zéro.
-    if (focusDone.current && focus === null) { focusDone.current = false; return; }
-    // Se placer sur un élément, puis recommencer une fois la police du mushaf chargée (les hauteurs changent).
-    const place = (el: Element, block: ScrollLogicalPosition) => {
-      el.scrollIntoView({ block });
-      const y = window.scrollY;
-      document.fonts?.ready.then(() => { if (Math.abs(window.scrollY - y) < 2) el.scrollIntoView({ block }); });
-    };
+    if (pageMode) { placed.current = ''; return; }
+    if (!ar || ar.kind !== textKind) return;
     if (focus !== null) {
       const { s: fs, n: fn } = posOf(focus);
       const el = document.getElementById(`v${fs}-${fn}`);
+      placed.current = `${a}`;
+      setFocus(null);
       if (el) {
-        focusDone.current = true;
-        setFocus(null);
-        place(el, 'start');
+        placeAt(el);
         el.classList.add('flash');
         window.setTimeout(() => el.classList.remove('flash'), 1600);
         return;
       }
-      setFocus(null);
     }
+    if (placed.current === `${a}`) return;
+    placed.current = `${a}`;
     // Le marque-page s'il est dans le juz ou la sourate ouverts (hors « Aller à »), sinon leur début.
     const explicit = fromGoto.current;
     fromGoto.current = false;
     if (!explicit && markAbs >= a && markAbs <= b) {
       const el = document.getElementById(`v${s.bookmark!.s}-${s.bookmark!.n}`);
-      if (el) { place(el, 'center'); return; }
+      if (el) { placeAt(el, window.innerHeight / 4); return; }
     }
     const { s: ss, n: sn } = posOf(a);
     const head = a === juzVerses(juzOf(a))[0] ? document.getElementById(`j${juzOf(a)}`) : sn === 1 ? document.getElementById(`s${ss}`) : null;
     const el = head ?? document.getElementById(`v${ss}-${sn}`);
     if (!el || (juzOf(a) === 1 && a === 1)) { window.scrollTo(0, 0); return; }
-    place(el, 'start');
+    placeAt(el);
   }, [ar, a, pageMode, focus]);
+
+  // Après un changement d'affichage : retrouver exactement le même verset, au même endroit de l'écran.
+  useLayoutEffect(() => {
+    const r = restore.current;
+    if (!r || pageMode || !ar || ar.kind !== textKind || (prefs.french && !fr)) return;
+    const { s: rs, n: rn } = posOf(r.abs);
+    const el = document.getElementById(`v${rs}-${rn}`);
+    restore.current = null;
+    if (el) placeAt(el, r.off);
+  });
 
   // Après l'ajout d'un juz au-dessus : garder le même verset sous les yeux.
   useLayoutEffect(() => {
@@ -183,16 +204,20 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
         const y = window.scrollY;
         if (Math.abs(y - lastY) > 12) { setFloatHidden(y > lastY && y > 200); lastY = y; }
         const v = topVisibleVerse();
+        if (v === null || restore.current) return; // texte en cours de chargement ou position à retrouver
         setHere(v);
+        const { s: vs, n: vn } = posOf(v);
+        const vel = document.getElementById(`v${vs}-${vn}`);
+        if (vel) anchor.current = { abs: v, off: vel.getBoundingClientRect().top - barBottom() };
         // Ajouter le juz suivant (ou précédent) quand on approche du bas (ou du haut).
         const doc = document.documentElement;
         if (doc.scrollHeight - window.scrollY - window.innerHeight < 1500 && win.hi < 30) setWin({ ...win, hi: win.hi + 1 });
-        else if (window.scrollY < 600 && win.lo > 1 && !prepend.current && v !== null) {
+        else if (window.scrollY < 600 && win.lo > 1 && !prepend.current) {
           prepend.current = { h: doc.scrollHeight, y: window.scrollY };
           setWin({ ...win, lo: win.lo - 1 });
         }
         // Retenir le verset lu, pour reprendre au même endroit à la réouverture.
-        if (v !== null) { window.clearTimeout(saveTimer); saveTimer = window.setTimeout(() => update({ readerAbs: v }), 500); }
+        window.clearTimeout(saveTimer); saveTimer = window.setTimeout(() => update({ readerAbs: v }), 500);
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -218,7 +243,11 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     '--qs': `${prefs.size + (script.size ?? 0)}px`,
     '--lh': String(prefs.spacing ?? script.spacing ?? 2.1),
   };
-  const setPrefs = (p: Partial<typeof prefs>) => update({ reader: { ...prefs, ...p } });
+  const setPrefs = (p: Partial<typeof prefs>) => {
+    // Changement d'affichage en défilement : on retiendra le verset en haut de l'écran pour y revenir exactement.
+    if (!pageMode && anchor.current && ('french' in p || 'size' in p || 'spacing' in p || 'script' in p)) restore.current = { ...anchor.current };
+    update({ reader: { ...prefs, ...p } });
+  };
   const level = nearestLevel(prefs.size);
   const toggleFocus = () => {
     const on = !focusMode;
@@ -254,11 +283,15 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     // Rester au même endroit du Coran en changeant de mode.
     if (l === 'page') {
       const v = topVisibleVerse() ?? a;
+      fromVerse.current = v;
       setTarget({ mode: 'page', page: pageOf(v) });
       window.scrollTo(0, 0);
     } else {
-      // Le marque-page s'il est sur cette page, sinon le premier verset de la page.
-      const v = markAbs >= a && markAbs <= b ? markAbs : a;
+      // Le verset d'où l'on venait si l'on est resté sur sa page, sinon le marque-page s'il est sur cette page,
+      // sinon le premier verset de la page.
+      const back = fromVerse.current;
+      const v = back !== null && back >= a && back <= b ? back : markAbs >= a && markAbs <= b ? markAbs : a;
+      fromVerse.current = null;
       setFocus(v);
       setTarget({ mode: 'juz', juz: juzOf(v) });
     }
