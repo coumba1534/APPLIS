@@ -8,6 +8,7 @@ Ce fichier est relu au début de chaque session de travail. Il garde les décisi
 - **Toujours discuter d'une idée avant de la coder** : proposer, expliquer les options et recommander, puis attendre son feu vert. Exception : les petits réglages visuels qu'elle demande explicitement.
 - **Tester avant de mettre en ligne** (Playwright, iPhone 13 simulé, captures d'écran). Dire ce qui a été vérifié et ce qui ne peut l'être que sur son iPhone.
 - Chaque modification est poussée sur `main` : GitHub Pages met l'appli en ligne en environ une minute (https://coumba1534.github.io/APPLIS/). Elle teste sur son iPhone (appli installée sur l'écran d'accueil). Pour voir une mise à jour : fermer complètement l'appli puis la rouvrir, deux fois si besoin.
+- **Après chaque envoi** : vérifier que `git push` a réussi (ne pas masquer ses erreurs), attendre le déploiement **du commit envoyé** (et non le dernier déploiement venu), puis contrôler un fichier sur le site en ligne (le 30/11/2026, deux envois refusés par GitHub étaient passés inaperçus).
 - Ne jamais recopier de mémoire un texte religieux (Coran, dou'a) : utiliser des sources vérifiées.
 
 ## L'appli
