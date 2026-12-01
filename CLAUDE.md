@@ -84,6 +84,10 @@ Maquette : https://claude.ai/artifact/N2red9a8keoGj6YJorP27n. Après « Rejoindr
 - Écrans : lien « Vous avez déjà utilisé Khatm ? Retrouver ma progression » au 1er écran de l'accueil ; carte unique « Notez votre code personnel » sur Aujourd'hui (« Me l'envoyer », « C'est noté ») ; « Mon code personnel » dans Mon profil (onglet Réglages) avec « Retrouver une progression avec un code » (remplace la progression du téléphone). Sans le code, rien ne peut être retrouvé (pas d'e-mail).
 - À faire avant le changement de logo : lui rappeler de noter son code, puis réinstaller l'appli et utiliser « Retrouver ma progression ».
 
+## Communication (01/12/2026)
+
+- Kit de lancement : https://claude.ai/artifact/652qvT8KmGHK6VQCniWwC9 , sources dans `design/communication/` (8 visuels : promesse, part du jour, entre sœurs, entre frères, Ramadan, présentation, défi « un khatm avant le Ramadan », oustaz ; légendes ; 5 vidéos plan par plan). Lien des légendes à remplacer par khatmalquran.app quand le domaine existera. Plan proposé : répétition générale mi-décembre, défi « un khatm avant le Ramadan » début janvier, appel aux groupes du Ramadan fin janvier, cartes de fin à l'Aïd ; canaux : WhatsApp, oustaz/oustaza (groupes encadrés), Instagram/TikTok. Restent à faire si elle le veut : plan daté et kit de messages (WhatsApp, message aux oustaz).
+
 ## Questions encore ouvertes
 
 1. **Logo : choisi le 26/11/2026, K5-V** (maquette https://claude.ai/artifact/C7fzDnejQ8NbTSUSVf7cHS) : « ختم » en koufi vert sur sable, cadre vert fin, **mushaf ouvert en aplats dorés en filigrane (C1, essai du 30/11/2026, remplace la rosace ; ancienne version `design/logo/k5-rosace.html`)**. En place dans `public/icons/` (192, 512, apple-touch, maskable, icon.svg) et sur l'écran d'ouverture S2 (fond sable, logo, « Khatm al-Qur'an », « Lire le Coran en entier », 3 secondes) ; sources et refabrication dans `design/logo/`. Nom « Khatm » (`src/brand.ts`, manifeste ; identifiants du code et clé de stockage gardent « khatam »). Sur iPhone, l'icône de l'écran d'accueil ne change qu'en réinstallant l'appli : noter d'abord son code personnel, puis « Retrouver ma progression ».

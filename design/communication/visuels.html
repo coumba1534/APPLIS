@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=Amiri:wght@700&display=block">
+<style>
+/* Visuels de lancement : statuts 1080×1920 et posts carrés 1080×1080, aux couleurs de l'appli (nuit, or, sable). */
+:root { --n: #0C2A25; --n2: #16453C; --g: #D9A441; --gs: #F1D9A6; --sd: #F4EAD6; --ink: #173A33; --mu: #5E6F69; --gr: #1F5C52; --ln: #E2D5BA;
+  --disp: "Bricolage Grotesque", sans-serif; --body: "Atkinson Hyperlegible", sans-serif }
+* { box-sizing: border-box }
+body { margin: 0; background: #888; font-family: var(--body) }
+.v { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--sd); margin: 0 0 40px }
+.tall { width: 1080px; height: 1920px; padding: 150px 90px 120px }
+.sq { width: 1080px; height: 1080px; padding: 90px 90px }
+.night { background: radial-gradient(120% 70% at 50% 0%, var(--n2), var(--n) 65%) }
+.sand { background: var(--sd); color: var(--ink) }
+.stars i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--gs) }
+.brand { display: flex; align-items: center; gap: 18px; font: 700 38px var(--disp); letter-spacing: .03em; z-index: 1 }
+.brand img { width: 76px; height: 76px; border-radius: 18px }
+.kick { font: 700 30px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--g); margin-top: 60px; z-index: 1 }
+h1 { font: 800 104px/1.02 var(--disp); margin: 26px 0 0; letter-spacing: -.01em; z-index: 1 }
+.sq h1 { font-size: 86px }
+h1 em { font-style: normal; color: var(--g) }
+.sand h1 em { color: var(--gr) }
+.sub { font-size: 40px; line-height: 1.35; margin: 30px 0 0; color: rgba(244,234,214,.88); max-width: 860px; z-index: 1 }
+.sand .sub { color: var(--mu) }
+.pills { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: auto; z-index: 1 }
+.pills span { font: 700 30px var(--body); padding: 14px 26px; border-radius: 99px; border: 2px solid rgba(217,164,65,.55); color: var(--gs) }
+.sand .pills span { border-color: var(--ln); color: var(--gr); background: #FBF7EE }
+.foot { margin-top: 26px; font-size: 30px; color: rgba(244,234,214,.7); z-index: 1 }
+.sand .foot { color: var(--mu) }
+/* téléphone */
+.phone { margin-top: 80px; width: 740px; border-radius: 80px; background: #111; padding: 18px; box-shadow: 0 50px 100px rgba(0,0,0,.35); transform: rotate(-3deg); z-index: 1 }
+.scr { border-radius: 64px; background: #F4EFE5; overflow: hidden; color: var(--ink); text-align: left; font-size: 24px; zoom: 1.18 }
+.scr .top { background: #FBFCFA; padding: 44px 34px 18px; border-bottom: 2px solid #E5E0D4 }
+.scr .top b { display: block; font: 700 36px var(--disp) }
+.scr .top span { color: #6B7A75; font-size: 24px }
+.scr .body { padding: 22px; display: grid; gap: 18px }
+.card { background: #FBFCFA; border: 2px solid #E5E0D4; border-radius: 28px; padding: 22px; display: grid; gap: 12px }
+.card b { font: 700 28px var(--disp) }
+.nightc { background: radial-gradient(120% 90% at 80% 0%, #1A4A41, #0C2A25); color: var(--sd); border: 0 }
+.nightc small { color: var(--g); font-size: 22px }
+.row { display: flex; justify-content: space-between; align-items: center }
+.bar { height: 14px; border-radius: 9px; background: rgba(244,234,214,.18); overflow: hidden }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--g), var(--gs)) }
+.chk { display: flex; gap: 14px; align-items: center; font-size: 24px }
+.chk i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--gr); display: grid; place-items: center; font-style: normal; color: #fff; font-size: 20px; flex: 0 0 34px }
+.chk.on i { background: var(--gr) }
+.chk.lock { opacity: .45 }
+.mini { display: flex; gap: 8px }
+.mini svg { width: 38px; height: 38px }
+.mem { display: grid; grid-template-columns: 56px 1fr 44px; gap: 14px; align-items: center; font-size: 24px }
+.av { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 26px var(--disp) }
+.mem small { display: block; color: #6B7A75; font-size: 20px }
+.moons { display: grid; grid-template-columns: repeat(10, 1fr); gap: 16px; width: 840px; margin-top: 70px; z-index: 1 }
+.moons svg { width: 100%; height: auto; display: block }
+.bigmoon { width: 300px; height: 300px; margin-top: 60px; z-index: 1 }
+.list { display: grid; gap: 22px; margin-top: 54px; text-align: left; z-index: 1; width: 860px }
+.list div { display: grid; grid-template-columns: 64px 1fr; gap: 22px; align-items: center; font-size: 36px; line-height: 1.25 }
+.list i { width: 64px; height: 64px; border-radius: 18px; background: var(--n); color: var(--g); display: grid; place-items: center; font-style: normal; font: 800 34px var(--disp) }
+.sq .list { margin-top: 44px }
+.sq .list div { font-size: 34px }
+.big-logo { width: 300px; height: 300px; border-radius: 66px; box-shadow: 0 30px 70px rgba(12,42,37,.25); margin-top: 20px }
+.ar { font: 700 64px Amiri, serif; color: var(--g); margin-top: 10px; direction: rtl }
+.sand .ar { color: #B8741F }
+</style></head><body>
+
+<!-- 1. Statut : la promesse -->
+<div class="v tall night" id="s1">
+  <div class="stars"></div>
+  <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+  <h1 style="margin-top:80px">Lisez le Coran <em>en entier</em>, à votre rythme.</h1>
+  <p class="sub">Votre part du jour, prête chaque matin. Un rappel au bon moment. Jusqu'au khatm.</p>
+  <div class="phone"><div class="scr">
+    <div class="top"><b>Assalamou alayki, Aïcha</b><span>Jour 12 sur 60</span></div>
+    <div class="body">
+      <div class="card nightc"><div class="row"><b>Mon khatm · 2 mois</b><small>12 / 60</small></div><div class="bar"><i style="width:20%"></i></div><div class="mini" data-moons="10,2"></div></div>
+      <div class="card"><b>Aujourd'hui · pages 111 à 120</b><div class="chk on"><i>✓</i>Après Fajr · p. 111 à 115</div><div class="chk lock"><i></i>Avant de dormir · p. 116 à 120 🔒</div></div>
+    </div>
+  </div></div>
+  <div class="pills"><span>Gratuit</span><span>Sans publicité</span><span>Sans compte</span></div>
+  <div class="foot">Lien dans la légende</div>
+</div>
+
+<!-- 2. Statut : la part du jour -->
+<div class="v tall sand" id="s2">
+  <div class="brand" style="color:var(--gr)"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+  <div class="kick" style="color:#B8741F">Chaque jour</div>
+  <h1>Votre part du jour, <em>toute prête</em>.</h1>
+  <p class="sub">Le Coran découpé sur la durée que vous choisissez : un mois, deux mois, un an. Toujours à la suite, page après page.</p>
+  <div class="phone" style="transform:rotate(2deg)"><div class="scr">
+    <div class="top"><b>Aujourd'hui</b><span>Jour 12 · juz 6</span></div>
+    <div class="body">
+      <div class="card"><b>Pages 111 à 120</b><div class="chk on"><i>✓</i>Après Fajr · 5 pages</div><div class="chk"><i></i>Avant de dormir · 5 pages</div></div>
+      <div class="card" style="background:#F4E6D1;border-color:#EBCFA6"><b style="color:#7A4A0F">🔔 Avant de dormir · Jour 12</b><span style="font-size:22px">Pages 116 à 120. Bismillah !</span></div>
+    </div>
+  </div></div>
+  <div class="pills"><span>Rappels à l'heure choisie</span><span>Mushaf de Médine</span></div>
+  <div class="foot">Lien dans la légende</div>
+</div>
+
+<!-- 3. Statut : entre sœurs -->
+<div class="v tall night" id="s3">
+  <div class="stars"></div>
+  <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+  <div class="kick">En groupe</div>
+  <h1>Lire ensemble, <em>entre sœurs</em>.</h1>
+  <p class="sub">Un même rythme, chacune son khatm. On voit qui a lu aujourd'hui, on s'encourage.</p>
+  <div class="phone"><div class="scr">
+    <div class="top"><b>Les sœurs de Médina</b><span>Groupe de sœurs · 9 sur 12 à jour</span></div>
+    <div class="body"><div class="card" style="gap:18px">
+      <div class="mem"><span class="av" style="background:#1F5C52">A</span><span><b>Aïcha</b><small>Jour 12 lu</small></span><span data-moon="0.4"></span></div>
+      <div class="mem"><span class="av" style="background:#B8741F">M</span><span><b>Mariam</b><small>Jour 12 lu</small></span><span data-moon="0.4"></span></div>
+      <div class="mem"><span class="av" style="background:#7A5BA5">F</span><span><b>Fatou</b><small>Pas encore aujourd'hui</small></span><span data-moon="0.37"></span></div>
+      <div class="mem"><span class="av" style="background:#3C7EA6">K</span><span><b>Khadija</b><small>Jour 12 lu</small></span><span data-moon="0.4"></span></div>
+    </div></div>
+  </div></div>
+  <div class="pills"><span>Groupes non mixtes</span><span>Jusqu'à 15 sœurs</span></div>
+  <div class="foot">Lien dans la légende</div>
+</div>
+
+<!-- 3 bis. Statut : entre frères -->
+<div class="v tall night" id="s3b">
+  <div class="stars"></div>
+  <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+  <div class="kick">En groupe</div>
+  <h1>Lire ensemble, <em>entre frères</em>.</h1>
+  <p class="sub">Un même rythme, chacun son khatm. On voit qui a lu aujourd'hui, on s'encourage.</p>
+  <div class="phone"><div class="scr">
+    <div class="top"><b>Les frères du quartier</b><span>Groupe de frères · 7 sur 10 à jour</span></div>
+    <div class="body"><div class="card" style="gap:18px">
+      <div class="mem"><span class="av" style="background:#1F5C52">I</span><span><b>Ibrahima</b><small>Jour 20 lu</small></span><span data-moon="0.66"></span></div>
+      <div class="mem"><span class="av" style="background:#B8741F">O</span><span><b>Omar</b><small>Jour 20 lu</small></span><span data-moon="0.66"></span></div>
+      <div class="mem"><span class="av" style="background:#3C7EA6">M</span><span><b>Moussa</b><small>Pas encore aujourd'hui</small></span><span data-moon="0.63"></span></div>
+      <div class="mem"><span class="av" style="background:#5E7A3A">Y</span><span><b>Youssouf</b><small>Jour 20 lu</small></span><span data-moon="0.66"></span></div>
+    </div></div>
+  </div></div>
+  <div class="pills"><span>Groupes non mixtes</span><span>Jusqu'à 15 frères</span></div>
+  <div class="foot">Lien dans la légende</div>
+</div>
+
+<!-- 4. Statut : Ramadan -->
+<div class="v tall night" id="s4">
+  <div class="stars"></div>
+  <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+  <div class="kick">Ramadan 1448</div>
+  <h1>Ce Ramadan, lisez le Coran <em>en entier</em>.</h1>
+  <p class="sub">Seul ou en groupe. 29 nuits, une lune de plus chaque soir.</p>
+  <div class="moons" data-moons="29,12"></div>
+  <div class="list" style="margin-top:80px">
+    <div><i>1</i>Votre part de chaque nuit, toute prête (≈ 21 pages)</div>
+    <div><i>2</i>Un groupe du Ramadan avec vos proches, sans mixité</div>
+    <div><i>3</i>Une carte à partager à l'Aïd, in shaa Allah</div>
+  </div>
+  <div class="pills"><span>Gratuit</span><span>Sans publicité</span></div>
+  <div class="foot">Lien dans la légende</div>
+</div>
+
+<!-- 5. Carré : présentation -->
+<div class="v sq sand" id="c1">
+  <img class="big-logo" src="logo.png" alt="">
+  <h1 style="margin-top:50px">Khatm al-Qur'an</h1>
+  <p class="sub" style="margin-top:18px">Lisez le Coran en entier, à votre rythme. Seul ou avec vos proches.</p>
+  <div class="pills"><span>Gratuit</span><span>Sans publicité</span><span>Sans compte</span><span>Hors connexion</span></div>
+</div>
+
+<!-- 6. Carré : défi avant le Ramadan -->
+<div class="v sq night" id="c2">
+  <div class="stars"></div>
+  <div class="kick" style="margin-top:0">Défi</div>
+  <h1>Un khatm <em>avant le Ramadan</em>.</h1>
+  <p class="sub">30 jours pour lire le Coran en entier et arriver au Ramadan l'esprit prêt.</p>
+  <div class="list">
+    <div><i>30</i>jours, un juz par jour (≈ 20 pages)</div>
+    <div><i>✓</i>votre part du jour et vos rappels dans l'appli</div>
+  </div>
+  <div class="pills"><span>Rejoignez le défi · lien en légende</span></div>
+</div>
+
+<!-- 7. Carré : oustaz et oustaza -->
+<div class="v sq sand" id="c3">
+  <div class="brand" style="color:var(--gr)"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+  <h1 style="margin-top:50px">Oustaz, oustaza : <em>lisez avec vos auditeurs</em>.</h1>
+  <div class="list" style="color:var(--ink)">
+    <div><i>40</i>membres dans un groupe encadré</div>
+    <div><i>♀♂</i>une section sœurs, une section frères, sans mixité</div>
+    <div><i>✓</i>vous suivez la lecture de chacun</div>
+  </div>
+  <div class="pills"><span>Gratuit · lien en légende</span></div>
+</div>
+
+<script>
+// Étoiles
+document.querySelectorAll('.night .stars').forEach((s) => { s.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 55}%;opacity:${(0.2 + Math.random() * 0.6).toFixed(2)}"></i>`).join(''); });
+// Lune : f = part éclairée
+function moon(f, lit, dark) {
+  const r = 10, k = 1 - 2 * f;
+  const d = `M12 2 A10 10 0 0 1 12 22 A${Math.abs(k * r)} 10 0 0 ${k > 0 ? 0 : 1} 12 2Z`;
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="${dark}"/>${f > 0 ? `<path d="${d}" fill="${lit}"/>` : ''}</svg>`;
+}
+document.querySelectorAll('[data-moons]').forEach((el) => {
+  const [n, lit] = el.dataset.moons.split(',').map(Number);
+  el.innerHTML = Array.from({ length: n }, (_, i) => moon(Math.min(1, (i + 1) / Math.ceil(n / 2)), i < lit ? '#D9A441' : 'rgba(241,217,166,.28)', 'rgba(244,234,214,.1)')).join('');
+});
+document.querySelectorAll('[data-moon]').forEach((el) => { el.innerHTML = moon(Number(el.dataset.moon), '#D9A441', '#E5E0D4').replace('<svg', '<svg width="44" height="44"'); });
+</script>
+</body></html>

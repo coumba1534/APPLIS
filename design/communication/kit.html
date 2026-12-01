@@ -1,0 +1,154 @@
+<title>Khatm · kit de lancement</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Kit de lancement : visuels (galerie), légendes à copier, puis scénarios de vidéos plan par plan. */
+:root {
+  --bg: #F4EFE5; --surface: #FBFAF6; --ink: #173A33; --muted: #5E6F69; --line: #E2D9C6; --accent: #1F5C52; --gold: #B8741F; --soft: #EAF1EE;
+  --display: "Bricolage Grotesque", system-ui, sans-serif; --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0E1816; --surface: #15221F; --ink: #E7EFEB; --muted: #9CB0A9; --line: #263A34; --accent: #6FC1AE; --gold: #E3A456; --soft: #1B3530; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0E1816; --surface: #15221F; --ink: #E7EFEB; --muted: #9CB0A9; --line: #263A34; --accent: #6FC1AE; --gold: #E3A456; --soft: #1B3530; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body) }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 34px }
+h1 { font: 800 32px/1.1 var(--display); margin: 0; text-wrap: balance }
+h2 { font: 800 24px/1.15 var(--display); margin: 0 0 4px }
+h3 { font: 700 18px/1.2 var(--display); margin: 0 }
+.lead { margin: 8px 0 0; color: var(--muted); max-width: 68ch }
+.tip { background: var(--soft); border-radius: 14px; padding: 12px 14px; font-size: 14.5px; max-width: 80ch }
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; margin-top: 14px }
+.gal.sq { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) }
+figure { margin: 0; display: grid; gap: 8px; align-content: start }
+figure img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); display: block }
+figcaption { font-size: 14px; color: var(--muted) }
+figcaption b { display: block; color: var(--ink); font-size: 15px }
+.cap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; font-size: 14.5px; white-space: pre-line; min-width: 0 }
+.cap button { justify-self: start; font: 700 13px var(--body); border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 9px; padding: 5px 10px; cursor: pointer }
+.cap button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
+.caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px }
+.video { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 12px }
+.vhead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline }
+.meta { font-size: 13.5px; color: var(--muted) }
+.shots { width: 100%; border-collapse: collapse; font-size: 14.5px }
+.shots th { text-align: left; font: 700 12.5px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line) }
+.shots td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top }
+.shots td:first-child { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--gold); font-weight: 700 }
+.shots em { font-style: normal; font-weight: 700; color: var(--accent) }
+.tbl { overflow-x: auto }
+ul.plain { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Kit de lancement de Khatm</h1>
+    <p class="lead">Des visuels prêts à publier, les légendes à copier, et cinq vidéos courtes à filmer avec ton iPhone. Pour enregistrer une image : appui long sur l'image, puis « Enregistrer dans Photos ».</p>
+  </header>
+
+  <section>
+    <h2>Statuts WhatsApp et Stories (format vertical)</h2>
+    <p class="lead">1080 × 1920. Le lien ne se clique pas sur une image : mets-le toujours dans la légende (voir plus bas).</p>
+    <div class="gal">
+      <figure><img src="statut-1-promesse.png" alt="Statut : Lisez le Coran en entier, à votre rythme" loading="lazy"><figcaption><b>1 · La promesse</b>À publier en premier.</figcaption></figure>
+      <figure><img src="statut-2-part-du-jour.png" alt="Statut : Votre part du jour, toute prête" loading="lazy"><figcaption><b>2 · La part du jour</b>Le cœur de l'appli, avec le rappel.</figcaption></figure>
+      <figure><img src="statut-3-entre-soeurs.png" alt="Statut : Lire ensemble, entre sœurs" loading="lazy"><figcaption><b>3 · Entre sœurs</b>Pour tes contacts sœurs.</figcaption></figure>
+      <figure><img src="statut-3-entre-freres.png" alt="Statut : Lire ensemble, entre frères" loading="lazy"><figcaption><b>3 bis · Entre frères</b>À donner aux frères qui relaient.</figcaption></figure>
+      <figure><img src="statut-4-ramadan.png" alt="Statut : Ce Ramadan, lisez le Coran en entier" loading="lazy"><figcaption><b>4 · Ramadan</b>À partir de l'annonce, début février.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Posts Instagram et Facebook (format carré)</h2>
+    <p class="lead">1080 × 1080.</p>
+    <div class="gal sq">
+      <figure><img src="carre-1-presentation.png" alt="Post : présentation de Khatm al-Qur'an" loading="lazy"><figcaption><b>1 · Présentation</b>Premier post du compte.</figcaption></figure>
+      <figure><img src="carre-2-defi-avant-ramadan.png" alt="Post : défi, un khatm avant le Ramadan" loading="lazy"><figcaption><b>2 · Défi avant le Ramadan</b>Lancement début janvier.</figcaption></figure>
+      <figure><img src="carre-3-oustaz.png" alt="Post : oustaz et oustaza, lisez avec vos auditeurs" loading="lazy"><figcaption><b>3 · Oustaz et oustaza</b>À envoyer aussi en privé aux enseignants.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Légendes à copier</h2>
+    <p class="lead">Le lien actuel est celui de l'appli. Quand le domaine khatmalquran.app sera acheté, on le remplacera.</p>
+    <div class="caps" id="caps"></div>
+  </section>
+
+  <section>
+    <h2>Vidéos courtes (Reels, TikTok, statuts)</h2>
+    <div class="tip"><b>Avant de filmer</b>
+      <ul class="plain">
+        <li>Enregistrement de l'écran : Centre de contrôle › bouton d'enregistrement (à ajouter dans Réglages › Centre de contrôle s'il n'y est pas).</li>
+        <li>Active « Ne pas déranger » pour qu'aucune notification personnelle n'apparaisse.</li>
+        <li>Format vertical, 15 à 30 secondes. Ajoute les textes à l'écran dans CapCut, InShot ou l'éditeur d'Instagram.</li>
+        <li>Son : de préférence sans instruments (voix douce, nasheed a cappella, ou silence avec les textes). Ajoute toujours des sous-titres : beaucoup regardent sans le son.</li>
+        <li>Pour les vidéos 2 et 3, utilise les outils de test (Réglages › Outils de test) et pense à « Arrêter la simulation » après.</li>
+      </ul>
+    </div>
+    <div id="videos" style="display:grid;gap:18px;margin-top:16px"></div>
+  </section>
+</div>
+
+<script>
+const LINK = 'https://coumba1534.github.io/APPLIS/';
+const caps = [
+  ['Statut 1 · La promesse', `Bismillah 🤍\nJ'ai enfin trouvé comment lire le Coran en entier, à mon rythme : Khatm al-Qur'an.\nMa part du jour est prête chaque matin, avec un rappel au bon moment.\nGratuit, sans publicité, sans compte.\n👉 ${LINK}`],
+  ['Statut 2 · La part du jour', `Plus besoin de chercher « où j'en suis » ni « combien je lis aujourd'hui » : l'appli prépare ma part du jour et me la rappelle après Fajr et avant de dormir.\nEssayez, c'est gratuit 👉 ${LINK}`],
+  ['Statut 3 · Entre sœurs', `Mes sœurs, et si on faisait notre khatm ensemble ? 🌙\nUn groupe de sœurs, le même rythme, on voit qui a lu aujourd'hui et on s'encourage.\nInstallez l'appli, puis je vous envoie le code du groupe 👉 ${LINK}`],
+  ['Statut 3 bis · Entre frères', `Frères, lisons le Coran en entier ensemble.\nUn groupe de frères, le même rythme, chacun voit où en sont les autres.\nInstallez l'appli, je vous envoie le code du groupe 👉 ${LINK}`],
+  ['Statut 4 · Ramadan', `Ramadan approche 🌙\nCette année, faisons le khatm du Ramadan : le Coran en entier en 29 nuits, seul ou en groupe avec ses proches.\nLes groupes du Ramadan ouvrent 3 jours avant le 1er jour, in shaa Allah.\n👉 ${LINK}`],
+  ['Post 1 · Présentation', `Khatm al-Qur'an : lisez le Coran en entier, à votre rythme. 📖\n\n• Votre part du jour toute prête, sur la durée de votre choix\n• Des rappels au bon moment\n• En groupe, entre sœurs, entre frères ou avec votre oustaz\n• Le mushaf de Médine, même sans réseau\n\nGratuit, sans publicité, sans compte. Lien en bio.\n\n#coran #khatm #lecturecoran #ramadan #islam`],
+  ['Post 2 · Défi avant le Ramadan', `Défi : un khatm avant le Ramadan 🌙\n30 jours, environ 20 pages par jour, pour arriver au mois béni l'esprit prêt.\n\nComment faire : installez Khatm, choisissez un khatm de 30 jours qui commence début janvier, et laissez l'appli vous guider jour après jour.\nQui relève le défi avec moi ? 🤍\n\nLien en bio · #coran #khatm #ramadan #defi`],
+  ['Post 3 · Oustaz et oustaza', `Oustaz, oustaza : lisez le Coran avec vos auditeurs.\n\nKhatm vous permet de créer un groupe encadré jusqu'à 40 membres, avec une section sœurs et une section frères, sans mixité. Chacun lit sa part du jour, et vous suivez la lecture de tous.\n\nC'est gratuit. Lien en bio.\n#coran #khatm #enseignement #ramadan`],
+];
+document.getElementById('caps').innerHTML = caps.map(([t, c], i) => `<div class="cap"><b>${t}</b><span id="c${i}">${c}</span><button data-i="${i}">Copier</button></div>`).join('');
+document.getElementById('caps').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const el = document.getElementById('c' + b.dataset.i);
+  try { await navigator.clipboard.writeText(el.textContent); b.textContent = 'Copié ✓'; }
+  catch { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Texte sélectionné : copie-le'; }
+  setTimeout(() => (b.textContent = 'Copier'), 2500);
+});
+
+const videos = [
+  { t: '1 · Ma part du jour, en 20 secondes', m: '20 s · à publier en premier · enregistrement de l\'écran', shots: [
+    ['0–3 s', 'Ouvre l\'appli depuis son icône : l\'écran d\'ouverture avec le logo.', 'Lire le Coran en entier, à mon rythme'],
+    ['3–8 s', 'Écran Aujourd\'hui : la carte du jour (Jour 12 · pages 111 à 120). Fais défiler doucement.', 'Chaque matin, ma part est prête'],
+    ['8–14 s', 'Touche « Lire » : le mushaf s\'ouvre à la bonne page. Tourne une page en glissant.', 'Le mushaf de Médine, même sans réseau'],
+    ['14–18 s', 'Reviens et coche « Après Fajr » : le message « Machallah » apparaît.', 'Je coche, l\'appli s\'en souvient'],
+    ['18–20 s', 'Termine sur l\'écran d\'ouverture ou sur le visuel « Statut 1 ».', 'Gratuit · lien en légende'],
+  ], cap: 'Légende : celle du statut 1.' },
+  { t: '2 · Lire ensemble, entre sœurs', m: '25 s · enregistrement de l\'écran (un groupe de test suffit)', shots: [
+    ['0–4 s', 'Onglet Groupe › « Créer un groupe ». Tape un nom, par exemple « Les sœurs de Médina ».', 'Et si on lisait le Coran ensemble ?'],
+    ['4–10 s', 'L\'ouverture festive du groupe : les étoiles, le code, « Inviter mes proches ».', 'Je crée notre groupe en 10 secondes'],
+    ['10–16 s', 'Touche « Inviter mes proches » et montre le message WhatsApp prêt à envoyer (sans l\'envoyer).', 'J\'envoie le code à mes sœurs'],
+    ['16–22 s', 'La liste des membres et qui a lu aujourd\'hui (avec 2 ou 3 testeuses, c\'est encore mieux).', 'On voit qui a lu, on s\'encourage'],
+    ['22–25 s', 'Visuel « Statut 3 · Entre sœurs ».', 'Groupes non mixtes · gratuit'],
+  ], cap: 'Légende : celle du statut 3 (ou 3 bis pour les frères).' },
+  { t: '3 · Ramadan : 29 nuits, une lune de plus chaque soir', m: '25 s · avec les outils de test (simulation du Ramadan)', shots: [
+    ['0–5 s', 'Réglages › Outils de test › « 1er jour ». L\'accueil du Ramadan s\'ouvre : lanternes, lune, « Ramadan Moubarak ».', 'Ramadan approche 🌙'],
+    ['5–11 s', 'Parcours l\'accueil : le défi des 29 lunes, le rythme, « Bismillah, je commence » et la pluie d\'étoiles.', 'Le Coran en entier en 29 nuits'],
+    ['11–16 s', 'La carte « nuit et or » sur Aujourd\'hui, avec la lune.', 'Une lune de plus chaque soir'],
+    ['16–22 s', 'Outils de test › « Marquer 28 jours lus », puis valide le dernier jour : l\'écran « Machallah » et la carte à partager.', 'Et à la fin, in shaa Allah…'],
+    ['22–25 s', 'Visuel « Statut 4 · Ramadan ». Puis pense à « Arrêter la simulation ».', 'Seul ou en groupe · lien en légende'],
+  ], cap: 'Légende : celle du statut 4.' },
+  { t: '4 · L\'installer en 30 secondes', m: '25 s · enregistrement de l\'écran dans Safari', shots: [
+    ['0–5 s', 'Ouvre le lien dans Safari : la page d\'installation (« Lisez le Coran en entier, à votre rythme »).', 'Pas besoin de l\'App Store'],
+    ['5–12 s', 'Touche Partager, puis « Sur l\'écran d\'accueil ».', '1. Partager · 2. Sur l\'écran d\'accueil'],
+    ['12–17 s', 'Touche « Ajouter » : l\'icône Khatm apparaît sur l\'écran d\'accueil.', '3. Ajouter. C\'est fait !'],
+    ['17–25 s', 'Ouvre Khatm depuis l\'icône : écran d\'ouverture, puis l\'accueil.', 'Bismillah, votre khatm commence'],
+  ], cap: 'Légende : « Comment installer Khatm sur iPhone en 30 secondes 👇 » + le lien.' },
+  { t: '5 · Ce qu\'elles en disent', m: '15 s · après la répétition générale', shots: [
+    ['0–10 s', 'Fond « nuit et or » (le visuel du statut 1 sans le téléphone) et 2 ou 3 phrases de testeuses, une par une, avec leur prénom ou seulement l\'initiale.', '« J\'ai enfin terminé un khatm » · A.'],
+    ['10–15 s', 'Logo et lien.', 'Khatm al-Qur\'an · gratuit'],
+  ], cap: 'Demande toujours l\'accord des personnes avant de citer leurs mots.' },
+];
+document.getElementById('videos').innerHTML = videos.map((v) => `
+  <article class="video">
+    <div class="vhead"><h3>${v.t}</h3><span class="meta">${v.m}</span></div>
+    <div class="tbl"><table class="shots"><thead><tr><th>Temps</th><th>À l'écran</th><th>Texte affiché</th></tr></thead><tbody>
+      ${v.shots.map(([t, a, x]) => `<tr><td>${t}</td><td>${a}</td><td><em>${x}</em></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="meta" style="margin:0">${v.cap}</p>
+  </article>`).join('');
+</script>
