@@ -144,7 +144,10 @@ export interface State {
   /** Le groupe du Ramadan dont on fait partie (en même temps qu'un groupe de lecture, en pause), et la demande en attente. */
   rgroup: GroupState | null;
   rgroupRequest: GroupRequest | null;
-  /** Jours (dates) où l'on a lu au moins une séance : pour « jours d'affilée » (un rattrapage ne recrée pas une série). */
+  /**
+   * Jours (dates) où la part du jour a été entièrement lue le jour même : pour « jours d'affilée ».
+   * Les rattrapages ne comptent pas ; une part incomplète non plus.
+   */
   readDays: string[];
   /** Le khatam du Ramadan, si on l'a rejoint. */
   ramadan: RamadanState | null;
@@ -271,12 +274,6 @@ function seedReadDays(s: State): string[] {
   const last = t.done.includes(day) ? todayISO() : addDays(todayISO(), -1);
   return Array.from({ length: n }, (_, i) => addDays(last, -i)).reverse();
 }
-
-/** Aujourd'hui, on a lu (au moins une séance). */
-const withReadToday = (s: State): Partial<State> => {
-  const d = todayISO();
-  return s.readDays?.includes(d) ? {} : { readDays: [...(s.readDays ?? []), d].slice(-400) };
-};
 
 function read(): State {
   try {
@@ -423,10 +420,28 @@ export function formatDate(iso: string, withWeekday = true) {
 // ---- Actions ----
 
 /** Applique un nouvel ensemble de jours terminés : enregistre la fin du khatam dans l'historique, ou l'en retire. */
+/** Une autre lecture (personnel, Ramadan, groupe) a déjà sa part d'aujourd'hui terminée. */
+function otherTrackDoneToday(s: State, id: TrackId) {
+  return (['personal', 'ramadan', 'group'] as TrackId[]).some((o) => {
+    if (o === id) return false;
+    const t = getTrack(s, o);
+    const d = currentDay(s, o);
+    return !!t && d >= 1 && d <= t.khatam.days && t.done.includes(d);
+  });
+}
+
 function commitDone(s: State, id: TrackId, doneSet: Set<number>, extra: TrackPatch = {}): Partial<State> {
   const done = [...doneSet].sort((a, b) => a - b);
   const t = getTrack(s, id);
   if (!t) return {};
+  // Jours d'affilée : la part d'aujourd'hui terminée aujourd'hui compte ; décochée, elle ne compte plus.
+  const today = todayISO(), dToday = currentDay(s, id);
+  let readDays = s.readDays ?? [];
+  if (dToday >= 1 && dToday <= t.khatam.days) {
+    const was = t.done.includes(dToday), now = doneSet.has(dToday);
+    if (now && !was && !readDays.includes(today)) readDays = [...readDays, today].slice(-400);
+    if (!now && was && readDays.includes(today) && !otherTrackDoneToday(s, id)) readDays = readDays.filter((x) => x !== today);
+  }
   const k = t.khatam;
   const complete = done.length >= k.days;
   let khatam = k, history = s.history;
@@ -442,7 +457,7 @@ function commitDone(s: State, id: TrackId, doneSet: Set<number>, extra: TrackPat
   // Un jour terminé autrement (séances cochées, « Je l'ai déjà lu ») n'a plus besoin de son rattrapage.
   const plan = 'catchPlan' in extra ? extra.catchPlan : t.catchPlan;
   const catchPlan = plan && (plan as Partial<CatchPlan>).mode === 'two' ? plan : null;
-  return { ...patchTrack(s, id, { done, khatam, ...extra, catchPlan }), history };
+  return { ...patchTrack(s, id, { done, khatam, ...extra, catchPlan }), history, readDays };
 }
 
 export function toggleSession(day: number, index: number, total: number, id: TrackId = 'personal') {
@@ -453,7 +468,7 @@ export function toggleSession(day: number, index: number, total: number, id: Tra
     cur.has(index) ? cur.delete(index) : cur.add(index);
     const doneSet = new Set(t.done);
     cur.size >= total ? doneSet.add(day) : doneSet.delete(day);
-    return { ...commitDone(s, id, doneSet, { sessions: { ...t.sessions, [day]: [...cur] } }), ...(cur.has(index) ? withReadToday(s) : {}) };
+    return commitDone(s, id, doneSet, { sessions: { ...t.sessions, [day]: [...cur] } });
   });
 }
 
@@ -465,7 +480,7 @@ export function setDayDone(day: number, done: boolean, id: TrackId = 'personal')
     done ? doneSet.add(day) : doneSet.delete(day);
     const sessions = { ...t.sessions };
     delete sessions[day];
-    return { ...commitDone(s, id, doneSet, { sessions }), ...(done ? withReadToday(s) : {}) };
+    return commitDone(s, id, doneSet, { sessions });
   });
 }
 
@@ -490,7 +505,7 @@ export function checkSessions(items: { day: number; index: number; total: number
       if (cur.size >= it.total) doneSet.add(it.day);
     }
     if (upTo === null) delete sessions[UPTO_KEY]; else sessions[UPTO_KEY] = [upTo];
-    return { ...commitDone(s, id, doneSet, { sessions }), ...(items.length || upTo !== null ? withReadToday(s) : {}) };
+    return commitDone(s, id, doneSet, { sessions });
   });
 }
 

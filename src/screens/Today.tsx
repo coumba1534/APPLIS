@@ -24,8 +24,8 @@ function RamadanGroupLine({ day }: { day: number }) {
 }
 
 /**
- * Jours d'affilée : jours du calendrier, à la suite, où l'on a lu au moins une séance (jusqu'à aujourd'hui,
- * ou hier si l'on n'a pas encore lu aujourd'hui). Un rattrapage ne recrée pas une série interrompue.
+ * Jours d'affilée : jours du calendrier, à la suite, où la part du jour a été entièrement lue le jour même
+ * (jusqu'à aujourd'hui, ou hier si la part d'aujourd'hui n'est pas encore finie). Les rattrapages ne comptent pas.
  */
 export function streak(s: State, _id: TrackId | null = activeTrackId(s)) {
   const days = new Set(s.readDays ?? []);
