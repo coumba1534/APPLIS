@@ -21,6 +21,7 @@ h3 { font: 700 18px/1.2 var(--display); margin: 0 }
 .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; margin-top: 14px }
 .gal.sq { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) }
 figure { margin: 0; display: grid; gap: 8px; align-content: start }
+figure video { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); display: block; background: #0C2A25 }
 figure img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); display: block }
 figcaption { font-size: 14px; color: var(--muted) }
 figcaption b { display: block; color: var(--ink); font-size: 15px }
@@ -43,7 +44,7 @@ ul.plain { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px }
 <div class="wrap">
   <header>
     <h1>Kit de lancement de Khatm</h1>
-    <p class="lead">Des visuels prêts à publier, les légendes à copier, et cinq vidéos courtes à filmer avec ton iPhone. Pour enregistrer une image : appui long sur l'image, puis « Enregistrer dans Photos ».</p>
+    <p class="lead">Des visuels et des vidéos prêts à publier, avec les légendes à copier. Pour enregistrer une image : appui long sur l'image, puis « Enregistrer dans Photos ».</p>
   </header>
 
   <section>
@@ -75,17 +76,15 @@ ul.plain { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px }
   </section>
 
   <section>
-    <h2>Vidéos courtes (Reels, TikTok, statuts)</h2>
-    <div class="tip"><b>Avant de filmer</b>
-      <ul class="plain">
-        <li>Enregistrement de l'écran : Centre de contrôle › bouton d'enregistrement (à ajouter dans Réglages › Centre de contrôle s'il n'y est pas).</li>
-        <li>Active « Ne pas déranger » pour qu'aucune notification personnelle n'apparaisse.</li>
-        <li>Format vertical, 15 à 30 secondes. Ajoute les textes à l'écran dans CapCut, InShot ou l'éditeur d'Instagram.</li>
-        <li>Son : de préférence sans instruments (voix douce, nasheed a cappella, ou silence avec les textes). Ajoute toujours des sous-titres : beaucoup regardent sans le son.</li>
-        <li>Pour les vidéos 2 et 3, utilise les outils de test (Réglages › Outils de test) et pense à « Arrêter la simulation » après.</li>
-      </ul>
+    <h2>Vidéos prêtes à publier</h2>
+    <p class="lead">Format vertical 1080 × 1920, sans musique : tu peux ajouter un son dans Instagram ou TikTok (de préférence sans instruments). Pour l'enregistrer : ouvre la vidéo, puis Partager › Enregistrer la vidéo.</p>
+    <div class="gal">
+      <figure><video src="khatm-part.mp4" poster="poster-part.jpg" controls playsinline preload="none"></video><figcaption><b>1 · Ma part du jour (21 s)</b>Légende : celle du statut 1.</figcaption></figure>
+      <figure><video src="khatm-groupe.mp4" poster="poster-groupe.jpg" controls playsinline preload="none"></video><figcaption><b>2 · Lire ensemble, entre sœurs (23 s)</b>Légende : celle du statut 3.</figcaption></figure>
+      <figure><video src="khatm-ramadan.mp4" poster="poster-ramadan.jpg" controls playsinline preload="none"></video><figcaption><b>3 · Ramadan, 29 nuits (22 s)</b>À partir de début février. Légende : celle du statut 4.</figcaption></figure>
+      <figure><video src="khatm-installer.mp4" poster="poster-installer.jpg" controls playsinline preload="none"></video><figcaption><b>4 · L'installer en 30 secondes (22 s)</b>Légende : « Comment installer Khatm en 30 secondes » + le lien.</figcaption></figure>
     </div>
-    <div id="videos" style="display:grid;gap:18px;margin-top:16px"></div>
+    <p class="lead">Une 5e vidéo, avec les mots de tes testeuses, pourra être faite après la répétition générale (avec leur accord).</p>
   </section>
 </div>
 
@@ -110,45 +109,4 @@ document.getElementById('caps').addEventListener('click', async (e) => {
   setTimeout(() => (b.textContent = 'Copier'), 2500);
 });
 
-const videos = [
-  { t: '1 · Ma part du jour, en 20 secondes', m: '20 s · à publier en premier · enregistrement de l\'écran', shots: [
-    ['0–3 s', 'Ouvre l\'appli depuis son icône : l\'écran d\'ouverture avec le logo.', 'Lire le Coran en entier, à mon rythme'],
-    ['3–8 s', 'Écran Aujourd\'hui : la carte du jour (Jour 12 · pages 111 à 120). Fais défiler doucement.', 'Chaque matin, ma part est prête'],
-    ['8–14 s', 'Touche « Lire » : le mushaf s\'ouvre à la bonne page. Tourne une page en glissant.', 'Le mushaf de Médine, même sans réseau'],
-    ['14–18 s', 'Reviens et coche « Après Fajr » : le message « Machallah » apparaît.', 'Je coche, l\'appli s\'en souvient'],
-    ['18–20 s', 'Termine sur l\'écran d\'ouverture ou sur le visuel « Statut 1 ».', 'Gratuit · lien en légende'],
-  ], cap: 'Légende : celle du statut 1.' },
-  { t: '2 · Lire ensemble, entre sœurs', m: '25 s · enregistrement de l\'écran (un groupe de test suffit)', shots: [
-    ['0–4 s', 'Onglet Groupe › « Créer un groupe ». Tape un nom, par exemple « Les sœurs de Médina ».', 'Et si on lisait le Coran ensemble ?'],
-    ['4–10 s', 'L\'ouverture festive du groupe : les étoiles, le code, « Inviter mes proches ».', 'Je crée notre groupe en 10 secondes'],
-    ['10–16 s', 'Touche « Inviter mes proches » et montre le message WhatsApp prêt à envoyer (sans l\'envoyer).', 'J\'envoie le code à mes sœurs'],
-    ['16–22 s', 'La liste des membres et qui a lu aujourd\'hui (avec 2 ou 3 testeuses, c\'est encore mieux).', 'On voit qui a lu, on s\'encourage'],
-    ['22–25 s', 'Visuel « Statut 3 · Entre sœurs ».', 'Groupes non mixtes · gratuit'],
-  ], cap: 'Légende : celle du statut 3 (ou 3 bis pour les frères).' },
-  { t: '3 · Ramadan : 29 nuits, une lune de plus chaque soir', m: '25 s · avec les outils de test (simulation du Ramadan)', shots: [
-    ['0–5 s', 'Réglages › Outils de test › « 1er jour ». L\'accueil du Ramadan s\'ouvre : lanternes, lune, « Ramadan Moubarak ».', 'Ramadan approche 🌙'],
-    ['5–11 s', 'Parcours l\'accueil : le défi des 29 lunes, le rythme, « Bismillah, je commence » et la pluie d\'étoiles.', 'Le Coran en entier en 29 nuits'],
-    ['11–16 s', 'La carte « nuit et or » sur Aujourd\'hui, avec la lune.', 'Une lune de plus chaque soir'],
-    ['16–22 s', 'Outils de test › « Marquer 28 jours lus », puis valide le dernier jour : l\'écran « Machallah » et la carte à partager.', 'Et à la fin, in shaa Allah…'],
-    ['22–25 s', 'Visuel « Statut 4 · Ramadan ». Puis pense à « Arrêter la simulation ».', 'Seul ou en groupe · lien en légende'],
-  ], cap: 'Légende : celle du statut 4.' },
-  { t: '4 · L\'installer en 30 secondes', m: '25 s · enregistrement de l\'écran dans Safari', shots: [
-    ['0–5 s', 'Ouvre le lien dans Safari : la page d\'installation (« Lisez le Coran en entier, à votre rythme »).', 'Pas besoin de l\'App Store'],
-    ['5–12 s', 'Touche Partager, puis « Sur l\'écran d\'accueil ».', '1. Partager · 2. Sur l\'écran d\'accueil'],
-    ['12–17 s', 'Touche « Ajouter » : l\'icône Khatm apparaît sur l\'écran d\'accueil.', '3. Ajouter. C\'est fait !'],
-    ['17–25 s', 'Ouvre Khatm depuis l\'icône : écran d\'ouverture, puis l\'accueil.', 'Bismillah, votre khatm commence'],
-  ], cap: 'Légende : « Comment installer Khatm sur iPhone en 30 secondes 👇 » + le lien.' },
-  { t: '5 · Ce qu\'elles en disent', m: '15 s · après la répétition générale', shots: [
-    ['0–10 s', 'Fond « nuit et or » (le visuel du statut 1 sans le téléphone) et 2 ou 3 phrases de testeuses, une par une, avec leur prénom ou seulement l\'initiale.', '« J\'ai enfin terminé un khatm » · A.'],
-    ['10–15 s', 'Logo et lien.', 'Khatm al-Qur\'an · gratuit'],
-  ], cap: 'Demande toujours l\'accord des personnes avant de citer leurs mots.' },
-];
-document.getElementById('videos').innerHTML = videos.map((v) => `
-  <article class="video">
-    <div class="vhead"><h3>${v.t}</h3><span class="meta">${v.m}</span></div>
-    <div class="tbl"><table class="shots"><thead><tr><th>Temps</th><th>À l'écran</th><th>Texte affiché</th></tr></thead><tbody>
-      ${v.shots.map(([t, a, x]) => `<tr><td>${t}</td><td>${a}</td><td><em>${x}</em></td></tr>`).join('')}
-    </tbody></table></div>
-    <p class="meta" style="margin:0">${v.cap}</p>
-  </article>`).join('');
 </script>

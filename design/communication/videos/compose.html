@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=block">
+<style>
+/* Montage vidéo 1080×1920 : fond, phrase en haut, téléphone avec l'écran de l'appli, touches simulées, carte de fin. */
+* { box-sizing: border-box; margin: 0 }
+body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Atkinson Hyperlegible", sans-serif }
+#stage { position: absolute; inset: 0; overflow: hidden }
+.bg { position: absolute; inset: 0; transition: none }
+.night { background: radial-gradient(120% 70% at 50% 0%, #16453C, #0C2A25 65%) }
+.sand { background: linear-gradient(180deg, #F7F0E2, #EFE3CB) }
+#stars i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #F1D9A6 }
+#brand { position: absolute; top: 90px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 14px; font: 700 32px "Bricolage Grotesque"; letter-spacing: .03em }
+#brand img { width: 60px; height: 60px; border-radius: 14px }
+#cap { position: absolute; top: 200px; left: 80px; right: 80px; text-align: center; font: 800 76px/1.06 "Bricolage Grotesque"; letter-spacing: -.01em; text-wrap: balance }
+#cap em { font-style: normal; color: #D9A441 }
+.sandcap em { color: #1F5C52 !important }
+#phone { position: absolute; left: 50%; top: 560px; width: 732px; height: 1224px; margin-left: -366px; border-radius: 76px; background: #0f0f0f; padding: 16px; box-shadow: 0 40px 90px rgba(0,0,0,.35) }
+#screen { position: relative; width: 700px; height: 1192px; border-radius: 60px; overflow: hidden; background: #fff }
+#screen > .layer, #screen > .layer > img { position: absolute; inset: 0; width: 700px; height: 1192px; object-fit: cover }
+.tap { position: absolute; border-radius: 50%; pointer-events: none }
+#end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; padding: 0 90px }
+#end img { width: 280px; height: 280px; border-radius: 62px; box-shadow: 0 30px 70px rgba(0,0,0,.3) }
+#end h1 { font: 800 92px "Bricolage Grotesque" }
+#end p { font-size: 40px; line-height: 1.3; opacity: .9 }
+#end .pills { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 20px }
+#end .pills span { font: 700 30px "Atkinson Hyperlegible"; padding: 14px 26px; border-radius: 99px; border: 2px solid rgba(217,164,65,.6); color: #F1D9A6 }
+#end .link { margin-top: 30px; font: 700 34px "Atkinson Hyperlegible"; color: #D9A441 }
+/* écran d'accueil du téléphone (dessiné) */
+.home, .chat { position: absolute; inset: 0; width: 700px; height: 1192px }
+.home { background: linear-gradient(160deg, #3D6A8A, #8E6C8F 55%, #D49A6A); padding: 120px 50px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 60px 30px; align-content: start }
+.home .app { display: grid; justify-items: center; gap: 12px; color: #fff; font: 500 22px system-ui, sans-serif }
+.home .ico { width: 120px; height: 120px; border-radius: 28px; background: rgba(255,255,255,.35) }
+.home .ico img { width: 120px; height: 120px; border-radius: 28px; display: block }
+/* conversation (dessinée, générique) */
+.chat { background: #EFE7DC; padding: 140px 34px; display: grid; gap: 26px; align-content: start }
+.bub { max-width: 560px; padding: 22px 26px; border-radius: 26px; font-size: 27px; line-height: 1.35; color: #1d2b28; background: #fff; white-space: pre-line; box-shadow: 0 2px 4px rgba(0,0,0,.08) }
+.bub.me { justify-self: end; background: #DCF3D8 }
+.bub small { display: block; font-size: 20px; color: #7a8a86; margin-top: 8px; text-align: right }
+.code { font: 800 34px ui-monospace, Menlo, monospace; letter-spacing: .12em }
+</style></head><body>
+<div id="stage">
+  <div class="bg" id="bg"></div>
+  <div id="stars"></div>
+  <div id="brand"><img src="../com/logo.png" alt=""><span>Khatm al-Qur'an</span></div>
+  <div id="cap"></div>
+  <div id="phone"><div id="screen"></div></div>
+  <div id="end" hidden></div>
+</div>
+<script>
+const P = 'shots/';
+const sx = (x) => (x / 390) * 700, sy = (y) => (y / 664) * 1192;
+const VIDEOS = {
+  part: { bg: 'night', scenes: [
+    { d: 3, shot: 'splash', cap: 'Lire le Coran <em>en entier</em>, à mon rythme' },
+    { d: 4.5, shot: 'today', cap: 'Chaque matin, ma part du jour <em>est prête</em>', tap: [327, 280, 3.9] },
+    { d: 3.5, shot: 'reader-1', cap: 'Le mushaf s\'ouvre <em>à la bonne page</em>', tap: [73, 556, 2.9] },
+    { d: 3.5, shot: 'reader-2', enter: 'slide', cap: 'Page après page, <em>même sans réseau</em>' },
+    { d: 3.5, shot: 'today-checked', cap: 'Je coche, <em>l\'appli s\'en souvient</em>', tapAt0: [62, 280] },
+    { d: 3.5, end: { t: 'Lisez le Coran en entier, à votre rythme.', pills: ['Gratuit', 'Sans publicité', 'Sans compte'] } },
+  ] },
+  groupe: { bg: 'night', scenes: [
+    { d: 4, shot: 'groupe-accueil', cap: 'Et si on lisait le Coran <em>ensemble</em> ?', tap: [195, 294, 3.3] },
+    { d: 4, shot: 'groupe-creer', cap: 'Je crée notre groupe <em>en quelques secondes</em>' },
+    { d: 4, shot: 'groupe-bienvenue', cap: 'Je partage <em>le code</em> à mes sœurs' },
+    { d: 3.5, chat: true, cap: 'Elles nous rejoignent <em>avec le code</em>' },
+    { d: 4.5, shot: 'groupe-vue', cap: 'On voit qui a lu aujourd\'hui, <em>on s\'encourage</em>' },
+    { d: 3.5, end: { t: 'Lire ensemble, entre sœurs ou entre frères.', pills: ['Groupes non mixtes', 'Gratuit'] } },
+  ] },
+  ramadan: { bg: 'night', scenes: [
+    { d: 4, shot: 'ram-1-accueil', cap: 'Ce Ramadan, lisez le Coran <em>en entier</em>' },
+    { d: 4, shot: 'ram-2-defi', cap: '29 nuits, <em>environ 21 pages</em> par nuit' },
+    { d: 3, shot: 'ram-4-etoiles', cap: 'Bismillah, <em>c\'est parti</em>' },
+    { d: 4, shot: 'ram-6-nuit12', cap: 'Une lune de plus <em>chaque soir</em>' },
+    { d: 4, shot: 'ram-7-machallah', cap: 'Et à la fin, <em>in shaa Allah</em>…' },
+    { d: 3.5, end: { t: 'Faites votre khatm du Ramadan, seul ou en groupe.', pills: ['Ramadan 1448', 'Gratuit'] } },
+  ] },
+  installer: { bg: 'sand', scenes: [
+    { d: 4, shot: 'install-1', cap: 'Pas besoin de <em>l\'App Store</em>' },
+    { d: 4.5, shot: 'install-2', cap: 'Partager, puis <em>Sur l\'écran d\'accueil</em>' },
+    { d: 3.5, home: true, cap: 'L\'icône Khatm <em>apparaît</em>', tapHome: 3.0 },
+    { d: 3, shot: 'splash', cap: 'Bismillah, <em>votre khatm commence</em>' },
+    { d: 3.5, shot: 'today', cap: 'Votre part du jour, <em>chaque jour</em>' },
+    { d: 3.5, end: { t: 'Installez Khatm en 30 secondes.', pills: ['Gratuit', 'Sans publicité', 'Hors connexion'] } },
+  ] },
+};
+const V = VIDEOS[new URLSearchParams(location.search).get('v') || 'part'];
+let acc = 0; for (const s of V.scenes) { s.start = acc; acc += s.d; }
+window.DURATION = acc;
+document.getElementById('bg').className = 'bg ' + V.bg;
+const sand = V.bg === 'sand';
+document.getElementById('cap').className = sand ? 'sandcap' : '';
+document.getElementById('cap').style.color = sand ? '#173A33' : '#F4EAD6';
+document.getElementById('brand').style.color = sand ? '#1F5C52' : '#F4EAD6';
+// étoiles fixes (graine fixe pour que chaque image soit identique)
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+if (!sand) document.getElementById('stars').innerHTML = Array.from({ length: 60 }, () => `<i style="left:${rnd() * 100}%;top:${rnd() * 30}%;opacity:${(0.2 + rnd() * 0.6).toFixed(2)}"></i>`).join('');
+
+const homeHTML = () => `<div class="layer home">${['Photos', 'Météo', 'Notes', 'Horloge', 'Calendrier', 'Musique', 'Plans', 'Rappels'].map((n) => `<div class="app"><div class="ico"></div>${n}</div>`).join('')}<div class="app" id="khico"><div class="ico"><img src="../com/logo.png" alt=""></div>Khatm</div></div>`;
+const chatHTML = () => `<div class="layer chat"><div class="bub me">Assalamou alaykoum ! Faisons notre khatm ensemble avec « Les sœurs du quartier ».\n\n1. Installe l'appli Khatm (gratuite)\n2. Groupe › Rejoindre un groupe › code :\n<span class="code">2J72Y9</span><small>08:15</small></div><div class="bub">Machallah, je suis dedans !<small>08:17</small></div><div class="bub">Bismillah, moi aussi 🤍<small>08:19</small></div></div>`.replace(' 🤍', '');
+const ease = (x) => (x < 0 ? 0 : x > 1 ? 1 : 1 - Math.pow(1 - x, 3));
+let lastKey = '';
+function layerFor(s) { return s.home ? homeHTML() : s.chat ? chatHTML() : `<img src="${P}${s.shot}.png" alt="">`; }
+window.render = (t) => {
+  const i = V.scenes.findIndex((s) => t >= s.start && t < s.start + s.d);
+  const idx = i < 0 ? V.scenes.length - 1 : i;
+  const s = V.scenes[idx], lt = t - s.start;
+  const prev = V.scenes[idx - 1];
+  const endEl = document.getElementById('end'), phone = document.getElementById('phone'), cap = document.getElementById('cap'), brand = document.getElementById('brand');
+  if (s.end) {
+    phone.style.opacity = String(1 - ease(lt / 0.4)); cap.style.opacity = phone.style.opacity; brand.style.opacity = phone.style.opacity;
+    endEl.hidden = false; endEl.style.opacity = String(ease((lt - 0.2) / 0.5)); endEl.style.transform = `translateY(${(1 - ease((lt - 0.2) / 0.5)) * 40}px)`;
+    endEl.style.color = sand ? '#173A33' : '#F4EAD6';
+    endEl.innerHTML = `<img src="../com/logo.png" alt=""><h1>Khatm al-Qur'an</h1><p>${s.end.t}</p><div class="pills">${s.end.pills.map((x) => `<span style="${sand ? 'color:#1F5C52;border-color:#D8C8A6;background:#FBF7EE' : ''}">${x}</span>`).join('')}</div><div class="link">Lien en légende</div>`;
+    return;
+  }
+  endEl.hidden = true; phone.style.opacity = '1'; brand.style.opacity = '1';
+  // écran : couche précédente + couche actuelle (fondu ou glissement de page)
+  const key = idx + (prev ? '-' + (idx - 1) : '');
+  const screen = document.getElementById('screen');
+  if (key !== lastKey) { screen.innerHTML = (prev && !prev.end ? `<div class="layer" id="lp">${layerFor(prev)}</div>` : '') + `<div class="layer" id="lc">${layerFor(s)}</div>` + '<div class="tap" id="tap"></div>'; lastKey = key; }
+  const lc = document.getElementById('lc'), lp = document.getElementById('lp');
+  const k = prev ? ease(lt / 0.45) : 1;
+  if (s.enter === 'slide') { lc.style.opacity = '1'; lc.style.transform = `translateX(${(k - 1) * 100}%)`; if (lp) lp.style.transform = `translateX(${k * 100}%)`; }
+  else { lc.style.opacity = String(k); lc.style.transform = 'none'; if (lp) { lp.style.opacity = '1'; lp.style.transform = 'none'; } }
+  // phrase : apparition douce
+  const c = ease((lt - 0.1) / 0.5);
+  cap.innerHTML = s.cap; cap.style.opacity = String(c); cap.style.transform = `translateY(${(1 - c) * 30}px)`;
+  // touche simulée : un rond qui s'agrandit et s'efface
+  const tap = document.getElementById('tap');
+  let tx = null, ty = null, tt = null;
+  if (s.tap) { [tx, ty, tt] = s.tap; }
+  if (s.tapAt0) { [tx, ty] = s.tapAt0; tt = 0.05; }
+  if (s.tapHome) { tx = 195 + 0; ty = 0; tt = s.tapHome; }
+  if (tt !== null && lt >= tt && lt < tt + 0.7) {
+    const p = (lt - tt) / 0.7, r = 40 + p * 60;
+    let x = sx(tx), y = sy(ty);
+    if (s.tapHome) { const ic = document.querySelector('#khico .ico').getBoundingClientRect(), sc = screen.getBoundingClientRect(); x = ic.left - sc.left + ic.width / 2; y = ic.top - sc.top + ic.height / 2; }
+    Object.assign(tap.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px`, background: `rgba(217,164,65,${0.45 * (1 - p)})`, border: `4px solid rgba(255,255,255,${0.9 * (1 - p)})`, display: 'block' });
+  } else tap.style.display = 'none';
+};
+</script>
+</body></html>

@@ -87,7 +87,7 @@ export function InstallPage() {
                   <div class="ip-chk"><i />Avant de dormir · pages 116 à 120</div>
                 </div>
                 <div class="ip-card">
-                  <b>Lecture Médina · 9 sur 12 à jour</b>
+                  <b>Les sœurs du quartier · 9 sur 12 à jour</b>
                   <div class="ip-chk on"><i>✓</i>Aïcha · jour 12 lu</div>
                   <div class="ip-chk on"><i>✓</i>Mariam · jour 12 lu</div>
                   <div class="ip-chk"><i />Fatou · pas encore aujourd'hui</div>
