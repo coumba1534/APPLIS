@@ -119,7 +119,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   const k = t?.khatam ?? null;
   const isRamadan = id === 'ramadan';
   const isGroup = id === 'group';
-  /** Fenêtre « J'ai lu jusqu'à… » ouverte ; toutes les séances de la file affichées. */
+  /** Fenêtre « Je me suis arrêtée à… » ouverte ; toutes les séances de la file affichées. */
   const [reading, setReading] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
@@ -281,6 +281,8 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   );
 
   const todayDone = !over && tDone.includes(cur);
+  /** « Je me suis arrêtée à… » (accordé selon le profil). */
+  const stopLabel = `Je me suis arrêté${s.gender === 'f' ? 'e' : s.gender === 'm' ? '' : '(e)'} à…`;
   const behind = missed.length;
 
   return (
@@ -317,7 +319,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
             ? `Vous pouvez terminer jusqu'au ${formatDate(ramadanEnd())}, dernier jour du Ramadan, toujours à la suite.`
             : isGroup ? 'Vous pouvez encore terminer, toujours à la suite.' : 'Vous pouvez encore terminer, toujours à la suite, ou commencer un nouveau khatm.'}</p>
           {sessionList}
-          <div class="links"><button class="link" onClick={() => setReading(true)}>J'ai lu jusqu'à…</button></div>
+          <div class="links"><button class="link" onClick={() => setReading(true)}>{stopLabel}</button></div>
           {!isRamadan && !isGroup && <button class="btn teal" onClick={() => onNewKhatam()}>Commencer un nouveau khatm</button>}
         </div>
       ) : (
@@ -346,7 +348,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
           )}
           {isRamadan && s.ramadan?.niyya && <div class="rm-niyya">{s.ramadan.niyya}</div>}
           <div class="links">
-            {next && <button class="link" onClick={() => setReading(true)}>J'ai lu jusqu'à…</button>}
+            {next && <button class="link" onClick={() => setReading(true)}>{stopLabel}</button>}
             {!next && <button class="link" onClick={() => openReader(a)}>Relire la portion du jour</button>}
             {s.bookmark && <button class="link" onClick={() => openReader()}>Reprendre au marque-page</button>}
           </div>
@@ -354,7 +356,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
       )}
 
       {reading && next && (
-        <ReadUpTo from={nextFrom!} to={queue[queue.length - 1].s.b} onClose={() => setReading(false)} onSave={(abs) => {
+        <ReadUpTo title={stopLabel} from={nextFrom!} to={queue[queue.length - 1].s.b} onClose={() => setReading(false)} onSave={(abs) => {
           const items: { day: number; index: number; total: number }[] = [];
           let partial: number | null = null;
           for (const q of queue.slice(pointer)) {
@@ -381,10 +383,10 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
 }
 
 /**
- * « J'ai lu jusqu'à… » : pour qui lit dans un mushaf papier et s'arrête ailleurs que prévu.
+ * « Je me suis arrêtée à… » : pour qui lit dans un mushaf papier et s'arrête ailleurs que prévu.
  * On choisit la fin d'une page, ou une sourate et un verset, entre l'endroit où l'on en est et la fin de la lecture prévue.
  */
-function ReadUpTo({ from, to, onClose, onSave }: { from: number; to: number; onClose: () => void; onSave: (abs: number) => void }) {
+function ReadUpTo({ title, from, to, onClose, onSave }: { title: string; from: number; to: number; onClose: () => void; onSave: (abs: number) => void }) {
   const p0 = pageOf(from), p1 = pageOf(to);
   const lastOfPage = (p: number) => Math.min(to, (p < TOTAL_PAGES ? pageFirstVerse(p + 1) : TOTAL_VERSES + 1) - 1);
   const [mode, setMode] = useState<'page' | 'verse'>('page');
@@ -403,8 +405,8 @@ function ReadUpTo({ from, to, onClose, onSave }: { from: number; to: number; onC
   const ok = abs !== null && abs >= from && abs <= to;
   return (
     <div class="sheet-backdrop" onClick={onClose}>
-      <div class="sheet upto" role="dialog" aria-label="J'ai lu jusqu'à" onClick={(e) => e.stopPropagation()} {...swipe}>
-        <div class="sheet-head"><b>J'ai lu jusqu'à…</b><button class="close" aria-label="Fermer" onClick={onClose}>✕</button></div>
+      <div class="sheet upto" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} {...swipe}>
+        <div class="sheet-head"><b>{title}</b><button class="close" aria-label="Fermer" onClick={onClose}>✕</button></div>
         <div class="seg">
           <button aria-pressed={mode === 'page'} onClick={() => setMode('page')}>Page</button>
           <button aria-pressed={mode === 'verse'} onClick={() => setMode('verse')}>Sourate et verset</button>
