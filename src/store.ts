@@ -144,6 +144,8 @@ export interface State {
   /** Le groupe du Ramadan dont on fait partie (en même temps qu'un groupe de lecture, en pause), et la demande en attente. */
   rgroup: GroupState | null;
   rgroupRequest: GroupRequest | null;
+  /** Jours (dates) où l'on a lu au moins une séance : pour « jours d'affilée » (un rattrapage ne recrée pas une série). */
+  readDays: string[];
   /** Le khatam du Ramadan, si on l'a rejoint. */
   ramadan: RamadanState | null;
   /** Message à afficher après la fin du Ramadan (khatam terminé ou non). */
@@ -196,6 +198,7 @@ const initial: State = {
   groupRequest: null,
   rgroup: null,
   rgroupRequest: null,
+  readDays: [],
   groupCode: '',
   programmeId: 'p1',
   customProgramme: [],
@@ -254,12 +257,35 @@ function splitGroups(s: State): State {
   return out;
 }
 
+/**
+ * Première fois : on reconstitue les jours de lecture à partir de l'ancienne série (jours du khatm lus à la suite),
+ * pour que le compteur affiché ne retombe pas à zéro à la mise à jour.
+ */
+function seedReadDays(s: State): string[] {
+  const id = activeTrackId(s);
+  const t = id ? getTrack(s, id) : null;
+  if (!t || !id) return [];
+  const day = Math.min(currentDay(s, id), t.khatam.days);
+  let n = 0;
+  for (let d = t.done.includes(day) ? day : day - 1; d > 0 && t.done.includes(d); d--) n++;
+  const last = t.done.includes(day) ? todayISO() : addDays(todayISO(), -1);
+  return Array.from({ length: n }, (_, i) => addDays(last, -i)).reverse();
+}
+
+/** Aujourd'hui, on a lu (au moins une séance). */
+const withReadToday = (s: State): Partial<State> => {
+  const d = todayISO();
+  return s.readDays?.includes(d) ? {} : { readDays: [...(s.readDays ?? []), d].slice(-400) };
+};
+
 function read(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const data = JSON.parse(raw);
-      return splitGroups(renameKhatm(data.version === 2 && data.khatam ? { ...initial, ...data } : migrate(data)));
+      // `readDays` absent (ancienne version) : reconstitué à la fin de ce fichier, quand tous les calculs sont prêts.
+      const st = splitGroups(renameKhatm(data.version === 2 && data.khatam ? { ...initial, ...data } : migrate(data)));
+      return Array.isArray(data.readDays) ? st : { ...st, readDays: undefined as unknown as string[] };
     }
   } catch { /* stockage indisponible : on repart de zéro */ }
   return initial;
@@ -427,7 +453,7 @@ export function toggleSession(day: number, index: number, total: number, id: Tra
     cur.has(index) ? cur.delete(index) : cur.add(index);
     const doneSet = new Set(t.done);
     cur.size >= total ? doneSet.add(day) : doneSet.delete(day);
-    return commitDone(s, id, doneSet, { sessions: { ...t.sessions, [day]: [...cur] } });
+    return { ...commitDone(s, id, doneSet, { sessions: { ...t.sessions, [day]: [...cur] } }), ...(cur.has(index) ? withReadToday(s) : {}) };
   });
 }
 
@@ -439,7 +465,7 @@ export function setDayDone(day: number, done: boolean, id: TrackId = 'personal')
     done ? doneSet.add(day) : doneSet.delete(day);
     const sessions = { ...t.sessions };
     delete sessions[day];
-    return commitDone(s, id, doneSet, { sessions });
+    return { ...commitDone(s, id, doneSet, { sessions }), ...(done ? withReadToday(s) : {}) };
   });
 }
 
@@ -464,7 +490,7 @@ export function checkSessions(items: { day: number; index: number; total: number
       if (cur.size >= it.total) doneSet.add(it.day);
     }
     if (upTo === null) delete sessions[UPTO_KEY]; else sessions[UPTO_KEY] = [upTo];
-    return commitDone(s, id, doneSet, { sessions });
+    return { ...commitDone(s, id, doneSet, { sessions }), ...(items.length || upTo !== null ? withReadToday(s) : {}) };
   });
 }
 
@@ -713,4 +739,9 @@ export function simulateRamadan(start: string | null) {
   const r = state.ramadan;
   if (r && isTestRamadan(r)) update({ ramadan: { ...r, khatam: { ...r.khatam, start } } });
   closeRamadanIfOver();
+}
+
+// Ancienne version sans `readDays` : on reconstitue la série maintenant (tous les calculs du fichier sont prêts).
+if (!Array.isArray(state.readDays)) {
+  try { state = { ...state, readDays: seedReadDays(state) }; } catch { state = { ...state, readDays: [] }; }
 }

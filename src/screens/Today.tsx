@@ -23,12 +23,15 @@ function RamadanGroupLine({ day }: { day: number }) {
   return <div class="rm-group">{s.rgroup!.name}{n > 0 ? ` · ${read} sur ${n} ${read > 1 ? 'ont' : 'a'} lu ce soir` : ''}</div>;
 }
 
-export function streak(s: State, id: TrackId | null = activeTrackId(s)) {
-  const t = id ? getTrack(s, id) : null;
-  if (!t || !id) return 0;
-  const day = Math.min(currentDay(s, id), t.khatam.days);
+/**
+ * Jours d'affilée : jours du calendrier, à la suite, où l'on a lu au moins une séance (jusqu'à aujourd'hui,
+ * ou hier si l'on n'a pas encore lu aujourd'hui). Un rattrapage ne recrée pas une série interrompue.
+ */
+export function streak(s: State, _id: TrackId | null = activeTrackId(s)) {
+  const days = new Set(s.readDays ?? []);
+  let d = days.has(todayISO()) ? todayISO() : addDays(todayISO(), -1);
   let n = 0;
-  for (let d = t.done.includes(day) ? day : day - 1; d > 0 && t.done.includes(d); d--) n++;
+  while (days.has(d)) { n++; d = addDays(d, -1); }
   return n;
 }
 
@@ -371,7 +374,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
       <div class="stats">
         <div class="stat"><b>{tDone.length}/{N}</b><span>jours lus</span></div>
         <div class="stat"><b>{pagesRead(s, id, day)}</b><span>pages sur {TOTAL_PAGES}</span></div>
-        <div class="stat"><b>{streak(s, id)}</b><span>jours d'affilée</span></div>
+        <div class="stat"><b>{streak(s, id)}</b><span>{streak(s, id) > 1 ? 'jours' : 'jour'} d'affilée</span></div>
       </div>
     </>
   );
