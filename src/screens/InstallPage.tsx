@@ -152,7 +152,7 @@ export function InstallPage() {
       <section>
         <div class="ip-in ip-qa">
           <details><summary>Et pendant le Ramadan ?</summary><p>À l'approche du Ramadan, l'appli vous propose le khatm du Ramadan : le Coran en entier en 29 nuits, seul ou en groupe. Votre khatm habituel se met en pause pendant le mois, puis reprend tout seul après l'Aïd.</p></details>
-          <details><summary>Pourquoi pas sur l'App Store ?</summary><p>Khatm s'installe directement depuis cette page, sans passer par un magasin d'applis. Une fois sur l'écran d'accueil, c'est une appli comme les autres, et elle se met à jour toute seule.</p></details>
+          <details><summary>Comment l'avoir sur mon téléphone ?</summary><p>Khatm s'installe depuis cette page, sur l'écran d'accueil, en 3 gestes. Elle s'ouvre et fonctionne comme une appli, et se met à jour toute seule.</p></details>
           <details><summary>Ça marche sans internet ?</summary><p>Oui. Après la première ouverture, le Coran, la traduction et votre programme restent sur le téléphone. Internet sert seulement aux groupes, à la sauvegarde et aux rappels.</p></details>
           <details><summary>C'est vraiment gratuit ?</summary><p>Oui, entièrement : pas de publicité, pas d'abonnement, pas de compte à créer.</p></details>
           <details><summary>Et mes données ?</summary><p>Votre progression reste sur votre téléphone. Seul ce qui sert aux groupes et à la sauvegarde (chiffrée) est envoyé. <a href="confidentialite.html">Tout est expliqué ici.</a></p></details>
