@@ -215,6 +215,9 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     if (pageMode) return;
     let queued = false;
     let saveTimer: number | undefined;
+    /** Dernier verset en haut de l'écran pas encore enregistré. */
+    let pending: number | null = null;
+    const flush = () => { window.clearTimeout(saveTimer); if (pending !== null) { update({ readerAbs: pending }); pending = null; } };
     let lastY = window.scrollY;
     const onScroll = () => {
       if (queued) return;
@@ -237,12 +240,16 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
           setWin({ ...win, lo: win.lo - 1 });
         }
         // Retenir le verset lu, pour reprendre au même endroit à la réouverture.
-        window.clearTimeout(saveTimer); saveTimer = window.setTimeout(() => update({ readerAbs: v }), 500);
+        pending = v; window.clearTimeout(saveTimer); saveTimer = window.setTimeout(flush, 500);
       });
     };
+    // On quitte Lire ou l'appli passe en arrière-plan : enregistrer tout de suite le dernier verset lu.
+    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flush);
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flush); flush(); };
   }, [pageMode, a, ar, win.lo, win.hi, win.key]);
 
   /** Premier verset visible sous la barre d'outils, en mode défilement. */
