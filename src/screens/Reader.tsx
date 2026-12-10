@@ -611,6 +611,9 @@ function GoTo({ cur, bookmark, onClose, onGo, onBookmark }: {
  * il montre la place dans le Coran entier (page sur 604), apparaît quand on défile et s'efface ensuite.
  * Comme sur iPhone : appui long dessus puis glisser pour aller vite à une page ; on lâche, on y est.
  */
+/** Glissement rapide du repère (appui long) : retiré en attendant la refonte du mode Défilement (10/12/2026). */
+const FAST_DRAG = false;
+
 function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: (page: number, final: boolean) => void }) {
   const [show, setShow] = useState(false);
   const [top, setTop] = useState(140);
@@ -677,7 +680,7 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
         <i style={{ top: at }} />
         <span style={{ top: at }}>p. {p} · Juz {j}{drag !== null ? ` · ${SURAHS[posOf(pageFirstVerse(drag)).s - 1][1]}` : ''}</span>
       </div>
-      <div ref={grab} class={`rscroll-grab ${show || drag !== null ? 'on' : ''}`} style={{ top: `${top}px` }} aria-hidden="true" />
+      {FAST_DRAG && <div ref={grab} class={`rscroll-grab ${show || drag !== null ? 'on' : ''}`} style={{ top: `${top}px` }} aria-hidden="true" />}
     </>
   );
 }

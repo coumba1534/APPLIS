@@ -752,3 +752,6 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .sheet .choices .choice:last-child { grid-column: auto }
 .paused-card { display: grid; gap: 10px }
 .paused-card h3, .paused-card p { margin: 0 }
+.manage-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.manage-row .ghost { padding: 11px 8px; font-size: 14px }
+.manage-row .ghost:only-child { grid-column: 1 / -1 }

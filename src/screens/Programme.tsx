@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, manualPause, pauseKhatam, resumePausedKhatam, hasProgress, isPaused, pauseEnd, leaveRamadan, addDays } from '../store';
+import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, manualPause, pauseKhatam, resumePausedKhatam, isPaused, pauseEnd, leaveRamadan, addDays } from '../store';
 import { ramadanEnd } from '../config';
 import { ramadanStart } from '../config';
 import { allProgrammes, sessionsFor, DEFAULT_CUSTOM, CUSTOM_ID, MAX_CUSTOM_SESSIONS, MOMENTS, customProgramme, sortByTime, CustomSession,
@@ -173,7 +173,12 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
               <div class="setting"><div>Khatm en pause<small>Depuis le {formatDate(k.pausedSince!)}</small></div>
                 <button class="btn teal" onClick={() => { resumePausedKhatam(); toast('Bismillah, on reprend !'); }}>Reprendre</button></div>
             )}
-            {active && !paused && day >= 1 && day <= N && !pausing && <button class="ghost" style="justify-self:start" onClick={() => setPausing(true)}>Mettre en pause</button>}
+            {active && !pausing && !stopping && (
+              <div class="manage-row">
+                {!paused && day >= 1 && day <= N && <button class="ghost" onClick={() => setPausing(true)}>Mettre en pause</button>}
+                <button class="ghost danger" onClick={() => setStopping(true)}>Arrêter ce khatm</button>
+              </div>
+            )}
             {pausing && (
               <div class="confirm">
                 <p>Mettre « {k.name} » en pause ? Le calendrier s'arrête et la date de fin recule d'autant. Pas de rappels pendant la pause : vous reprendrez là où vous en êtes, depuis Aujourd'hui.</p>
@@ -183,15 +188,11 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
                 </div>
               </div>
             )}
-            {active && !stopping && <button class="link stop-link" onClick={() => setStopping(true)}>Arrêter ce khatm</button>}
             {active && stopping && (
               <div class="confirm">
-                <p>Arrêter « {k.name} » ? C'est définitif : il ne pourra pas être repris. Vous pourrez ensuite commencer un nouveau khatm.</p>
+                <p>Arrêter « {k.name} » ? Il sera supprimé définitivement : il ne pourra pas être repris et ne restera pas dans l'historique. Pour vous arrêter un moment, choisissez plutôt « Mettre en pause ».</p>
                 <div class="actions-row">
-                  {hasProgress(s) && (
-                    <button class="btn teal" onClick={() => { stopKhatam(true); setStopping(false); toast('Khatm gardé dans l\'historique'); }}>Garder dans l'historique</button>
-                  )}
-                  <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm supprimé'); }}>Supprimer définitivement</button>
+                  <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm arrêté'); }}>Arrêter définitivement</button>
                   <button class="ghost" onClick={() => setStopping(false)}>Annuler</button>
                 </div>
               </div>
