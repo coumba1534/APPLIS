@@ -3,6 +3,7 @@ import { App } from './app';
 import { InstallPage } from './screens/InstallPage';
 import { isStandalone } from './device';
 import './styles.css';
+import './nozoom';
 import { applyTheme } from './theme';
 
 applyTheme();
