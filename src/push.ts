@@ -1,6 +1,7 @@
 // Notifications même appli fermée : abonnement du téléphone et liste des prochains rappels,
 // envoyés au programme Cloudflare (push/worker.js) qui les expédie à l'heure.
-import { getState, subscribe as onStore, todayISO, addDays, daysBetween, getTrack, currentRamadanId, currentDay, livePause } from './store';
+import { getState, subscribe as onStore, todayISO, addDays, daysBetween, getTrack, currentRamadanId, currentDay, livePause, UPTO_KEY } from './store';
+import { pageOf } from './data/quran';
 import type { State, TrackId } from './store';
 import { ramadanStart, ramadanEnd, ramadanVisible, ramadanName, RAMADAN_KHATAM_DAYS } from './config';
 import { programmeOf, sessionsFor } from './data/programmes';
@@ -88,53 +89,67 @@ function personalPausedOn(s: State, date: string) {
   return pauses.some((p) => p.from <= date && date <= p.to);
 }
 
-/** Rappels des séances (et du soir) d'un suivi pour un jour donné. */
+/** « jour 18 » ou « jours 18 à 20 ». */
+const daysLabel = (a: number, b: number) => (a === b ? `jour ${a}` : `jours ${a} à ${b}`);
+
+/**
+ * Rappels des séances (et du soir) d'un suivi pour un jour donné.
+ * En retard (ou période finie sans avoir tout lu), les rappels continuent chaque jour (10/12/2026) :
+ * ils disent où reprendre, les jours en retard et la part du jour. Pour les jours à venir, on suppose
+ * que rien n'a été lu entre-temps : la liste est renvoyée à chaque séance cochée.
+ */
 function dayItems(s: State, id: TrackId, date: string, day: number, items: Item[]) {
   const t = getTrack(s, id);
-  if (!t || t.khatam.finishedOn) return;
+  if (!t || t.khatam.finishedOn || day < 1) return;
   const N = t.khatam.days;
-  if (day < 1 || day > N || t.done.includes(day)) return;
+  const over = day > N, cur = Math.min(day, N);
+  const unread = (upTo: number) => Array.from({ length: Math.min(upTo, N) }, (_, i) => i + 1).filter((d) => !t.done.includes(d));
+  // Jours à venir : « en retard » seulement si on l'est déjà aujourd'hui (une séance cochée sans réseau
+  // ne peut pas mettre la liste à jour : mieux vaut ne pas annoncer un retard qui n'existe pas).
+  const today = currentDay(s, id);
+  const lateToday = unread(today > N ? N : today - 1).length > 0;
+  const missed = date === todayISO() || lateToday ? unread(over ? N : cur - 1) : [];
+  if (!missed.length && (over || t.done.includes(cur))) return;
   const prog = programmeOf(s, id);
-  const checked = new Set(t.sessions[day] ?? []);
   const prefix = id === 'ramadan' ? '🌙 ' : '';
-  const p = portion(N, day);
-  // Lecture toujours à la suite : en retard aujourd'hui, le rappel indique où reprendre (et non la part du jour).
-  const missed = date === todayISO() ? Array.from({ length: Math.min(day - 1, N) }, (_, i) => i + 1).filter((d) => !t.done.includes(d)) : [];
+  const p = portion(N, cur);
+  const evening = id === 'ramadan' ? s.ramadan?.extras?.evening !== false : s.reminders.lateEvening;
+  const eveningAt = atTime(date, id === 'ramadan' ? '22:30' : '21:00');
+
   if (missed.length) {
+    // Lecture toujours à la suite : on reprend dans le premier jour non lu, là où l'on s'est arrêté.
     const first = missed[0];
     const chk = new Set(t.sessions[first] ?? []);
     const nextS = sessionsFor(prog, portion(N, first)).find((x) => !chk.has(x.index));
-    const page = nextS?.pageFrom ?? portion(N, first)[0];
-    const late = `${missed.length} jour${missed.length > 1 ? 's' : ''} de retard`;
+    const upTo = t.sessions[UPTO_KEY]?.[0] ?? null;
+    const page = nextS && upTo !== null && upTo >= nextS.a && upTo < nextS.b ? pageOf(upTo + 1) : nextS?.pageFrom ?? pageOf(portion(N, first)[0]);
+    const n = missed.length;
+    const late = `${n} jour${n > 1 ? 's' : ''} de retard`;
+    const what = over
+      ? `Il vous reste ${n > 1 ? `les ${daysLabel(missed[0], missed[n - 1])}` : `le ${daysLabel(missed[0], missed[0])}`} pour terminer votre khatm.`
+      : `En retard : ${daysLabel(missed[0], missed[n - 1])}. Aujourd'hui : jour ${cur}.`;
     if (s.reminders.sessions) {
       for (const sess of sessionsFor(prog, p)) {
-        if (checked.has(sess.index)) continue;
-        items.push({ at: atTime(date, timeFor(prog.id, sess.index, sess.defaultTime)), title: `${prefix}${sess.label} · reprendre page ${page}`, body: `Vous avez ${late} : votre lecture reprend page ${page}, à la suite. Bismillah !`, tag: `${date}:${id}:s${sess.index}` });
+        items.push({ at: atTime(date, timeFor(prog.id, sess.index, sess.defaultTime)), title: `${prefix}${sess.label} · reprendre page ${page}`, body: `${what} Votre lecture reprend page ${page}, à la suite. Bismillah !`, tag: `${date}:${id}:s${sess.index}` });
       }
     }
-    const evening = id === 'ramadan' ? s.ramadan?.extras?.evening !== false : s.reminders.lateEvening;
-    if (evening) items.push({ at: atTime(date, id === 'ramadan' ? '22:30' : '21:00'), title: `${prefix}Encore un peu de lecture ce soir`, body: `${late} : reprenez page ${page}, à la suite. Courage !`, tag: `${date}:${id}:soir` });
+    if (evening) items.push({ at: eveningAt, title: `${prefix}Encore un peu de lecture ce soir`, body: `${late} : reprenez page ${page}, à la suite. Chaque page compte, courage !`, tag: `${date}:${id}:soir` });
     return;
   }
+  const checked = new Set(t.sessions[cur] ?? []);
   if (s.reminders.sessions) {
     for (const sess of sessionsFor(prog, p)) {
       if (checked.has(sess.index)) continue;
       items.push({
         at: atTime(date, timeFor(prog.id, sess.index, sess.defaultTime)),
-        title: `${prefix}${sess.label} · ${juzTitle(...p) ?? `Jour ${day}`}`,
+        title: `${prefix}${sess.label} · ${juzTitle(...p) ?? `Jour ${cur}`}`,
         body: `${sess.detail ? sess.detail + ', ' : ''}pages ${sess.pageFrom} à ${sess.pageTo} (${pagesLabel(sess.pages)}). Bismillah !`,
         tag: `${date}:${id}:s${sess.index}`,
       });
     }
   }
-  const evening = id === 'ramadan' ? s.ramadan?.extras?.evening !== false : s.reminders.lateEvening;
   if (evening) {
-    items.push({
-      at: atTime(date, id === 'ramadan' ? '22:30' : '21:00'),
-      title: `${prefix}Jour ${day} pas encore terminé`,
-      body: 'Il reste encore un peu de temps ce soir, courage !',
-      tag: `${date}:${id}:soir`,
-    });
+    items.push({ at: eveningAt, title: `${prefix}Jour ${cur} pas encore terminé`, body: 'Il reste encore un peu de temps ce soir, courage !', tag: `${date}:${id}:soir` });
   }
 }
 
