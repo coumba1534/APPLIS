@@ -168,6 +168,8 @@ export interface State {
   /** Message après « Terminer ici » (khatm personnel arrivé à son terme sans être fini). */
   khatamEnded: { name: string; doneDays: number; days: number; pages: number; prolonged: number } | null;
   /** Dernier khatm arrêté, mis de côté 15 jours pour pouvoir le récupérer (décidé le 10/12/2026). */
+  /** Khatm déjà en cours ailleurs (mushaf papier) : Aujourd'hui demande où l'on s'est arrêté. */
+  askUpTo?: boolean;
   stoppedKhatam?: { at: string; khatam: Khatam; done: number[]; sessions: Record<string, number[]>; catchPlan: CatchPlan | null; pages: number } | null;
   /** Message à afficher après la fin du Ramadan (khatam terminé ou non). */
   ramadanEnded: { name: string; doneDays: number; days: number; finished: boolean; test?: boolean } | null;

@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
-import { update, getState, newId, todayISO } from '../store';
+import { update, getState, newId, todayISO, addDays, formatDate } from '../store';
 import type { Gender } from '../store';
 import { GenderChoice, RestoreForm } from './Profile';
 import { ramadanStart } from '../config';
 import { APP_NAME } from '../brand';
 import { allProgrammes, sessionsFor } from '../data/programmes';
-import { portion, dayLabel, pagesLabel } from '../data/khatam';
+import { portion, dayLabel, pagesLabel, clampDays, MAX_DAYS } from '../data/khatam';
 import { khatamName } from './NewKhatam';
 import { askNotifications, notificationsSupported } from '../device';
 
@@ -17,8 +17,16 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [restoring, setRestoring] = useState(false);
   const [prog, setProg] = useState(init.programmeId);
   const [code, setCode] = useState(init.groupCode);
-  const [dur, setDur] = useState<'ramadan' | '30' | '60' | '90'>('30');
-  const days = dur === 'ramadan' ? 30 : Number(dur);
+  const [dur, setDur] = useState<'ramadan' | '30' | '60' | '90' | 'custom'>('30');
+  // « J'ai déjà un khatm en cours » (commencé sur un mushaf papier, par exemple) : date de début passée.
+  const [ongoing, setOngoing] = useState(false);
+  const [customDays, setCustomDays] = useState(45);
+  const [since, setSince] = useState(addDays(todayISO(), -7));
+  const days = dur === 'ramadan' ? 30 : dur === 'custom' ? clampDays(customDays) : Number(dur);
+  const today = todayISO();
+  const minStart = addDays(today, -(days - 1));
+  const start = ongoing ? (since < minStart ? minStart : since > today ? today : since) : today;
+  const f = gender === 'f';
   const progs = allProgrammes().filter((p) => p.id !== 'custom');
   const chosen = progs.find((p) => p.id === prog) ?? progs[0];
   const sample = portion(days, 1);
@@ -26,8 +34,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const finish = async (askNotif: boolean) => {
     update({
       onboarded: true, name: name.trim(), gender, programmeId: prog, groupCode: code.trim().toUpperCase(),
-      khatam: { id: newId(), kind: dur === 'ramadan' ? 'ramadan' : 'custom', name: khatamName(dur, days), days, start: dur === 'ramadan' ? ramadanStart() : todayISO(), ...(dur === 'ramadan' ? { followsConfig: true } : {}) },
-      done: [], sessions: {}, catchPlan: null,
+      khatam: { id: newId(), kind: dur === 'ramadan' ? 'ramadan' : 'custom', name: khatamName(dur, days), days, start: dur === 'ramadan' ? ramadanStart() : start, ...(dur === 'ramadan' ? { followsConfig: true } : {}) },
+      done: [], sessions: {}, catchPlan: null, askUpTo: ongoing && start < today,
     });
     if (askNotif && notificationsSupported()) await askNotifications();
     onDone();
@@ -52,6 +60,29 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <b>{title} · {d} jours</b><small>{dayLabel(d)}</small>
         </button>
       ))}
+      {ongoing && (
+        <button class="choice" aria-pressed={dur === 'custom'} onClick={() => setDur('custom')}>
+          <b>Une autre durée</b><small>{dur === 'custom' ? `${days} jours · ${dayLabel(days)}` : 'Vous choisissez le nombre de jours'}</small>
+        </button>
+      )}
+      {!ongoing ? (
+        <button class="link" style="justify-self:start" onClick={() => setOngoing(true)}>J'ai déjà un khatm en cours</button>
+      ) : (
+        <div class="card ongoing">
+          <b>J'ai déjà un khatm en cours</b>
+          <p>Commencé sur votre mushaf, par exemple ? Choisissez sa durée ci-dessus et sa date de début. À la fin de l'accueil, vous indiquerez où vous vous êtes arrêté{f ? 'e' : ''} : l'appli reprendra à la suite.</p>
+          {dur === 'custom' && (
+            <label class="field">Durée en jours (1 à {MAX_DAYS})
+              <input type="number" min={1} max={MAX_DAYS} value={customDays} onInput={(e) => { const v = parseInt((e.target as HTMLInputElement).value, 10); if (v > 0) setCustomDays(Math.min(MAX_DAYS, v)); }} />
+            </label>
+          )}
+          <label class="field">Date de début
+            <input type="date" value={start} min={minStart} max={today} onInput={(e) => { const v = (e.target as HTMLInputElement).value; if (v) setSince(v); }} />
+          </label>
+          <p class="note">Fin prévue : {formatDate(addDays(start, days - 1))}.</p>
+          <button class="link" style="justify-self:start" onClick={() => { setOngoing(false); if (dur === 'custom') setDur('30'); }}>Non, je commence aujourd'hui</button>
+        </div>
+      )}
     </>,
     <>
       <h1>Quel rythme vous convient ?</h1>

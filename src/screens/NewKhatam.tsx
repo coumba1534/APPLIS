@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useStore, startKhatam, hasProgress, todayISO, addDays, daysBetween, formatDate, recoverable } from '../store';
+import { useStore, update, startKhatam, hasProgress, todayISO, addDays, daysBetween, formatDate, recoverable } from '../store';
 import { ramadanStart, useConfig } from '../config';
 import { portion, dayLabel, clampDays, MAX_DAYS, MIN_DAYS } from '../data/khatam';
 import { refText } from '../data/quran';
@@ -48,6 +48,8 @@ export function NewKhatam({ onClose, onStarted, preselect }: { onClose: () => vo
 
   const go = () => {
     startKhatam({ kind: choice === 'ramadan' ? 'ramadan' : 'custom', name: khatamName(choice, days), start, days });
+    // Khatm déjà commencé (date passée) : Aujourd'hui demande où l'on s'est arrêté.
+    if (choice !== 'ramadan' && start < todayISO()) update({ askUpTo: true });
     toast('Nouveau khatm commencé, bismillah !');
     onStarted();
     onClose();

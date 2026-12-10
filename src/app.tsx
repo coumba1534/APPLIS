@@ -111,7 +111,7 @@ export function App() {
   // Salam accordé : alayki pour une femme, alayka pour un homme.
   const hello = `Assalamou ${s.gender === 'f' ? 'alayki' : s.gender === 'm' ? 'alayka' : 'alaykoum'}${s.name ? `, ${s.name}` : ''}`;
   const titles: Record<Tab, [string, string]> = {
-    today: [hello, ramadanActive(s) ? `Jour ${Math.min(currentDay(s, 'ramadan'), 29)} · ${s.ramadan!.khatam.name}` : !s.khatam || s.khatam.finishedOn ? (s.gender === 'm' ? 'Prêt pour un nouveau khatm' : 'Prête pour un nouveau khatm') : day >= 1 && day <= N ? (s.khatam.kind === 'ramadan' ? `Jour ${day} du Ramadan` : `Jour ${day} sur ${N}`) : s.khatam.name],
+    today: [hello, ramadanActive(s) ? `Jour ${Math.min(currentDay(s, 'ramadan'), 29)} · ${s.ramadan!.khatam.name}` : s.khatam?.pausedSince && !s.khatam.finishedOn ? 'Votre khatm est en pause' : !s.khatam || s.khatam.finishedOn ? (s.gender === 'm' ? 'Prêt pour un nouveau khatm' : 'Prête pour un nouveau khatm') : day >= 1 && day <= N ? (s.khatam.kind === 'ramadan' ? `Jour ${day} du Ramadan` : `Jour ${day} sur ${N}`) : s.khatam.name],
     read: readerTitle,
     plan: ['Mon programme', 'Mon khatm, à mon rythme'],
     group: ['Mon groupe', 'On avance ensemble'],

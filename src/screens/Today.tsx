@@ -3,6 +3,7 @@ import type { Choice } from './NewKhatam';
 import { loadArabic, loadFrench } from '../data/quran';
 import { groupPaused } from '../store';
 import { prolongKhatam, endKhatamHere, manualPause, resumePausedKhatam, resumeAbs } from '../store';
+import { daysBetween } from '../store';
 import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
 import type { State, TrackId, CatchPlan } from '../store';
 import type { Session } from '../data/programmes';
@@ -100,7 +101,7 @@ export function Today(props: Props) {
         </div>
       )}
       {r && ramadanActive(s) && <TrackCard id="ramadan" {...props} />}
-      {paused && manualPause(s) ? <PausedCard /> : paused ? (
+      {paused && manualPause(s) ? <PausedCard {...props} /> : paused ? (
         <div class="card">
           <h3>{s.khatam!.name} · en pause</h3>
           <p>Votre khatm personnel est en pause pendant le Ramadan. Il reprendra le {formatDate(addDays(pauseEnd(s)!, 1))}, là où vous l'avez laissé.</p>
@@ -128,6 +129,11 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
   /** Fenêtre « Je me suis arrêtée à… » ouverte ; toutes les séances de la file affichées. */
   const [reading, setReading] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  /** Khatm déjà en cours ailleurs : la fenêtre s'ouvre seule, avec un mot d'explication. */
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    if (s.askUpTo && id === 'personal' && k) { update({ askUpTo: false }); setWelcome(true); setReading(true); }
+  }, [s.askUpTo, id, !!k]);
 
   // ---- Pas de khatam en cours : accueil pour en commencer un (khatm terminé, terminé ici ou arrêté) ----
   if (!k) {
@@ -354,7 +360,9 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
       )}
 
       {reading && next && (
-        <ReadUpTo title={stopLabel} from={nextFrom!} to={queue[queue.length - 1].s.b} onClose={() => setReading(false)} onSave={(abs) => {
+        <ReadUpTo title={welcome ? `Où vous êtes-vous arrêté${s.gender === 'f' ? 'e' : ''} ?` : stopLabel}
+          intro={welcome ? `Indiquez la dernière page ou le dernier verset lu dans votre mushaf. Tout ce qui précède sera coché, et votre lecture reprendra juste après.` : undefined}
+          from={nextFrom!} to={queue[queue.length - 1].s.b} onClose={() => { setReading(false); setWelcome(false); }} onSave={(abs) => {
           const items: { day: number; index: number; total: number }[] = [];
           let partial: number | null = null;
           for (const q of queue.slice(pointer)) {
@@ -366,7 +374,7 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
           // L'onglet Lire reprendra juste après l'endroit indiqué.
           const resumeAt = Math.min(abs + 1, TOTAL_VERSES);
           update({ readerAbs: resumeAt, readerTarget: s.reader.layout === 'page' ? { mode: 'page', page: pageOf(resumeAt) } : { mode: 'juz', juz: juzOf(resumeAt) } });
-          setReading(false);
+          setReading(false); setWelcome(false);
           toast('Enregistré : la suite reprendra au bon endroit');
         }} />
       )}
@@ -384,7 +392,7 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
  * « Je me suis arrêtée à… » : pour qui lit dans un mushaf papier et s'arrête ailleurs que prévu.
  * On choisit la fin d'une page, ou une sourate et un verset, entre l'endroit où l'on en est et la fin de la lecture prévue.
  */
-function ReadUpTo({ title, from, to, onClose, onSave }: { title: string; from: number; to: number; onClose: () => void; onSave: (abs: number) => void }) {
+function ReadUpTo({ title, intro, from, to, onClose, onSave }: { title: string; intro?: string; from: number; to: number; onClose: () => void; onSave: (abs: number) => void }) {
   const p0 = pageOf(from), p1 = pageOf(to);
   const lastOfPage = (p: number) => Math.min(to, (p < TOTAL_PAGES ? pageFirstVerse(p + 1) : TOTAL_VERSES + 1) - 1);
   const [mode, setMode] = useState<'page' | 'verse'>('page');
@@ -405,6 +413,7 @@ function ReadUpTo({ title, from, to, onClose, onSave }: { title: string; from: n
     <div class="sheet-backdrop" onClick={onClose}>
       <div class="sheet upto" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} {...swipe}>
         <div class="sheet-head"><b>{title}</b><button class="close" aria-label="Fermer" onClick={onClose}>✕</button></div>
+        {intro && <p class="note" style="margin:0">{intro}</p>}
         <div class="seg">
           <button aria-pressed={mode === 'page'} onClick={() => setMode('page')}>Page</button>
           <button aria-pressed={mode === 'verse'} onClick={() => setMode('verse')}>Sourate et verset</button>
@@ -412,7 +421,7 @@ function ReadUpTo({ title, from, to, onClose, onSave }: { title: string; from: n
         {mode === 'page' ? (
           <div class="stepper">
             <button class="ghost" aria-label="Page précédente" disabled={page <= p0} onClick={() => setPage(page - 1)}>−</button>
-            <div><b>{page}</b><small>fin de la page {page}{page === p1 && lastOfPage(page) < (page < TOTAL_PAGES ? pageFirstVerse(page + 1) - 1 : TOTAL_VERSES) ? ' (jusqu\'à la fin de la lecture prévue)' : ''}</small></div>
+            <div><input class="page-in" type="number" inputMode="numeric" aria-label="Page" min={p0} max={p1} value={page} onInput={(e) => { const v = parseInt((e.target as HTMLInputElement).value, 10); if (v >= p0 && v <= p1) setPage(v); }} onBlur={(e) => { (e.target as HTMLInputElement).value = String(page); }} /><small>fin de la page {page}{page === p1 && lastOfPage(page) < (page < TOTAL_PAGES ? pageFirstVerse(page + 1) - 1 : TOTAL_VERSES) ? ' (jusqu\'à la fin de la lecture prévue)' : ''}</small></div>
             <button class="ghost" aria-label="Page suivante" disabled={page >= p1} onClick={() => setPage(page + 1)}>+</button>
           </div>
         ) : (
@@ -531,18 +540,45 @@ function KhatamEnded({ onNewKhatam }: { onNewKhatam: () => void }) {
 }
 
 /** Khatm mis en pause par soi-même : « Reprendre » depuis Aujourd'hui. */
-function PausedCard() {
+function PausedCard({ openReader, onGroup }: Props) {
   const s = useStore();
   const k = s.khatam!;
+  const f = s.gender !== 'm';
   const prog = programmeOf(s, 'personal');
   const from = resumeAbs(s, (d) => sessionsFor(prog, portion(k, d)));
+  const since = Math.max(0, daysBetween(k.pausedSince!, todayISO()));
+  const pages = pagesRead(s, 'personal', 0);
+  const pct = Math.round((pages / TOTAL_PAGES) * 100);
+  const C = 2 * Math.PI * 43;
+  const best = bestStreak(s, k.start);
   return (
-    <div class="card paused-card">
-      <h3>{k.name} · en pause</h3>
-      <p>En pause depuis le {formatDate(k.pausedSince!)}. Le calendrier est arrêté : la date de fin recule chaque jour de pause, et il n'y a pas de rappels.</p>
-      {from !== null && <p class="note" style="margin:0">Votre lecture reprendra page {pageOf(from)}, là où vous en êtes.</p>}
-      <button class="btn teal" onClick={() => { resumePausedKhatam(); toast('Bismillah, on reprend !'); }}>Reprendre mon khatm</button>
-    </div>
+    <>
+      <div class="nk-hero pz-hero">
+        <div class="pz-top">
+          <div class="pz-ring" role="img" aria-label={`${pages} pages lues sur ${TOTAL_PAGES}`}>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9" /><circle cx="50" cy="50" r="43" fill="none" stroke="#E3A456" stroke-width="9" stroke-linecap="round" stroke-dasharray={C} stroke-dashoffset={C * (1 - pages / TOTAL_PAGES)} /></svg>
+            <div><b>{pct} %</b><small>{pages} / {TOTAL_PAGES}<br />pages</small></div>
+          </div>
+          <div>
+            <h2>Votre khatm vous attend</h2>
+            <div class="pz-since">{since === 0 ? "En pause depuis aujourd'hui" : `En pause depuis ${since} jour${since > 1 ? 's' : ''}`}</div>
+          </div>
+        </div>
+        <p>« {k.name} » reprendra {from !== null ? `page ${pageOf(from)}, ` : ''}exactement là où vous en êtes.</p>
+        <button class="btn" onClick={() => { resumePausedKhatam(); toast('Bismillah, on reprend !'); }}>Reprendre mon khatm</button>
+        <span class="pz-fine">La date de fin recule chaque jour de pause. Pas de rappels en attendant.</span>
+      </div>
+
+      <h3 class="nk-h">Déjà lu, machallah</h3>
+      <div class="pz-acq">
+        <div><b>{s.done.length}</b><span>jour{s.done.length > 1 ? 's' : ''} lu{s.done.length > 1 ? 's' : ''}</span></div>
+        <div><b>{pages}</b><span>pages</span></div>
+        <div><b>{best}</b><span>jour{best > 1 ? 's' : ''} d'affilée au mieux</span></div>
+      </div>
+
+      <DailyVerse openReader={openReader} />
+      {!s.group && <GroupRow f={f} onGroup={onGroup} />}
+    </>
   );
 }
 
@@ -560,11 +596,6 @@ function NoKhatam({ openReader, onNewKhatam, onGroup }: Props) {
   const doneCount = s.history.filter((h) => h.status === 'done').length + (cur ? 1 : 0);
   const pages = s.history.reduce((n, h) => n + (h.pages ?? (h.status === 'done' ? TOTAL_PAGES : 0)), 0) + (cur ? TOTAL_PAGES : 0);
   const ready = f ? 'Prête' : 'Prêt';
-  const ref = DAILY[Math.floor(Date.parse(todayISO()) / 86400000) % DAILY.length];
-  const [text, setText] = useState<{ ar: string; fr: string } | null>(null);
-  useEffect(() => {
-    Promise.all([loadArabic('ar-hafs'), loadFrench()]).then(([ar, fr]) => setText({ ar: ar[ref[0] - 1][ref[1] - 1], fr: fr[ref[0] - 1][ref[1] - 1] })).catch(() => {});
-  }, [ref[0], ref[1]]);
   const last = s.readerAbs ?? (s.bookmark ? absOf(s.bookmark.s, s.bookmark.n) : null);
   const rhythms: { id: Choice; days: number; title: string; sub: string; tag?: string }[] = [
     { id: '30', days: 30, title: '1 mois', sub: '≈ 20 pages par jour · 1 juz' },
@@ -598,6 +629,27 @@ function NoKhatam({ openReader, onNewKhatam, onGroup }: Props) {
         <button class="link nk-other" onClick={() => onNewKhatam('custom')}>Une autre durée →</button>
       </div>
 
+      <DailyVerse openReader={openReader} />
+
+      <button class="nk-row" onClick={() => (last !== null ? openReader(last) : openReader())}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" /><path d="M12 6v13" /></svg>
+        <span class="nk-txt"><b>Lire librement</b><small>{last !== null ? `Reprendre à la page ${pageOf(last)} · ${SURAHS[posOf(last).s - 1][1]}` : 'Ouvrir le Coran'}</small></span>
+        <span class="nk-chev" aria-hidden="true">›</span>
+      </button>
+      {!s.group && <GroupRow f={f} onGroup={onGroup} />}
+    </>
+  );
+}
+
+/** Verset du jour (texte tiré des fichiers de l'appli, jamais recopié). */
+function DailyVerse({ openReader }: { openReader: Props['openReader'] }) {
+  const ref = DAILY[Math.floor(Date.parse(todayISO()) / 86400000) % DAILY.length];
+  const [text, setText] = useState<{ ar: string; fr: string } | null>(null);
+  useEffect(() => {
+    Promise.all([loadArabic('ar-hafs'), loadFrench()]).then(([ar, fr]) => setText({ ar: ar[ref[0] - 1][ref[1] - 1], fr: fr[ref[0] - 1][ref[1] - 1] })).catch(() => {});
+  }, [ref[0], ref[1]]);
+  return (
+    <>
       {text && (
         <div class="nk-verse">
           <span class="nk-label">Verset du jour</span>
@@ -609,19 +661,24 @@ function NoKhatam({ openReader, onNewKhatam, onGroup }: Props) {
           </div>
         </div>
       )}
-
-      <button class="nk-row" onClick={() => (last !== null ? openReader(last) : openReader())}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" /><path d="M12 6v13" /></svg>
-        <span class="nk-txt"><b>Lire librement</b><small>{last !== null ? `Reprendre à la page ${pageOf(last)} · ${SURAHS[posOf(last).s - 1][1]}` : 'Ouvrir le Coran'}</small></span>
-        <span class="nk-chev" aria-hidden="true">›</span>
-      </button>
-      {!s.group && (
-        <button class="nk-row" onClick={onGroup}>
-          <svg class="gold" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><path d="M15.5 14c2.8 0 5 1.8 5 4.5" /></svg>
-          <span class="nk-txt"><b>Lire avec {f ? 'vos sœurs' : 'vos frères'}</b><small>Créer ou rejoindre un groupe</small></span>
-          <span class="nk-chev" aria-hidden="true">›</span>
-        </button>
-      )}
     </>
   );
+}
+
+function GroupRow({ f, onGroup }: { f: boolean; onGroup: () => void }) {
+  return (
+    <button class="nk-row" onClick={onGroup}>
+      <svg class="gold" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><path d="M15.5 14c2.8 0 5 1.8 5 4.5" /></svg>
+      <span class="nk-txt"><b>Lire avec {f ? 'vos sœurs' : 'vos frères'}</b><small>Créer ou rejoindre un groupe</small></span>
+      <span class="nk-chev" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+/** Meilleure série de jours d'affilée depuis le début du khatm. */
+function bestStreak(s: State, since: string) {
+  const days = [...new Set(s.readDays ?? [])].filter((d) => d >= since).sort();
+  let best = 0, run = 0, prev = '';
+  for (const d of days) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  return best;
 }

@@ -723,7 +723,7 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .upto .stepper { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; text-align: center }
 .upto .stepper button { height: 48px; font-size: 22px; font-weight: 700 }
 .upto .stepper b { font: 800 30px var(--display, inherit); display: block }
-.upto .stepper small { display: block; font-size: 12px; color: var(--muted) }
+.upto .stepper small { display: block; margin-top: 6px; font-size: 12px; color: var(--muted) }
 .upto .res { background: var(--teal-soft); border-radius: 12px; padding: 9px 11px; font-size: 13.5px; display: grid; gap: 2px }
 .upto-verse { display: grid; grid-template-columns: 1fr 110px; gap: 10px }
 .flash-word { background: color-mix(in srgb, var(--saffron) 35%, transparent); border-radius: 4px; transition: background .6s }
@@ -765,7 +765,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .nk-hero h2 { margin: 0; color: inherit; text-transform: none; letter-spacing: normal; opacity: 1; font-family: var(--display); font-size: 28px; line-height: 1.12; font-weight: 800; max-width: 290px }
 .nk-hero p { margin: 0; opacity: .9 }
 .nk-hero .btn { background: var(--saffron); color: var(--on-saffron); margin-top: 4px; width: auto; padding-inline: 22px }
-.nk-stat { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--saffron-soft) }
+.nk-stat { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #F4E6D1 }
 .nk-stat svg { width: 20px; height: 20px; color: #E3A456; flex: none }
 .nk-h { margin: 6px 4px -4px; font-family: var(--display); font-size: 17px }
 .nk-rhythms { display: grid; gap: 8px }
@@ -793,3 +793,21 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .recover.compact { text-align: center }
 .recover.compact > .link { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: underline }
 .recover .confirm { text-align: left; margin-top: 4px }
+.upto .stepper .page-in { width: 100%; max-width: 120px; margin: 0 auto; display: block; text-align: center; font: 800 28px var(--display, inherit); padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink) }
+.card.ongoing { gap: 10px }
+.card.ongoing p { margin: 0; font-size: 14px }
+/* Aujourd'hui, khatm en pause (maquette validée le 10/12/2026) */
+.pz-hero { gap: 12px }
+.pz-top { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; width: 100% }
+.pz-top h2 { font-size: 24px !important; max-width: none !important }
+.pz-ring { width: 92px; height: 92px; position: relative }
+.pz-ring svg { width: 100%; height: 100%; transform: rotate(-90deg) }
+.pz-ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.05 }
+.pz-ring b { font: 800 22px var(--display) }
+.pz-ring small { font-size: 11px; opacity: .85 }
+.pz-since { font-size: 13px; font-weight: 700; color: #F4E6D1; margin-top: 4px }
+.pz-fine { font-size: 12.5px; opacity: .75 }
+.pz-acq { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.pz-acq div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center }
+.pz-acq b { display: block; font: 800 22px/1.1 var(--display); color: var(--teal) }
+.pz-acq span { font-size: 12.5px; color: var(--muted); line-height: 1.2; display: block }
