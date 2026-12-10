@@ -25,6 +25,8 @@
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 html, body { height: 100% }
+/* Pas de zoom au double toucher (le zoom à deux doigts reste possible). */
+* { touch-action: manipulation }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); -webkit-tap-highlight-color: transparent }
 button, input, select, textarea { font: inherit; color: inherit }
 button { cursor: pointer }
