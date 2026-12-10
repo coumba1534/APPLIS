@@ -27,6 +27,7 @@ import { Finale } from './screens/Finale';
 import { RamadanWelcome } from './screens/RamadanWelcome';
 import { RamadanFinale } from './screens/RamadanFinale';
 import { NewKhatam } from './screens/NewKhatam';
+import type { Choice } from './screens/NewKhatam';
 import { startReminders } from './device';
 import { isDark, toggleTheme } from './theme';
 
@@ -42,6 +43,9 @@ export function App() {
   const dayStartJuz = () => (s.khatam ? juzOf(portion(s.khatam, Math.min(Math.max(currentDay(s), 1), s.khatam.days))[0]) : 1);
   const [target, setTargetState] = useState<ReaderTarget>(() => s.readerTarget ?? { mode: 'juz', juz: dayStartJuz() });
   const [newOpen, setNewOpen] = useState(false);
+  /** Durée déjà choisie en ouvrant « Nouveau khatm » (rythme touché sur Aujourd'hui). */
+  const [newChoice, setNewChoice] = useState<Choice | undefined>(undefined);
+  const openNew = (c?: unknown) => { setNewChoice(typeof c === 'string' ? (c as Choice) : undefined); setNewOpen(true); };
   const config = useConfig();
   /** 'bookmark' : on ouvre Lire depuis « Reprendre au marque-page » ; 'resume' : on reprend où on en était. */
   const [start, setStart] = useState<'resume' | 'bookmark'>('resume');
@@ -107,7 +111,7 @@ export function App() {
   // Salam accordé : alayki pour une femme, alayka pour un homme.
   const hello = `Assalamou ${s.gender === 'f' ? 'alayki' : s.gender === 'm' ? 'alayka' : 'alaykoum'}${s.name ? `, ${s.name}` : ''}`;
   const titles: Record<Tab, [string, string]> = {
-    today: [hello, ramadanActive(s) ? `Jour ${Math.min(currentDay(s, 'ramadan'), 29)} · ${s.ramadan!.khatam.name}` : !s.khatam ? 'Prêt pour un nouveau khatm' : day >= 1 && day <= N ? (s.khatam.kind === 'ramadan' ? `Jour ${day} du Ramadan` : `Jour ${day} sur ${N}`) : s.khatam.name],
+    today: [hello, ramadanActive(s) ? `Jour ${Math.min(currentDay(s, 'ramadan'), 29)} · ${s.ramadan!.khatam.name}` : !s.khatam || s.khatam.finishedOn ? (s.gender === 'm' ? 'Prêt pour un nouveau khatm' : 'Prête pour un nouveau khatm') : day >= 1 && day <= N ? (s.khatam.kind === 'ramadan' ? `Jour ${day} du Ramadan` : `Jour ${day} sur ${N}`) : s.khatam.name],
     read: readerTitle,
     plan: ['Mon programme', 'Mon khatm, à mon rythme'],
     group: ['Mon groupe', 'On avance ensemble'],
@@ -151,9 +155,9 @@ export function App() {
             <button class="ghost" style="justify-self:start" onClick={() => setNotice(null)}>Fermer</button>
           </div>
         )}
-        {tab === 'today' && <Today openReader={openReader} onNewKhatam={() => setNewOpen(true)} />}
+        {tab === 'today' && <Today openReader={openReader} onNewKhatam={openNew} onGroup={() => { setTab('group'); window.scrollTo(0, 0); }} />}
         {tab === 'read' && <Reader target={target} setTarget={setTarget} onTitle={setReaderTitle} start={start} />}
-        {tab === 'plan' && <Programme onNewKhatam={() => setNewOpen(true)} />}
+        {tab === 'plan' && <Programme onNewKhatam={openNew} />}
         {tab === 'group' && <Group key={inviteKey} />}
         {tab === 'bell' && <Reminders />}
       </main>
@@ -164,10 +168,10 @@ export function App() {
       </nav>
       {!s.onboarded && <Onboarding onDone={() => setTab('today')} />}
       {[s.ramadan?.khatam, s.khatam].filter((k) => k?.finishedOn && !finaleSeen.includes(k.id)).slice(0, 1).map((k) => (k!.kind === 'ramadan' && k!.id === s.ramadan?.khatam.id
-        ? <RamadanFinale khatam={k!} onClose={() => setFinaleSeen([...finaleSeen, k!.id])} onNewKhatam={() => setNewOpen(true)} />
+        ? <RamadanFinale khatam={k!} onClose={() => setFinaleSeen([...finaleSeen, k!.id])} onNewKhatam={openNew} />
         : <Finale khatam={k!} onClose={() => setFinaleSeen([...finaleSeen, k!.id])} />))}
       {s.onboarded && s.ramadan && !s.ramadan.welcomed && <RamadanWelcome />}
-      {newOpen && <NewKhatam onClose={() => setNewOpen(false)} onStarted={() => { setTab('today'); window.scrollTo(0, 0); }} />}
+      {newOpen && <NewKhatam preselect={newChoice} onClose={() => setNewOpen(false)} onStarted={() => { setTab('today'); window.scrollTo(0, 0); }} />}
       <Toast />
     </div>
   );

@@ -760,3 +760,29 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .pgb:not(.on):not(.measure) { display: grid; place-items: start center; padding-top: 24px; color: var(--muted); font-size: 12px; overflow: hidden }
 .pgb.measure { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; contain: layout }
 .reader.paper .pgb.measure { left: 10px; right: 10px }
+/* Aujourd'hui sans khatm en cours (maquette B validée le 10/12/2026) */
+.nk-hero { background: var(--hero); color: var(--on-hero); border-radius: 24px; padding: 24px 20px 22px; display: grid; gap: 12px; justify-items: start }
+.nk-hero h2 { margin: 0; color: inherit; text-transform: none; letter-spacing: normal; opacity: 1; font-family: var(--display); font-size: 28px; line-height: 1.12; font-weight: 800; max-width: 290px }
+.nk-hero p { margin: 0; opacity: .9 }
+.nk-hero .btn { background: var(--saffron); color: var(--on-saffron); margin-top: 4px; width: auto; padding-inline: 22px }
+.nk-stat { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--saffron-soft) }
+.nk-stat svg { width: 20px; height: 20px; color: #E3A456; flex: none }
+.nk-h { margin: 6px 4px -4px; font-family: var(--display); font-size: 17px }
+.nk-rhythms { display: grid; gap: 8px }
+.nk-r, .nk-row { display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 12px 14px; min-height: 60px; width: 100%; cursor: pointer }
+.nk-r.on { border: 2px solid var(--teal); padding: 11px 13px }
+.nk-days { width: 44px; height: 44px; border-radius: 12px; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; font-family: var(--display); font-weight: 800; flex: none; font-size: 14px }
+.nk-r.on .nk-days { background: var(--teal); color: var(--on-teal) }
+.nk-txt { flex: 1; display: grid; min-width: 0 }
+.nk-txt small { color: var(--muted); font-size: 14px }
+.nk-tag { background: var(--saffron-soft); color: var(--aya-paper); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700 }
+.nk-other { justify-self: start; padding: 6px 4px }
+.nk-verse { background: var(--paper); color: var(--paper-ink); border-radius: 20px; padding: 18px; display: grid; gap: 10px }
+.nk-label { color: var(--aya-paper); font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase }
+.nk-ar { margin: 0; font-family: "KFGQPC Hafs", var(--quran); font-size: 26px; line-height: 1.9; text-align: right }
+.nk-fr { margin: 0; color: color-mix(in srgb, var(--paper-ink) 78%, transparent) }
+.nk-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: color-mix(in srgb, var(--paper-ink) 78%, transparent) }
+.nk-foot .link { color: var(--aya-paper); font-weight: 700; font-size: 14px }
+.nk-row svg { width: 26px; height: 26px; color: var(--teal); flex: none }
+.nk-row svg.gold { color: var(--saffron) }
+.nk-chev { color: var(--teal); font-size: 22px }

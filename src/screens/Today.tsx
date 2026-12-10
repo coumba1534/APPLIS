@@ -1,4 +1,6 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import type { Choice } from './NewKhatam';
+import { loadArabic, loadFrench } from '../data/quran';
 import { groupPaused } from '../store';
 import { prolongKhatam, endKhatamHere, manualPause, resumePausedKhatam, resumeAbs } from '../store';
 import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
@@ -63,7 +65,7 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 const pagesRange = (a: number, b: number) => { const [x, y] = pageSpan(a, b); return x === y ? `p. ${x}` : `p. ${x}–${y}`; };
 
-type Props = { openReader: (abs?: number) => void; onNewKhatam: () => void };
+type Props = { openReader: (abs?: number) => void; onNewKhatam: (choice?: Choice) => void; onGroup: () => void };
 /** Une séance de la file de lecture. */
 type Item = { day: number; s: Session; ok: boolean; total: number };
 
@@ -116,7 +118,7 @@ export function Today(props: Props) {
   );
 }
 
-function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
+function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: TrackId }) {
   const s = useStore();
   const t = getTrack(s, id);
   const k = t?.khatam ?? null;
@@ -126,21 +128,10 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   const [reading, setReading] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
-  // ---- Pas de khatam en cours ----
+  // ---- Pas de khatam en cours : accueil pour en commencer un (khatm terminé, terminé ici ou arrêté) ----
   if (!k) {
-    if (isRamadan) return null;
-    const stopped = s.history.some((x) => x.status === 'stopped');
-    return (
-      <>
-        <div class="today">
-          <span class="small">Bismillah</span>
-          <span class="juz">Prêt pour un khatm ?</span>
-          <p style="margin:0">Choisissez une durée (1, 2, 3 mois ou personnalisée) et lisez le Coran du début à la fin, à votre rythme.</p>
-          <button class="btn" onClick={() => onNewKhatam()}>Commencer un khatm</button>
-        </div>
-        {s.bookmark && <button class="link" onClick={() => openReader()}>Reprendre la lecture au marque-page</button>}
-      </>
-    );
+    if (isRamadan || isGroup) return null;
+    return <NoKhatam openReader={openReader} onNewKhatam={onNewKhatam} onGroup={onGroup} />;
   }
 
   const N = k.days;
@@ -170,6 +161,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   }
 
   // ---- Khatam terminé ----
+  if (finished && !isRamadan && !isGroup) return <NoKhatam openReader={openReader} onNewKhatam={onNewKhatam} onGroup={onGroup} />;
   if (finished) {
     return (
       <>
@@ -550,5 +542,84 @@ function PausedCard() {
       {from !== null && <p class="note" style="margin:0">Votre lecture reprendra page {pageOf(from)}, là où vous en êtes.</p>}
       <button class="btn teal" onClick={() => { resumePausedKhatam(); toast('Bismillah, on reprend !'); }}>Reprendre mon khatm</button>
     </div>
+  );
+}
+
+/**
+ * Versets du jour (accueil sans khatm) : seulement des références, le texte vient toujours
+ * du texte arabe officiel et de la traduction Hamidullah de l'appli (jamais recopié de mémoire).
+ */
+const DAILY: [number, number][] = [[54, 17], [17, 9], [38, 29], [2, 152], [94, 5], [96, 1], [10, 57], [47, 24], [29, 69], [33, 41], [2, 45], [39, 53], [2, 186]];
+
+/** Accueil quand aucun khatm n'est en cours : envie de recommencer, rythmes, verset du jour, lecture libre, groupes. */
+function NoKhatam({ openReader, onNewKhatam, onGroup }: Props) {
+  const s = useStore();
+  const f = s.gender !== 'm';
+  const cur = s.khatam?.finishedOn ? s.khatam : null;
+  const doneCount = s.history.filter((h) => h.status === 'done').length + (cur ? 1 : 0);
+  const pages = s.history.reduce((n, h) => n + (h.pages ?? (h.status === 'done' ? TOTAL_PAGES : 0)), 0) + (cur ? TOTAL_PAGES : 0);
+  const ready = f ? 'Prête' : 'Prêt';
+  const ref = DAILY[Math.floor(Date.parse(todayISO()) / 86400000) % DAILY.length];
+  const [text, setText] = useState<{ ar: string; fr: string } | null>(null);
+  useEffect(() => {
+    Promise.all([loadArabic('ar-hafs'), loadFrench()]).then(([ar, fr]) => setText({ ar: ar[ref[0] - 1][ref[1] - 1], fr: fr[ref[0] - 1][ref[1] - 1] })).catch(() => {});
+  }, [ref[0], ref[1]]);
+  const last = s.readerAbs ?? (s.bookmark ? absOf(s.bookmark.s, s.bookmark.n) : null);
+  const rhythms: { id: Choice; days: number; title: string; sub: string; tag?: string }[] = [
+    { id: '30', days: 30, title: '1 mois', sub: '≈ 20 pages par jour · 1 juz' },
+    { id: '60', days: 60, title: '2 mois', sub: '≈ 10 pages par jour · ½ juz', tag: 'Conseillé' },
+    { id: '90', days: 90, title: '3 mois', sub: '≈ 7 pages par jour' },
+  ];
+  return (
+    <>
+      <div class="nk-hero">
+        {doneCount > 0 && (
+          <div class="nk-stat">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg>
+            {doneCount} khatm{doneCount > 1 ? 's' : ''} terminé{doneCount > 1 ? 's' : ''} · {pages.toLocaleString('fr-FR')} pages lues
+          </div>
+        )}
+        <h2>{doneCount > 0 ? `Machallah ! ${ready} pour le suivant ?` : `${ready} pour un nouveau khatm ?`}</h2>
+        <p>Un nouveau khatm, à votre rythme. L'appli découpe le Coran en parts égales et vous rappelle chaque séance.</p>
+        <button class="btn" onClick={() => onNewKhatam()}>Commencer un khatm</button>
+      </div>
+
+      <h3 class="nk-h">Quel rythme vous va ?</h3>
+      <div class="nk-rhythms">
+        {rhythms.map((r) => (
+          <button class={`nk-r ${r.tag ? 'on' : ''}`} onClick={() => onNewKhatam(r.id)}>
+            <span class="nk-days">{r.days} j</span>
+            <span class="nk-txt"><b>{r.title}</b><small>{r.sub}</small></span>
+            {r.tag && <span class="nk-tag">{r.tag}</span>}
+          </button>
+        ))}
+        <button class="link nk-other" onClick={() => onNewKhatam('custom')}>Une autre durée →</button>
+      </div>
+
+      {text && (
+        <div class="nk-verse">
+          <span class="nk-label">Verset du jour</span>
+          <p class="nk-ar" lang="ar" dir="rtl">{text.ar}</p>
+          <p class="nk-fr">{text.fr}</p>
+          <div class="nk-foot">
+            <span>{SURAHS[ref[0] - 1][1]} · {ref[0]}:{ref[1]}</span>
+            <button class="link" onClick={() => openReader(absOf(ref[0], ref[1]))}>Lire la sourate</button>
+          </div>
+        </div>
+      )}
+
+      <button class="nk-row" onClick={() => (last !== null ? openReader(last) : openReader())}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" /><path d="M12 6v13" /></svg>
+        <span class="nk-txt"><b>Lire librement</b><small>{last !== null ? `Reprendre à la page ${pageOf(last)} · ${SURAHS[posOf(last).s - 1][1]}` : 'Ouvrir le Coran'}</small></span>
+        <span class="nk-chev" aria-hidden="true">›</span>
+      </button>
+      {!s.group && (
+        <button class="nk-row" onClick={onGroup}>
+          <svg class="gold" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><path d="M15.5 14c2.8 0 5 1.8 5 4.5" /></svg>
+          <span class="nk-txt"><b>Lire avec {f ? 'vos sœurs' : 'vos frères'}</b><small>Créer ou rejoindre un groupe</small></span>
+          <span class="nk-chev" aria-hidden="true">›</span>
+        </button>
+      )}
+    </>
   );
 }
