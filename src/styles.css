@@ -733,4 +733,9 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .rscroll.show { opacity: 1; transition: opacity .15s ease }
 .rscroll i { position: absolute; left: 0; width: 4px; height: 36px; margin-top: -18px; border-radius: 4px; background: var(--teal) }
 .rscroll span { position: absolute; right: 12px; transform: translateY(-50%); white-space: nowrap; font: 700 12px var(--display); color: var(--on-teal); background: var(--teal); border-radius: 999px; padding: 5px 10px; box-shadow: 0 6px 16px -6px rgba(10, 40, 30, .5) }
-body.focus .rscroll { display: none }
+body.focus .rscroll, body.focus .rscroll-grab { display: none }
+.rscroll.drag i { width: 6px; left: -1px; background: var(--saffron) }
+.rscroll.drag span { font-size: 14px; padding: 7px 12px }
+/* Zone où l'on pose le doigt pour faire glisser le repère : seulement quand il est visible. */
+.rscroll-grab { position: fixed; z-index: 4; right: 0; width: 34px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); pointer-events: none; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+.rscroll-grab.on { pointer-events: auto }

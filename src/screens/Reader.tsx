@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useStore, update } from '../store';
 import {
   SURAHS, JUZ_NAMES, BISMILLAH, TOTAL_PAGES, juzVerses, surahVerses, posOf, pageOf, juzOf, absOf, pageFirstVerse, hizbOf,
@@ -381,6 +381,14 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     onTitle([`Juz ${j} · ${JUZ_NAMES[j - 1]}`, `${SURAHS[rs - 1][1]} · page ${pageOf(reading)}`]);
   }, [pageMode, reading]);
 
+  /** Repère glissé jusqu'à une page (mode défilement) : comme « Aller à » une page. */
+  const jumpToPage = useCallback((pg: number) => {
+    const v = pageFirstVerse(pg);
+    fromGoto.current = true;
+    setFocus(v);
+    setTarget({ mode: 'juz', juz: juzOf(v) });
+  }, [setTarget]);
+
   return (
     <>
       <div class="tools rbar">
@@ -398,7 +406,7 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
         <button class="ibtn aa" aria-label="Réglages de lecture" aria-expanded={panel} onClick={() => setPanel(true)}>Aa</button>
       </div>
 
-      {!pageMode && <ScrollMark page={curPage} juz={curJuz} />}
+      {!pageMode && <ScrollMark page={curPage} juz={curJuz} onJump={jumpToPage} />}
 
       <div class={`rfloat ${floatHidden ? 'hide' : ''}`} role="group" aria-label="Affichage">
         <button aria-pressed={!pageMode} onClick={() => setLayout('scroll')}>
@@ -591,27 +599,70 @@ function GoTo({ cur, bookmark, onClose, onGo, onBookmark }: {
 /**
  * Repère de lecture en mode défilement (remplace la barre de défilement de l'iPhone, 10/12/2026) :
  * il montre la place dans le Coran entier (page sur 604), apparaît quand on défile et s'efface ensuite.
+ * Comme sur iPhone : appui long dessus puis glisser pour aller vite à une page ; on lâche, on y est.
  */
-function ScrollMark({ page, juz }: { page: number; juz: number }) {
+function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: (page: number) => void }) {
   const [show, setShow] = useState(false);
   const [top, setTop] = useState(140);
+  /** Page visée pendant qu'on fait glisser le repère (null : pas de glissement). */
+  const [drag, setDrag] = useState<number | null>(null);
+  const grab = useRef<HTMLDivElement>(null);
+  const jump = useRef(onJump);
+  jump.current = onJump;
+  const hideTm = useRef(0);
+  const keep = () => { setShow(true); window.clearTimeout(hideTm.current); hideTm.current = window.setTimeout(() => setShow(false), 1300); };
   useEffect(() => {
-    let tm = 0;
     const onScroll = () => {
       const b = document.querySelector('.tools')?.getBoundingClientRect().bottom;
       if (b) setTop(Math.round(b) + 10);
-      setShow(true);
-      window.clearTimeout(tm);
-      tm = window.setTimeout(() => setShow(false), 1300);
+      keep();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(tm); };
+    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(hideTm.current); };
   }, []);
-  const at = `calc(18px + (100% - 36px) * ${(page - 1) / (TOTAL_PAGES - 1)})`;
+  // Appui long puis glissement (écouteurs posés seulement sur la zone du repère, pas sur toute la page).
+  useEffect(() => {
+    const el = grab.current;
+    if (!el) return;
+    let timer = 0, startY = 0, dragging = false, target: number | null = null;
+    const pageAt = (y: number) => {
+      const r = el.getBoundingClientRect();
+      const f = Math.min(1, Math.max(0, (y - r.top - 18) / Math.max(1, r.height - 36)));
+      return Math.round(1 + f * (TOTAL_PAGES - 1));
+    };
+    const start = (e: TouchEvent) => {
+      startY = e.touches[0].clientY;
+      timer = window.setTimeout(() => {
+        dragging = true; target = pageAt(startY); setDrag(target); window.clearTimeout(hideTm.current); setShow(true);
+        navigator.vibrate?.(10);
+      }, 250);
+    };
+    const move = (e: TouchEvent) => {
+      if (!dragging) { if (Math.abs(e.touches[0].clientY - startY) > 8) window.clearTimeout(timer); return; }
+      e.preventDefault();
+      target = pageAt(e.touches[0].clientY); setDrag(target);
+    };
+    const end = () => {
+      window.clearTimeout(timer);
+      if (dragging && target !== null) jump.current(target);
+      dragging = false; target = null; setDrag(null); keep();
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end); };
+  }, []);
+  const p = drag ?? page;
+  const j = drag !== null ? juzOf(pageFirstVerse(drag)) : juz;
+  const at = `calc(18px + (100% - 36px) * ${(p - 1) / (TOTAL_PAGES - 1)})`;
   return (
-    <div class={`rscroll ${show ? 'show' : ''}`} style={{ top: `${top}px` }} aria-hidden="true">
-      <i style={{ top: at }} />
-      <span style={{ top: at }}>p. {page} · Juz {juz}</span>
-    </div>
+    <>
+      <div class={`rscroll ${show || drag !== null ? 'show' : ''} ${drag !== null ? 'drag' : ''}`} style={{ top: `${top}px` }} aria-hidden="true">
+        <i style={{ top: at }} />
+        <span style={{ top: at }}>p. {p} · Juz {j}{drag !== null ? ` · ${SURAHS[posOf(pageFirstVerse(drag)).s - 1][1]}` : ''}</span>
+      </div>
+      <div ref={grab} class={`rscroll-grab ${show || drag !== null ? 'on' : ''}`} style={{ top: `${top}px` }} aria-hidden="true" />
+    </>
   );
 }
