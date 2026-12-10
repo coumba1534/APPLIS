@@ -159,7 +159,7 @@ export function App() {
       </main>
       <nav class="tabs" aria-label="Navigation">
         {TABS.map(([id, label]) => (
-          <button aria-current={tab === id ? 'page' : undefined} onClick={() => { setStart('resume'); setTab(id); window.scrollTo(0, 0); }}>{icons[id]}{label}</button>
+          <button aria-current={tab === id ? 'page' : undefined} onClick={() => { if (id === 'read' && tab === 'read') return; setStart('resume'); setTab(id); window.scrollTo(0, 0); }}>{icons[id]}{label}</button>
         ))}
       </nav>
       {!s.onboarded && <Onboarding onDone={() => setTab('today')} />}
