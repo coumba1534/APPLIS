@@ -1,0 +1,34 @@
+// Vidéo « continuer un khatm commencé sur son mushaf » : captures de la vraie appli.
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const URL = 'http://localhost:4192/APPLIS/';
+const OUT = process.cwd() + '/shots/';
+const PAGE = Number(process.argv[2] || 140);
+const b = await chromium.launch({ args: ['--lang=fr-FR', '--accept-lang=fr-FR'], env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' } });
+const iso = (d) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+const W = (ms) => new Promise((r) => setTimeout(r, ms));
+const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 3, locale: 'fr-FR', timezoneId: 'Africa/Dakar' });
+await ctx.addInitScript(() => { localStorage.setItem('khatm-navigateur', '1'); });
+const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+const shot = (n) => p.screenshot({ path: OUT + n + '.png' }).then(() => console.log('✓', n));
+await p.goto(URL); await W(4200);
+await p.fill('input[autocomplete=given-name]', 'Aïcha');
+await p.getByRole('radio', { name: 'Une femme' }).click();
+await p.getByRole('button', { name: 'Continuer' }).click(); await W(400);
+await shot('cont-1-duree');
+await p.getByRole('button', { name: "J'ai déjà un khatm en cours" }).click(); await W(300);
+await p.locator('.choice', { hasText: '2 mois' }).click();
+await p.fill('.ongoing input[type=date]', iso(-14)); await p.locator('.ongoing input[type=date]').blur(); await W(300);
+await p.locator('.ongoing').evaluate((e) => e.scrollIntoView({ block: 'end' })); await W(400);
+await shot('cont-2-encours');
+for (let i = 0; i < 3; i++) { await p.getByRole('button', { name: 'Continuer' }).click(); await W(300); }
+await p.getByRole('button', { name: 'Passer' }).count();
+await p.getByRole('button', { name: 'Autoriser les rappels' }).click(); await W(1800);
+await p.locator('.page-in').fill(String(PAGE)); await p.locator('.page-in').blur(); await W(400);
+await shot('cont-3-arret');
+await p.locator('.upto .btn.teal').click(); await W(3000);
+await shot('cont-4-today');
+console.log((await p.locator('main').textContent()).slice(0, 200));
+await p.locator('.read-btn').first().click(); await W(3000);
+await p.locator('button', { hasText: 'Page' }).last().click(); await W(2500);
+await shot('cont-5-lire');
+await b.close();

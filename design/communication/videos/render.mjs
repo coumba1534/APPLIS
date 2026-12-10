@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { mkdirSync, rmSync } from 'fs';
 import { execSync } from 'child_process';
 const v = process.argv[2], FPS = 30, dir = process.cwd();
