@@ -298,7 +298,7 @@ function read(): State {
     if (raw) {
       const data = JSON.parse(raw);
       // `readDays` absent (ancienne version) : reconstitué à la fin de ce fichier, quand tous les calculs sont prêts.
-      const st = splitGroups(renameKhatm(data.version === 2 && data.khatam ? { ...initial, ...data } : migrate(data)));
+      const st = splitGroups(renameKhatm(data.version === 2 ? { ...initial, ...data } : migrate(data)));
       return Array.isArray(data.readDays) ? st : { ...st, readDays: undefined as unknown as string[] };
     }
   } catch { /* stockage indisponible : on repart de zéro */ }
