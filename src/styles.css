@@ -788,7 +788,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .nk-chev { color: var(--teal); font-size: 22px }
 
 /* Toast avec action (« Annuler ») et récupération d'un khatm arrêté */
-.toast.has-action { display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px }
+.toast.has-action { display: flex; white-space: pre-line; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; width: calc(100% - 32px); box-sizing: border-box }
 .toast.has-action button { background: none; border: 0; color: var(--saffron); font: inherit; font-weight: 700; padding: 8px 10px; border-radius: 8px; cursor: pointer }
 .recover.compact { text-align: center }
 .recover.compact > .link { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: underline }
