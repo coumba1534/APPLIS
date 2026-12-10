@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ReaderTarget } from './screens/Reader';
 import { clampDays, portion, portionPages } from './data/khatam';
+import type { Ext } from './data/khatam';
+import { TOTAL_VERSES } from './data/quran';
 import type { CustomSession } from './data/programmes';
 import { addDays, daysBetween, todayISO } from './dates';
 import { ramadanStart, ramadanName, ramadanEnd, ramadanTest, setRamadanTest, daysToRamadan, RAMADAN_KHATAM_DAYS } from './config';
@@ -37,8 +39,12 @@ export interface Khatam {
   finishedOn?: string;
   /** Ramadan : le début suit la date annoncée à distance, tant qu'on ne l'a pas modifié soi-même. */
   followsConfig?: boolean;
-  /** Khatam personnel : périodes de pause (pendant le Ramadan, si on suit le khatam du Ramadan). */
+  /** Khatam personnel : périodes de pause (pendant le Ramadan, si on suit le khatam du Ramadan ; attente du choix après la fin). */
   pauses?: Pause[];
+  /** Prolongements (10/12/2026) : la lecture restante répartie sur des jours en plus. */
+  ext?: Ext[];
+  /** Nombre total de jours ajoutés par les prolongements. */
+  prolonged?: number;
 }
 
 /** Une pause du khatam personnel, du `from` au `to` inclus. `test` : issue d'un Ramadan simulé. */
@@ -115,8 +121,14 @@ export interface HistoryItem {
   /** Date de fin (khatam terminé) ou d'arrêt. */
   end: string;
   status: 'done' | 'stopped';
-  /** Progression au moment de l'arrêt, pour pouvoir reprendre un khatam interrompu. */
-  progress?: { done: number[]; sessions: Record<string, number[]>; catchPlan: CatchPlan | null };
+  /** Arrêté avec « Terminer ici » après la date de fin. Un khatm arrêté ne se reprend pas (décidé le 10/12/2026). */
+  endedHere?: boolean;
+  /** Pages lues au moment de l'arrêt. */
+  pages?: number;
+  /** Jours ajoutés par les prolongements. */
+  prolonged?: number;
+  /** Ancienne version : progression gardée pour une reprise (plus utilisée). */
+  progress?: unknown;
 }
 
 export type Gender = 'f' | 'm';
@@ -151,6 +163,8 @@ export interface State {
   readDays: string[];
   /** Le khatam du Ramadan, si on l'a rejoint. */
   ramadan: RamadanState | null;
+  /** Message après « Terminer ici » (khatm personnel arrivé à son terme sans être fini). */
+  khatamEnded: { name: string; doneDays: number; days: number; pages: number; prolonged: number } | null;
   /** Message à afficher après la fin du Ramadan (khatam terminé ou non). */
   ramadanEnded: { name: string; doneDays: number; days: number; finished: boolean; test?: boolean } | null;
   /** Notifications ponctuelles déjà envoyées (annonce du Ramadan, premier jour…). */
@@ -208,6 +222,7 @@ const initial: State = {
   khatam: monthKhatam(),
   ramadan: null,
   ramadanEnded: null,
+  khatamEnded: null,
   notified: [],
   history: [],
   hideRamadanBanner: null,
@@ -535,36 +550,70 @@ function interruptedEntry(s: State): HistoryItem | null {
   const cur = s.khatam;
   if (!cur || cur.finishedOn || !hasProgress(s)) return null;
   return {
-    id: cur.id, name: cur.name, kind: cur.kind, start: cur.start, days: cur.days, doneDays: s.done.length, end: todayISO(), status: 'stopped',
-    progress: { done: s.done, sessions: s.sessions, catchPlan: s.catchPlan },
+    id: cur.id, name: cur.name, kind: cur.kind, start: cur.start, days: cur.days, doneDays: realDays(cur, s.done), end: todayISO(), status: 'stopped',
+    pages: readPages(s), ...(cur.prolonged ? { prolonged: cur.prolonged } : {}),
   };
 }
 
-/** Premier jour pas encore lu d'un khatam interrompu : c'est là qu'on reprend. */
-export function resumeDay(item: HistoryItem) {
-  const done = new Set(item.progress?.done ?? []);
-  let d = 1;
-  while (done.has(d) && d < item.days) d++;
-  return d;
+/** Jours vraiment lus (les jours « couverts » par un prolongement ne comptent pas). */
+const realDays = (k: Khatam, done: number[]) => done.length - (k.ext ?? []).reduce((t, e) => t + (e.covered ?? 0), 0);
+
+/** Premier verset pas encore lu du khatam personnel (là où la lecture reprend), ou null s'il est fini. */
+export function resumeAbs(s: State, sessionsOf: (day: number) => { index: number; a: number; b: number }[]): number | null {
+  const k = s.khatam;
+  if (!k) return null;
+  for (let d = 1; d <= k.days; d++) {
+    if (s.done.includes(d)) continue;
+    const checked = new Set(s.sessions[d] ?? []);
+    const next = sessionsOf(d).find((x) => !checked.has(x.index));
+    if (!next) continue;
+    const upTo = s.sessions[UPTO_KEY]?.[0] ?? null;
+    return upTo !== null && upTo >= next.a && upTo < next.b ? upTo + 1 : next.a;
+  }
+  return null;
+}
+
+/** Pages lues du khatm personnel. */
+function readPages(s: State) {
+  const k = s.khatam;
+  if (!k) return 0;
+  let pages = 0;
+  for (const d of s.done) { const [a, b] = portion(k, d); if (b >= a) pages += portionPages(a, b); }
+  return Math.min(604, Math.round(pages));
+}
+
+/** Le khatm personnel a passé sa date de fin sans être fini : on propose de le prolonger ou de le terminer ici. */
+export function khatamOver(s: State = state) {
+  const k = s.khatam;
+  return !!k && !k.finishedOn && s.done.length < k.days && currentDay(s) > k.days && !isPaused(s);
 }
 
 /**
- * Reprend un khatam interrompu : il redevient le khatam en cours, avec sa progression.
- * Le calendrier est décalé pour qu'aujourd'hui tombe sur le premier jour pas encore lu.
- * Possible seulement s'il n'y a pas de khatam personnel en cours.
+ * Prolonge le khatm personnel de `extra` jours à partir d'aujourd'hui : ce qui reste (à partir du verset `from`)
+ * est réparti à parts égales ; le retard est effacé. Les jours passés à attendre le choix deviennent une pause.
  */
-export function resumeKhatam(id: string) {
+export function prolongKhatam(extra: number, from: number) {
   update((s) => {
-    const item = s.history.find((h) => h.id === id && h.status === 'stopped');
-    if (!item || hasActiveKhatam(s)) return {}; // un seul khatam personnel à la fois
-    const history = s.history.filter((h) => h.id !== id);
+    const k = s.khatam;
+    if (!k || from > TOTAL_VERSES) return {};
+    const N = k.days;
+    const firstOver = addDays(endDate(k, s), 1); // date du jour N + 1
+    const yesterday = addDays(todayISO(), -1);
+    const pauses = firstOver <= yesterday ? [...(k.pauses ?? []), { from: firstOver, to: yesterday }] : k.pauses;
+    const khatam: Khatam = { ...k, days: N + extra, ext: [...(k.ext ?? []), { after: N, from, covered: N - s.done.filter((d) => d <= N).length }], prolonged: (k.prolonged ?? 0) + extra, ...(pauses ? { pauses } : {}) };
+    return { khatam, done: Array.from({ length: N }, (_, i) => i + 1), sessions: {}, catchPlan: null, shown: [] };
+  });
+}
+
+/** « Terminer ici » : le khatm passe dans l'historique, définitivement, et un message bienveillant s'affiche. */
+export function endKhatamHere() {
+  update((s) => {
+    const k = s.khatam;
+    if (!k) return {};
+    const entry: HistoryItem = { id: k.id, name: k.name, kind: k.kind, start: k.start, days: k.days, doneDays: realDays(k, s.done), end: todayISO(), status: 'stopped', endedHere: true, pages: readPages(s), ...(k.prolonged ? { prolonged: k.prolonged } : {}) };
     return {
-      history,
-      khatam: { id: item.id, kind: item.kind, name: item.name, days: item.days, start: addDays(todayISO(), -(resumeDay(item) - 1)), followsConfig: false },
-      done: item.progress?.done ?? [],
-      sessions: item.progress?.sessions ?? {},
-      catchPlan: item.progress?.catchPlan ?? null,
-      shown: [],
+      khatam: null, history: [entry, ...s.history], done: [], sessions: {}, catchPlan: null, shown: [],
+      khatamEnded: { name: k.name, doneDays: entry.doneDays, days: k.days - (k.prolonged ?? 0), pages: entry.pages ?? 0, prolonged: k.prolonged ?? 0 },
     };
   });
 }
@@ -593,8 +642,8 @@ export function setKhatamStart(start: string) {
 }
 
 /**
- * Arrête le khatam personnel en cours.
- * `keep` : il est gardé dans l'historique (comme interrompu, on pourra le reprendre) ; sinon il est supprimé.
+ * Arrête le khatam personnel en cours, définitivement (pas de reprise, décidé le 10/12/2026).
+ * `keep` : il est gardé dans l'historique ; sinon il est supprimé.
  */
 export function stopKhatam(keep: boolean) {
   update((s) => {

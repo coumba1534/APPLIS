@@ -739,3 +739,14 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 /* Zone où l'on pose le doigt pour faire glisser le repère : seulement quand il est visible. */
 .rscroll-grab { position: fixed; z-index: 4; right: 0; width: 34px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); pointer-events: none; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
 .rscroll-grab.on { pointer-events: auto }
+
+/* Khatm arrivé à son terme : prolonger ou terminer ici (10/12/2026). */
+.end-card { border: 2px solid var(--teal); display: grid; gap: 10px }
+.end-card h3, .end-card p { margin: 0 }
+.end-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.end-actions > * { width: 100% }
+.tag-soft { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--saffron); background: var(--saffron-soft); border-radius: 99px; padding: 1px 8px; vertical-align: 1px }
+.end-warn { margin: 0; background: var(--late-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px }
+.khatam-ended .figs { grid-template-columns: 1fr }
+.sheet .choices { grid-template-columns: 1fr }
+.sheet .choices .choice:last-child { grid-column: auto }

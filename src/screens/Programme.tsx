@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
-import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, resumeKhatam, resumeDay, deleteHistoryItem, hasProgress, isPaused, pauseEnd, leaveRamadan, addDays } from '../store';
+import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, hasProgress, isPaused, pauseEnd, leaveRamadan, addDays } from '../store';
 import { ramadanEnd } from '../config';
 import { ramadanStart } from '../config';
 import { allProgrammes, sessionsFor, DEFAULT_CUSTOM, CUSTOM_ID, MAX_CUSTOM_SESSIONS, MOMENTS, customProgramme, sortByTime, CustomSession,
   RAMADAN_PROGRAMMES, RAMADAN_MOMENTS, RAMADAN_CUSTOM_ID, DEFAULT_RAMADAN_MOMENTS, ramadanCustom } from '../data/programmes';
 import { portion, dayLabel, pagesLabel, portionPages, pageSpan, juzTitle } from '../data/khatam';
+import type { Plan } from '../data/khatam';
 import { toast } from '../ui';
 import { RamadanBanner } from './RamadanBanner';
 import { leaveGroup, useLive } from '../group';
@@ -14,7 +15,7 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
   const k = s.khatam;
   const N = k?.days ?? 30;
   const day = currentDay(s);
-  const sample = portion(N, Math.min(Math.max(day, 1), N));
+  const sample = portion(k ?? N, Math.min(Math.max(day, 1), N));
   const progs = allProgrammes();
   const trial = !!k?.plannedStart && k.plannedStart !== k.start;
   const finished = !!k?.finishedOn;
@@ -130,7 +131,7 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
             {paused && <p class="note">En pause pendant le Ramadan : il reprend le {formatDate(addDays(pauseEnd(s)!, 1))}.</p>}
           </div>
           <h2>Calendrier · {N} jours</h2>
-          <Calendar N={N} done={s.done} day={day} />
+          <Calendar N={N} plan={k ?? undefined} done={s.done} day={day} />
         </>)}
 
         <h2>{rOn ? 'Mon programme habituel' : 'Mon programme de lecture'}</h2>
@@ -166,7 +167,7 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
             {active && !stopping && <button class="link stop-link" onClick={() => setStopping(true)}>Arrêter ce khatm</button>}
             {active && stopping && (
               <div class="confirm">
-                <p>Arrêter « {k.name} » ? Vous pourrez ensuite commencer un nouveau khatm.</p>
+                <p>Arrêter « {k.name} » ? C'est définitif : il ne pourra pas être repris. Vous pourrez ensuite commencer un nouveau khatm.</p>
                 <div class="actions-row">
                   {hasProgress(s) && (
                     <button class="btn teal" onClick={() => { stopKhatam(true); setStopping(false); toast('Khatm gardé dans l\'historique'); }}>Garder dans l'historique</button>
@@ -174,7 +175,6 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
                   <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm supprimé'); }}>Supprimer définitivement</button>
                   <button class="ghost" onClick={() => setStopping(false)}>Annuler</button>
                 </div>
-                {hasProgress(s) && <p class="note">Gardé dans l'historique, il pourra être repris là où vous vous êtes arrêté.</p>}
               </div>
             )}
           </div>
@@ -186,35 +186,21 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
           <h2>Historique</h2>
           <div class="card">
             {s.history.map((h) => {
-              const day = resumeDay(h);
               const asking = pending?.id === h.id ? pending.action : null;
               return (
                 <div class="hist-item" key={h.id}>
                   <div class="hist">
-                    <div><b>{h.name}</b><small>{h.days} jours · du {formatDate(h.start, false)}</small></div>
-                    <span class={`pill ${h.status === 'done' ? '' : 'late'}`}>{h.status === 'done' ? `Terminé le ${formatDate(h.end, false)}` : `Interrompu · ${h.doneDays}/${h.days}`}</span>
+                    <div><b>{h.name}</b><small>{h.days} jours{h.prolonged ? ` (prolongé de ${h.prolonged} jour${h.prolonged > 1 ? 's' : ''})` : ''} · du {formatDate(h.start, false)}</small></div>
+                    <span class={`pill ${h.status === 'done' ? '' : 'late'}`}>{h.status === 'done' ? `Terminé le ${formatDate(h.end, false)}` : h.endedHere ? `Terminé ici · ${h.pages ?? 0} pages` : h.pages !== undefined ? `Arrêté · ${h.pages} pages` : `Interrompu · ${h.doneDays}/${h.days}`}</span>
                   </div>
                   {!asking && (
                     <div class="hist-actions">
-                      {h.status === 'stopped' && !active && !h.id.startsWith('ramadan-') && !h.id.startsWith('groupe-') && <button class="ghost" onClick={() => setPending({ id: h.id, action: 'resume' })}>Reprendre</button>}
                       <button class="ghost danger" onClick={() => setPending({ id: h.id, action: 'delete' })}>Supprimer</button>
-                    </div>
-                  )}
-                  {asking === 'resume' && (
-                    <div class="confirm">
-                      <p>{h.progress
-                        ? `Vous reprenez au jour ${day} sur ${h.days}, à partir d'aujourd'hui. Les dates sont décalées et vos jours déjà lus sont conservés.`
-                        : `Les jours déjà lus n'avaient pas été enregistrés pour ce khatm : il reprendra au jour 1, à partir d'aujourd'hui.`}
-</p>
-                      <div class="actions-row">
-                        <button class="btn teal" onClick={() => { resumeKhatam(h.id); setPending(null); toast(`« ${h.name} » repris`); }}>Reprendre ce khatm</button>
-                        <button class="ghost" onClick={() => setPending(null)}>Annuler</button>
-                      </div>
                     </div>
                   )}
                   {asking === 'delete' && (
                     <div class="confirm">
-                      <p>Supprimer « {h.name} » de l'historique ? {h.status === 'stopped' ? 'Sa progression sera perdue.' : 'Cette action est définitive.'}</p>
+                      <p>Supprimer « {h.name} » de l'historique ? Cette action est définitive.</p>
                       <div class="actions-row">
                         <button class="btn danger-fill" onClick={() => { deleteHistoryItem(h.id); setPending(null); toast('Supprimé de l\'historique'); }}>Supprimer</button>
                         <button class="ghost" onClick={() => setPending(null)}>Annuler</button>
@@ -232,14 +218,14 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
 }
 
 /** Calendrier d'un khatam : lu, aujourd'hui, en retard, à venir. */
-function Calendar({ N, done: doneDays, day }: { N: number; done: number[]; day: number }) {
+function Calendar({ N, plan, done: doneDays, day }: { N: number; plan?: Plan; done: number[]; day: number }) {
   return (<>
     <div class="legend"><span style="--c:var(--teal)">Lu</span><span style="--c:var(--saffron)">Aujourd'hui</span><span style="--c:var(--late)">En retard</span><span style="--c:var(--line)">À venir</span></div>
     <div class="gridN">
       {Array.from({ length: N }, (_, i) => {
         const d = i + 1, done = doneDays.includes(d);
         const cls = done ? 'done' : d === day ? 'now' : d < day ? 'late' : '';
-        const [a, b] = portion(N, d);
+        const [a, b] = portion(plan ?? N, d);
         const [p1, p2] = pageSpan(a, b);
         const label = done ? 'lu' : d === day ? 'auj.' : d < day ? 'retard' : `p. ${p1}`;
         return <div class={`cell ${cls}`} title={`Jour ${d} · ${juzTitle(a, b) ?? ''} pages ${p1} à ${p2}`}><b>{d}</b><small>{label}</small></div>;

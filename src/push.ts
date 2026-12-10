@@ -1,7 +1,7 @@
 // Notifications même appli fermée : abonnement du téléphone et liste des prochains rappels,
 // envoyés au programme Cloudflare (push/worker.js) qui les expédie à l'heure.
 import { getState, subscribe as onStore, todayISO, addDays, daysBetween, getTrack, currentRamadanId, currentDay, livePause, UPTO_KEY } from './store';
-import { pageOf } from './data/quran';
+import { pageOf, TOTAL_PAGES } from './data/quran';
 import type { State, TrackId } from './store';
 import { ramadanStart, ramadanEnd, ramadanVisible, ramadanName, RAMADAN_KHATAM_DAYS } from './config';
 import { programmeOf, sessionsFor } from './data/programmes';
@@ -112,17 +112,28 @@ function dayItems(s: State, id: TrackId, date: string, day: number, items: Item[
   if (!missed.length && (over || t.done.includes(cur))) return;
   const prog = programmeOf(s, id);
   const prefix = id === 'ramadan' ? '🌙 ' : '';
-  const p = portion(N, cur);
+  const p = portion(t.khatam, cur);
   const evening = id === 'ramadan' ? s.ramadan?.extras?.evening !== false : s.reminders.lateEvening;
   const eveningAt = atTime(date, id === 'ramadan' ? '22:30' : '21:00');
 
+  // Khatm personnel arrivé à son terme sans être fini : une seule notification le lendemain de la fin,
+  // puis plus rien tant qu'on n'a pas choisi (prolonger ou terminer ici, décidé le 10/12/2026).
+  if (id === 'personal' && over) {
+    const all = unread(N);
+    if (day !== N + 1 || !all.length || !(date === todayISO() || lateToday)) return;
+    const chk = new Set(t.sessions[all[0]] ?? []);
+    const nextS = sessionsFor(prog, portion(t.khatam, all[0])).find((x) => !chk.has(x.index));
+    const left = TOTAL_PAGES - (nextS?.pageFrom ?? pageOf(portion(t.khatam, all[0])[0])) + 1;
+    items.push({ at: atTime(date, '09:00'), title: 'Votre khatm est arrivé à son terme', body: `Il vous reste ${left} page${left > 1 ? 's' : ''} : prolongez-le pour le terminer, ou terminez-le ici.`, tag: `${date}:${id}:terme` });
+    return;
+  }
   if (missed.length) {
     // Lecture toujours à la suite : on reprend dans le premier jour non lu, là où l'on s'est arrêté.
     const first = missed[0];
     const chk = new Set(t.sessions[first] ?? []);
-    const nextS = sessionsFor(prog, portion(N, first)).find((x) => !chk.has(x.index));
+    const nextS = sessionsFor(prog, portion(t.khatam, first)).find((x) => !chk.has(x.index));
     const upTo = t.sessions[UPTO_KEY]?.[0] ?? null;
-    const page = nextS && upTo !== null && upTo >= nextS.a && upTo < nextS.b ? pageOf(upTo + 1) : nextS?.pageFrom ?? pageOf(portion(N, first)[0]);
+    const page = nextS && upTo !== null && upTo >= nextS.a && upTo < nextS.b ? pageOf(upTo + 1) : nextS?.pageFrom ?? pageOf(portion(t.khatam, first)[0]);
     const n = missed.length;
     const late = `${n} jour${n > 1 ? 's' : ''} de retard`;
     const what = over

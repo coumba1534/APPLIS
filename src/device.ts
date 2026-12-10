@@ -108,10 +108,10 @@ export function startReminders() {
     const prefix = id === 'ramadan' ? '🌙 ' : '';
     const due: { key: string; title: string; body: string }[] = [];
     if (s.reminders.sessions && !doneToday) {
-      for (const sess of sessionsFor(prog, portion(N, day))) {
+      for (const sess of sessionsFor(prog, portion(t.khatam, day))) {
         const m = minutes(timeFor(prog.id, sess.index, sess.defaultTime));
         if (!checked.has(sess.index) && nowMin >= m && nowMin < m + 90)
-          due.push({ key: `${id}:s${sess.index}`, title: `${prefix}${sess.label} · ${juzTitle(...portion(N, day)) ?? `Jour ${day}`}`, body: `${sess.detail ? sess.detail + ', ' : ''}pages ${sess.pageFrom} à ${sess.pageTo} (${pagesLabel(sess.pages)}). Bismillah !` });
+          due.push({ key: `${id}:s${sess.index}`, title: `${prefix}${sess.label} · ${juzTitle(...portion(t.khatam, day)) ?? `Jour ${day}`}`, body: `${sess.detail ? sess.detail + ', ' : ''}pages ${sess.pageFrom} à ${sess.pageTo} (${pagesLabel(sess.pages)}). Bismillah !` });
       }
     }
     const evening = id === 'ramadan' ? s.ramadan?.extras?.evening !== false : s.reminders.lateEvening;

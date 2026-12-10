@@ -39,7 +39,7 @@ export function App() {
   const [tab, setTabState] = useState<Tab>(() => (inviteCode && s.onboarded ? 'group' : 'today'));
   /** Message d'un groupe (demande acceptée ou refusée, retrait), affiché en haut de l'écran. */
   const [notice, setNotice] = useState<Notice | null>(null);
-  const dayStartJuz = () => (s.khatam ? juzOf(portion(s.khatam.days, Math.min(Math.max(currentDay(s), 1), s.khatam.days))[0]) : 1);
+  const dayStartJuz = () => (s.khatam ? juzOf(portion(s.khatam, Math.min(Math.max(currentDay(s), 1), s.khatam.days))[0]) : 1);
   const [target, setTargetState] = useState<ReaderTarget>(() => s.readerTarget ?? { mode: 'juz', juz: dayStartJuz() });
   const [newOpen, setNewOpen] = useState(false);
   const config = useConfig();

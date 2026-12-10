@@ -24,10 +24,49 @@ export function boundaries(days: number): number[] {
   return b;
 }
 
-/** Versets (numéros absolus, bornes incluses) à lire le jour `day` (1 à days). */
-export function portion(days: number, day: number): [number, number] {
-  const b = boundaries(days);
-  const d = Math.min(Math.max(day, 1), clampDays(days));
+/**
+ * Prolongement d'un khatm (10/12/2026) : après le jour `after`, ce qui reste à lire (à partir du verset `from`)
+ * est réparti à parts égales sur les jours suivants (jusqu'au prolongement suivant ou à la fin).
+ */
+export interface Ext { after: number; from: number; /** Jours non lus « couverts » par ce prolongement (ne comptent pas comme lus). */ covered?: number }
+/** Le découpage d'un khatm : sa durée, et ses prolongements éventuels (un Khatam convient). */
+export interface Plan { days: number; ext?: Ext[] }
+
+/** Bornes de `len` jours couvrant les versets `from` à la fin : en quarts de hizb, sinon en pages, sinon en versets. */
+function extBounds(from: number, len: number): number[] {
+  const end = TOTAL_VERSES + 1;
+  const pick = (list: number[]) => [from, ...list.filter((x) => x > from && x < end), end];
+  let units = pick(QUARTERS);
+  if (units.length - 1 < len) units = pick(PAGE_STARTS);
+  if (units.length - 1 < len) units = Array.from({ length: end - from + 1 }, (_, i) => from + i);
+  const n = units.length - 1;
+  return Array.from({ length: len + 1 }, (_, k) => units[Math.round((k * n) / len)]);
+}
+
+const planCache = new Map<string, number[]>();
+/** Premier verset de chaque jour d'un khatm, prolongements compris, puis 6237. */
+export function planBounds(plan: Plan): number[] {
+  if (!plan.ext?.length) return boundaries(plan.days);
+  const key = JSON.stringify([plan.days, plan.ext]);
+  let b = planCache.get(key);
+  if (!b) {
+    b = boundaries(plan.ext[0].after).slice();
+    plan.ext.forEach((e, i) => {
+      const len = Math.max(1, (plan.ext![i + 1]?.after ?? plan.days) - e.after);
+      // Les jours d'avant s'arrêtent là où le prolongement reprend (leur reste est passé dans le prolongement).
+      b = [...b!.slice(0, e.after).map((x) => Math.min(x, e.from)), ...extBounds(e.from, len)];
+    });
+    planCache.set(key, b);
+  }
+  return b;
+}
+
+/** Versets (numéros absolus, bornes incluses) à lire le jour `day` (1 à days). `plan` : une durée, ou un khatm prolongé. */
+export function portion(plan: number | Plan, day: number): [number, number] {
+  const p = typeof plan === 'number' ? { days: plan } : plan;
+  const b = p.ext?.length ? planBounds(p) : boundaries(p.days);
+  const max = p.ext?.length ? p.days : clampDays(p.days);
+  const d = Math.min(Math.max(day, 1), max);
   return [b[d - 1], b[d] - 1];
 }
 

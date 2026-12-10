@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
 import { groupPaused } from '../store';
+import { prolongKhatam, endKhatamHere } from '../store';
 import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
 import type { State, TrackId, CatchPlan } from '../store';
 import type { Session } from '../data/programmes';
-import { ramadanEnd, useConfig } from '../config';
+import { ramadanEnd, ramadanStart, useConfig } from '../config';
 import { programmeOf, sessionsFor } from '../data/programmes';
 import { portion, portionPages, juzTitle, arabicName, pagesLabel, dayLabel, pageSpan, isPageStart, refShort, pn, wholeJuz } from '../data/khatam';
+import type { Plan } from '../data/khatam';
 import { TOTAL_PAGES, TOTAL_VERSES, juzOf, SURAHS, absOf, posOf, pageOf, pageFirstVerse, pagesBetween } from '../data/quran';
 import { toast, useSwipeClose } from '../ui';
 import { InstallCard } from './InstallCard';
@@ -40,16 +42,16 @@ function pagesRead(s: State, id: TrackId, day: number) {
   if (!t) return 0;
   const N = t.khatam.days;
   let pages = 0;
-  for (const d of t.done) { const [a, b] = portion(N, d); pages += portionPages(a, b); }
+  for (const d of t.done) { const [a, b] = portion(t.khatam, d); if (b >= a) pages += portionPages(a, b); }
   if (day >= 1 && day <= N && !t.done.includes(day)) {
     const checked = new Set(t.sessions[day] ?? []);
-    for (const x of sessionsFor(programmeOf(s, id), portion(N, day))) if (checked.has(x.index)) pages += x.pages;
+    for (const x of sessionsFor(programmeOf(s, id), portion(t.khatam, day))) if (checked.has(x.index)) pages += x.pages;
   }
   return Math.min(Math.round(pages), TOTAL_PAGES);
 }
 
 /** Nom d'un jour pour les messages : « juz 9 » ou « jour 9 ». */
-function dayName(N: number, d: number) {
+function dayName(N: number | Plan, d: number) {
   const t = juzTitle(...portion(N, d));
   return t ? t.toLowerCase() : `jour ${d}`;
 }
@@ -75,6 +77,7 @@ export function Today(props: Props) {
     <>
       <GenderCard />
       <BackupNoteCard />
+      {s.khatamEnded && <KhatamEnded onNewKhatam={props.onNewKhatam} />}
       {s.ramadanEnded && (
         <div class="card ramadan-end">
           <h3>{s.ramadanEnded.finished ? `${s.ramadanEnded.name} : khatm terminé` : `${s.ramadanEnded.name} est terminé`}</h3>
@@ -184,7 +187,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   const prog = programmeOf(s, id);
   const over = day > N;
   const cur = Math.min(day, N);
-  const [a, b] = portion(N, cur);
+  const [a, b] = portion(k, cur);
   const total = portionPages(a, b);
   const whole = wholeJuz(a, b);
   const showRange = !whole;
@@ -196,7 +199,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
   const shownDays = over ? missed : [...missed, cur];
   const queue: Item[] = [];
   for (const d of shownDays) {
-    const ss = sessionsFor(prog, portion(N, d));
+    const ss = sessionsFor(prog, portion(k, d));
     const checked = new Set(tSessions[d] ?? []);
     for (const x of ss) queue.push({ day: d, s: x, ok: tDone.includes(d) || checked.has(x.index), total: ss.length });
   }
@@ -214,7 +217,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
     : queue.length - 1;
   const goalAt = goalIdx >= 0 ? goalIdx : queue.length - 1;
   // Pour proposer « sur 2 jours » : la moitié de ce qui reste jusqu'à demain soir.
-  const tomorrow = cur < N && !over ? sessionsFor(prog, portion(N, cur + 1)) : [];
+  const tomorrow = cur < N && !over ? sessionsFor(prog, portion(k, cur + 1)) : [];
   const left = pointer >= 0 ? queue.slice(pointer) : [];
   const twoTotal = left.length + tomorrow.length;
   const twoCount = Math.ceil(twoTotal / 2);
@@ -225,7 +228,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
     const completesDay = queue.filter((x) => x.day === q.day && !x.ok).length === 1;
     checkSessions([{ day: q.day, index: q.s.index, total: q.total }], null, id);
     const isToday = q.day === cur && !over;
-    toast(completesDay ? `Machallah ! ${cap(dayName(N, q.day))} ${isToday ? 'terminé' : 'rattrapé'}` : 'Séance validée, machallah !');
+    toast(completesDay ? `Machallah ! ${cap(dayName(k, q.day))} ${isToday ? 'terminé' : 'rattrapé'}` : 'Séance validée, machallah !');
   };
   const onUncheck = (q: Item) => { uncheckSession(q.day, q.s.index, q.total, id); toast('Séance décochée'); };
   /** « J'ai tout lu » : toutes les séances de la file jusqu'à l'objectif du jour. */
@@ -247,7 +250,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
         const late = g.day !== cur || over;
         return (
           <>
-            {(missed.length > 0 || over) && <li class="qday"><b>{late ? `Jour ${g.day} · en retard` : `Jour ${g.day} · aujourd'hui`}</b><small>{pagesRange(...portion(N, g.day))}</small></li>}
+            {(missed.length > 0 || over) && <li class="qday"><b>{late ? `Jour ${g.day} · en retard` : `Jour ${g.day} · aujourd'hui`}</b><small>{pagesRange(...portion(k, g.day))}</small></li>}
             {g.items.map(({ q, i }) => {
               if (!showAll && shownCount >= LIMIT) return null;
               shownCount++;
@@ -279,6 +282,9 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
       {!showAll && queue.length > LIMIT && <li><button class="link" onClick={() => setShowAll(true)}>Voir les {queue.length - LIMIT} séances suivantes</button></li>}
     </ul>
   );
+
+  // Khatm personnel arrivé à son terme sans être fini : prolonger ou terminer ici (10/12/2026).
+  if (over && !isRamadan && !isGroup && next && nextFrom !== null) return <EndCard from={nextFrom} />;
 
   const todayDone = !over && tDone.includes(cur);
   /** « Je me suis arrêtée à… » (accordé selon le profil). */
@@ -374,7 +380,7 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
       )}
 
       <div class="stats">
-        <div class="stat"><b>{tDone.length}/{N}</b><span>jours lus</span></div>
+        {k.prolonged ? <div class="stat"><b>{cur}/{N}</b><span>jours · prolongé</span></div> : <div class="stat"><b>{tDone.length}/{N}</b><span>jours lus</span></div>}
         <div class="stat"><b>{pagesRead(s, id, day)}</b><span>pages sur {TOTAL_PAGES}</span></div>
         <div class="stat"><b>{streak(s, id)}</b><span>{streak(s, id) > 1 ? 'jours' : 'jour'} d'affilée</span></div>
       </div>
@@ -435,6 +441,98 @@ function ReadUpTo({ title, from, to, onClose, onSave }: { title: string; from: n
           ? <p class="block-msg">{vNum < vMin ? `Vous en êtes déjà au verset ${vMin} : choisissez un verset après.` : `La lecture prévue s'arrête au verset ${vMax} de cette sourate : choisissez entre ${vMin} et ${vMax}.`}</p>
           : <p class="note">Choisissez un endroit entre la page {p0} et la page {p1}.</p>}
         <button class="btn teal" disabled={!ok} onClick={() => ok && onSave(abs!)}>Enregistrer</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Le lendemain de la date de fin, s'il reste de la lecture : « Prolonger » ou « Terminer ici » (cadrage du 10/12/2026).
+ * `from` : premier verset pas encore lu (là où la lecture reprend).
+ */
+function EndCard({ from }: { from: number }) {
+  const s = useStore();
+  const k = s.khatam!;
+  const [mode, setMode] = useState<'prolong' | 'end' | null>(null);
+  const left = Math.max(1, Math.round(pagesBetween(from, TOTAL_VERSES)));
+  const read = TOTAL_PAGES - left;
+  const ext = k.ext ?? [];
+  const covered = ext.reduce((t, e) => t + (e.covered ?? 0), 0);
+  // « Au même rythme » : le rythme du khatm de départ.
+  const baseDays = ext[0]?.after ?? k.days;
+  const same = Math.max(1, Math.round(left / (TOTAL_PAGES / baseDays)));
+  const options = [same, ...[7, 15, 30].filter((x) => x !== same)];
+  const [pick, setPick] = useState(same);
+  const swipe = useSwipeClose(() => setMode(null));
+  const endOf = (x: number) => formatDate(addDays(todayISO(), x - 1));
+  const crossesRamadan = (x: number) => ramadanStart() > todayISO() && ramadanStart() <= addDays(todayISO(), x - 1);
+  const prog = programmeOf(s, 'personal');
+  return (
+    <>
+      <div class="card end-card">
+        <h3>Votre khatm est arrivé à son terme</h3>
+        <p>{k.prolonged
+          ? <>Vous avez lu <b>{read} pages sur {TOTAL_PAGES}</b>, machallah. Il vous reste <b>{left} page{left > 1 ? 's' : ''}</b>.</>
+          : <>Vous avez lu <b>{s.done.length - covered} jour{s.done.length - covered > 1 ? 's' : ''} sur {k.days}</b>, machallah. Il vous reste <b>{left} page{left > 1 ? 's' : ''}</b>.</>}</p>
+        <div class="bar" style="color:var(--teal)"><i style={{ width: `${(read / TOTAL_PAGES) * 100}%` }} /></div>
+        <div class="end-actions">
+          <button class="btn teal" onClick={() => setMode('prolong')}>Prolonger</button>
+          <button class="ghost" onClick={() => setMode('end')}>Terminer ici</button>
+        </div>
+        <p class="note" style="margin:0">Plus de rappels de ce khatm tant que vous n'avez pas choisi.</p>
+      </div>
+
+      {mode === 'prolong' && (
+        <div class="sheet-backdrop" onClick={() => setMode(null)}>
+          <div class="sheet" role="dialog" aria-label="Prolonger mon khatm" onClick={(e) => e.stopPropagation()} {...swipe}>
+            <div class="sheet-head"><b>Prolonger mon khatm</b><button class="close" aria-label="Fermer" onClick={() => setMode(null)}>✕</button></div>
+            <p class="note" style="margin:0">Les {left} pages qui restent, réparties à parts égales.</p>
+            <div class="choices">
+              {options.map((x) => (
+                <button class={`choice ${pick === x ? 'on' : ''}`} aria-pressed={pick === x} onClick={() => setPick(x)}>
+                  <b>{x === same ? `Au même rythme · ${x} jour${x > 1 ? 's' : ''}` : `${x} jours`}{x === same && <span class="tag-soft">conseillé</span>}</b>
+                  <small>fin le {endOf(x)} · ≈ {pn(left / x)} page{left / x >= 2 ? 's' : ''} par jour{crossesRamadan(x) ? ' · le Ramadan commence pendant cette période' : ''}</small>
+                </button>
+              ))}
+            </div>
+            <p class="note" style="margin:0">Programme « {prog.name} », mêmes heures de rappel. Le retard est effacé : vous repartez sur un plan neuf.</p>
+            <button class="btn teal" onClick={() => { prolongKhatam(pick, from); setMode(null); toast(`Khatm prolongé de ${pick} jour${pick > 1 ? 's' : ''}, bismillah !`); }}>Prolonger de {pick} jour{pick > 1 ? 's' : ''}</button>
+          </div>
+        </div>
+      )}
+
+      {mode === 'end' && (
+        <div class="sheet-backdrop" onClick={() => setMode(null)}>
+          <div class="sheet" role="dialog" aria-label="Terminer ici" onClick={(e) => e.stopPropagation()} {...swipe}>
+            <div class="sheet-head"><b>Terminer ici ?</b><button class="close" aria-label="Fermer" onClick={() => setMode(null)}>✕</button></div>
+            <p class="end-warn">C'est définitif : ce khatm passe dans l'historique et ne pourra pas être repris.</p>
+            <div class="end-actions">
+              <button class="ghost" onClick={() => setMode(null)}>Annuler</button>
+              <button class="btn danger-fill" onClick={() => { setMode(null); endKhatamHere(); }}>Terminer</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Message bienveillant après « Terminer ici ». */
+function KhatamEnded({ onNewKhatam }: { onNewKhatam: () => void }) {
+  const s = useStore();
+  const e = s.khatamEnded!;
+  const close = () => update({ khatamEnded: null });
+  return (
+    <div class="overlay finale khatam-ended" role="dialog" aria-label="Khatm terminé ici">
+      <div class="inner">
+        <div class="moon">🌙</div>
+        <h1>Machallah{s.name ? `, ${s.name}` : ''}</h1>
+        {e.prolonged
+          ? <div class="figs"><div><b>{e.pages}</b><span>pages sur {TOTAL_PAGES}</span></div></div>
+          : <div class="figs"><div><b>{e.doneDays}</b><span>jour{e.doneDays > 1 ? 's' : ''} sur {e.days}</span></div></div>}
+        <p>Vous avez lu {e.pages} page{e.pages > 1 ? 's' : ''} du Coran. Chaque page lue compte.</p>
+        <button class="btn" style="width:100%" onClick={() => { close(); onNewKhatam(); }}>Commencer un nouveau khatm</button>
+        <button class="ghost" style="width:100%" onClick={close}>Fermer</button>
       </div>
     </div>
   );

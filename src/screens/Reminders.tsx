@@ -17,9 +17,10 @@ export function Reminders() {
   const config = useConfig();
   const id = activeTrackId(s) ?? 'personal';
   const prog = programmeOf(s, id);
-  const N = getTrack(s, id)?.khatam.days ?? 30;
+  const plan = getTrack(s, id)?.khatam;
+  const N = plan?.days ?? 30;
   const day = Math.min(Math.max(currentDay(s, id), 1), N);
-  const sessions = sessionsFor(prog, portion(N, day));
+  const sessions = sessionsFor(prog, portion(plan ?? N, day));
 
   return (
     <>
