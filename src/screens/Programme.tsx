@@ -192,9 +192,9 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
             )}
             {active && stopping && (
               <div class="confirm">
-                <p>Arrêter « {k.name} » ? Il ne restera pas dans l'historique. En cas d'erreur, vous pourrez le récupérer pendant 15 jours, tant que vous ne commencez pas un nouveau khatm. Pour vous arrêter un moment, choisissez plutôt « Mettre en pause ».</p>
+                <p>Arrêter « {k.name} » ? Il ne restera pas dans l'historique. En cas d'erreur, vous pourrez le reprendre pendant 15 jours, tant que vous ne commencez pas un nouveau khatm. Pour vous arrêter un moment, choisissez plutôt « Mettre en pause ».</p>
                 <div class="actions-row">
-                  <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm arrêté', { label: 'Annuler', run: () => { recoverKhatam(); toast('Khatm récupéré'); } }); }}>Arrêter ce khatm</button>
+                  <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm arrêté · disponible encore 15 jours', { label: 'Annuler', run: () => { recoverKhatam(); toast('Khatm repris'); } }); }}>Arrêter ce khatm</button>
                   <button class="ghost" onClick={() => setStopping(false)}>Annuler</button>
                 </div>
               </div>

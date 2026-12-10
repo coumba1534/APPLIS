@@ -16,17 +16,17 @@ export function RecoverKhatam({ compact }: { compact?: boolean }) {
   return (
     <div class={`recover ${compact ? 'compact' : 'card'}`}>
       {!open ? (
-        <button class="link" onClick={() => setOpen(true)}>Arrêté par erreur ? Récupérer « {k.name} »</button>
+        <button class="link" onClick={() => setOpen(true)}>Reprendre « {k.name} »</button>
       ) : (
         <div class="confirm">
-          <p><b>Récupérer « {k.name} » ?</b></p>
+          <p><b>Reprendre « {k.name} » ?</b></p>
           <p>Commencé le {formatDate(k.start)} · {x.done.length}/{k.days} jours lus · {x.pages} pages. Vous reprendrez exactement là où vous l'avez laissé.</p>
           <p>{k.pausedSince ? 'Il était en pause : la pause continue.'
             : off > 0 ? `Les ${off} jour${off > 1 ? 's' : ''} d'arrêt comptent comme une pause : la date de fin recule au ${formatDate(end)}.`
             : `La date de fin reste le ${formatDate(end)}.`}</p>
           <p class="note">Possible jusqu'au {formatDate(recoverUntil(x))}, tant que vous ne commencez pas un nouveau khatm.</p>
           <div class="actions-row">
-            <button class="btn teal" onClick={() => { recoverKhatam(); toast('Khatm récupéré'); }}>Récupérer</button>
+            <button class="btn teal" onClick={() => { recoverKhatam(); toast("Khatm repris"); }}>Reprendre</button>
             <button class="ghost" onClick={() => setOpen(false)}>Annuler</button>
           </div>
         </div>
