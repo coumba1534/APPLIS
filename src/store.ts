@@ -292,13 +292,24 @@ function seedReadDays(s: State): string[] {
   return Array.from({ length: n }, (_, i) => addDays(last, -i)).reverse();
 }
 
+/**
+ * Ancien khatm personnel « Ramadan » (1re version de l'appli), jamais commencé : on le retire.
+ * Le Ramadan se fait maintenant avec sa propre carte (rejoindre au 1er jour). Il réapparaissait aussi
+ * à cause d'un bug corrigé le 10/12/2026 (après l'arrêt d'un khatm). Sans lui : « Prêt pour un khatm ? ».
+ */
+function dropLegacyRamadan(s: State): State {
+  const k = s.khatam;
+  if (!k || k.kind !== 'ramadan' || s.done.length > 0 || Object.values(s.sessions).some((x) => x.length > 0)) return s;
+  return { ...s, khatam: null, sessions: {}, catchPlan: null };
+}
+
 function read(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const data = JSON.parse(raw);
       // `readDays` absent (ancienne version) : reconstitué à la fin de ce fichier, quand tous les calculs sont prêts.
-      const st = splitGroups(renameKhatm(data.version === 2 ? { ...initial, ...data } : migrate(data)));
+      const st = dropLegacyRamadan(splitGroups(renameKhatm(data.version === 2 ? { ...initial, ...data } : migrate(data))));
       return Array.isArray(data.readDays) ? st : { ...st, readDays: undefined as unknown as string[] };
     }
   } catch { /* stockage indisponible : on repart de zéro */ }
