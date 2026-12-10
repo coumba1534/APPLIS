@@ -398,6 +398,8 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
         <button class="ibtn aa" aria-label="Réglages de lecture" aria-expanded={panel} onClick={() => setPanel(true)}>Aa</button>
       </div>
 
+      {!pageMode && <ScrollMark page={curPage} juz={curJuz} />}
+
       <div class={`rfloat ${floatHidden ? 'hide' : ''}`} role="group" aria-label="Affichage">
         <button aria-pressed={!pageMode} onClick={() => setLayout('scroll')}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14" /></svg>Défilement
@@ -585,3 +587,31 @@ function GoTo({ cur, bookmark, onClose, onGo, onBookmark }: {
   );
 }
 
+
+/**
+ * Repère de lecture en mode défilement (remplace la barre de défilement de l'iPhone, 10/12/2026) :
+ * il montre la place dans le Coran entier (page sur 604), apparaît quand on défile et s'efface ensuite.
+ */
+function ScrollMark({ page, juz }: { page: number; juz: number }) {
+  const [show, setShow] = useState(false);
+  const [top, setTop] = useState(140);
+  useEffect(() => {
+    let tm = 0;
+    const onScroll = () => {
+      const b = document.querySelector('.tools')?.getBoundingClientRect().bottom;
+      if (b) setTop(Math.round(b) + 10);
+      setShow(true);
+      window.clearTimeout(tm);
+      tm = window.setTimeout(() => setShow(false), 1300);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(tm); };
+  }, []);
+  const at = `calc(18px + (100% - 36px) * ${(page - 1) / (TOTAL_PAGES - 1)})`;
+  return (
+    <div class={`rscroll ${show ? 'show' : ''}`} style={{ top: `${top}px` }} aria-hidden="true">
+      <i style={{ top: at }} />
+      <span style={{ top: at }}>p. {page} · Juz {juz}</span>
+    </div>
+  );
+}
