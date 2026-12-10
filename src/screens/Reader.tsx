@@ -49,6 +49,8 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
   const [focus, setFocus] = useState<number | null>(() => (start === 'resume' ? s.readerAbs : null));
   /** Choix fait dans « Aller à » : on va au début de la sourate ou du juz, pas au marque-page. */
   const fromGoto = useRef(false);
+  /** Glissement du repère en cours : se placer sans clignoter ni se replacer ensuite. */
+  const quiet = useRef(false);
   const markAbs = s.bookmark ? absOf(s.bookmark.s, s.bookmark.n) : -1;
 
   useEffect(() => {
@@ -168,6 +170,7 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
       const el = document.getElementById(`v${fs}-${fn}`);
       placed.current = `${a}`;
       setFocus(null);
+      if (el && quiet.current) { window.scrollBy(0, el.getBoundingClientRect().top - barBottom()); return; }
       if (el) {
         placeAt(el);
         el.classList.add('flash');
@@ -381,9 +384,16 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     onTitle([`Juz ${j} · ${JUZ_NAMES[j - 1]}`, `${SURAHS[rs - 1][1]} · page ${pageOf(reading)}`]);
   }, [pageMode, reading]);
 
-  /** Repère glissé jusqu'à une page (mode défilement) : comme « Aller à » une page. */
-  const jumpToPage = useCallback((pg: number) => {
+  /**
+   * Repère glissé jusqu'à une page (mode défilement) : le texte défile en direct pendant le glissement.
+   * Page déjà chargée : on y défile tout de suite ; sinon on charge son juz (sans clignotement pendant le glissement).
+   */
+  const jumpToPage = useCallback((pg: number, final: boolean) => {
     const v = pageFirstVerse(pg);
+    const { s: vs, n: vn } = posOf(v);
+    const el = document.getElementById(`v${vs}-${vn}`);
+    if (el) { window.scrollBy(0, el.getBoundingClientRect().top - barBottom()); quiet.current = false; return; }
+    quiet.current = !final;
     fromGoto.current = true;
     setFocus(v);
     setTarget({ mode: 'juz', juz: juzOf(v) });
@@ -601,7 +611,7 @@ function GoTo({ cur, bookmark, onClose, onGo, onBookmark }: {
  * il montre la place dans le Coran entier (page sur 604), apparaît quand on défile et s'efface ensuite.
  * Comme sur iPhone : appui long dessus puis glisser pour aller vite à une page ; on lâche, on y est.
  */
-function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: (page: number) => void }) {
+function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: (page: number, final: boolean) => void }) {
   const [show, setShow] = useState(false);
   const [top, setTop] = useState(140);
   /** Page visée pendant qu'on fait glisser le repère (null : pas de glissement). */
@@ -624,7 +634,7 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
   useEffect(() => {
     const el = grab.current;
     if (!el) return;
-    let timer = 0, startY = 0, dragging = false, target: number | null = null;
+    let timer = 0, startY = 0, dragging = false, target: number | null = null, lastJump = 0;
     const pageAt = (y: number) => {
       const r = el.getBoundingClientRect();
       const f = Math.min(1, Math.max(0, (y - r.top - 18) / Math.max(1, r.height - 36)));
@@ -633,18 +643,23 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
     const start = (e: TouchEvent) => {
       startY = e.touches[0].clientY;
       timer = window.setTimeout(() => {
-        dragging = true; target = pageAt(startY); setDrag(target); window.clearTimeout(hideTm.current); setShow(true);
+        dragging = true; target = pageAt(startY); setDrag(target); window.clearTimeout(hideTm.current); setShow(true); lastJump = 0;
         navigator.vibrate?.(10);
       }, 250);
     };
     const move = (e: TouchEvent) => {
       if (!dragging) { if (Math.abs(e.touches[0].clientY - startY) > 8) window.clearTimeout(timer); return; }
       e.preventDefault();
-      target = pageAt(e.touches[0].clientY); setDrag(target);
+      const t = pageAt(e.touches[0].clientY);
+      if (t === target) return;
+      target = t; setDrag(t);
+      // Le texte suit le doigt (au plus toutes les 120 ms, pour rester fluide).
+      const now = Date.now();
+      if (now - lastJump > 120) { lastJump = now; jump.current(t, false); }
     };
     const end = () => {
       window.clearTimeout(timer);
-      if (dragging && target !== null) jump.current(target);
+      if (dragging && target !== null) jump.current(target, true);
       dragging = false; target = null; setDrag(null); keep();
     };
     el.addEventListener('touchstart', start, { passive: true });
