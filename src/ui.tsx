@@ -1,19 +1,28 @@
 // Petits éléments partagés : messages éphémères (toast) et icônes de navigation.
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-let setMsg: ((m: string | null) => void) | null = null;
+type ToastMsg = { text: string; action?: { label: string; run: () => void } };
+let setMsg: ((m: ToastMsg | null) => void) | null = null;
 let timer: number | undefined;
 
-export function toast(message: string) {
-  setMsg?.(message);
+/** Message éphémère ; avec une action (« Annuler »), il reste plus longtemps et se touche. */
+export function toast(message: string, action?: ToastMsg['action']) {
+  setMsg?.({ text: message, action });
   clearTimeout(timer);
-  timer = window.setTimeout(() => setMsg?.(null), 2600);
+  timer = window.setTimeout(() => setMsg?.(null), action ? 7000 : 2600);
 }
 
 export function Toast() {
-  const [msg, set] = useState<string | null>(null);
+  const [msg, set] = useState<ToastMsg | null>(null);
   useEffect(() => { setMsg = set; return () => { setMsg = null; }; }, []);
-  return msg ? <div class="toast" role="status">{msg}</div> : null;
+  if (!msg) return null;
+  const a = msg.action;
+  return (
+    <div class={`toast ${a ? 'has-action' : ''}`} role="status">
+      {msg.text}
+      {a && <button onClick={() => { clearTimeout(timer); set(null); a.run(); }}>{a.label}</button>}
+    </div>
+  );
 }
 
 export const icons = {

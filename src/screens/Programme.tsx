@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, manualPause, pauseKhatam, resumePausedKhatam, isPaused, pauseEnd, leaveRamadan, addDays } from '../store';
+import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, manualPause, pauseKhatam, resumePausedKhatam, isPaused, pauseEnd, leaveRamadan, addDays, recoverKhatam } from '../store';
+import { RecoverKhatam } from './Recover';
 import { ramadanEnd } from '../config';
 import { ramadanStart } from '../config';
 import { allProgrammes, sessionsFor, DEFAULT_CUSTOM, CUSTOM_ID, MAX_CUSTOM_SESSIONS, MOMENTS, customProgramme, sortByTime, CustomSession,
@@ -122,6 +123,7 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
             <h3>Aucun khatm en cours</h3>
             <p>Choisissez une durée et commencez à lire le Coran du début à la fin.</p>
             <button class="btn teal" onClick={onNewKhatam}>Commencer un khatm</button>
+            <RecoverKhatam compact />
           </div>
         ) : (<>
           <div class="card">
@@ -190,9 +192,9 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
             )}
             {active && stopping && (
               <div class="confirm">
-                <p>Arrêter « {k.name} » ? Il sera supprimé définitivement : il ne pourra pas être repris et ne restera pas dans l'historique. Pour vous arrêter un moment, choisissez plutôt « Mettre en pause ».</p>
+                <p>Arrêter « {k.name} » ? Il ne restera pas dans l'historique. En cas d'erreur, vous pourrez le récupérer pendant 15 jours, tant que vous ne commencez pas un nouveau khatm. Pour vous arrêter un moment, choisissez plutôt « Mettre en pause ».</p>
                 <div class="actions-row">
-                  <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm arrêté'); }}>Arrêter définitivement</button>
+                  <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm arrêté', { label: 'Annuler', run: () => { recoverKhatam(); toast('Khatm récupéré'); } }); }}>Arrêter ce khatm</button>
                   <button class="ghost" onClick={() => setStopping(false)}>Annuler</button>
                 </div>
               </div>

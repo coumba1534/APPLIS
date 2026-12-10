@@ -13,6 +13,7 @@ import type { Plan } from '../data/khatam';
 import { TOTAL_PAGES, TOTAL_VERSES, juzOf, SURAHS, absOf, posOf, pageOf, pageFirstVerse, pagesBetween } from '../data/quran';
 import { toast, useSwipeClose } from '../ui';
 import { InstallCard } from './InstallCard';
+import { RecoverKhatam } from './Recover';
 import { RamadanBanner } from './RamadanBanner';
 import { Moon } from './RamadanArt';
 import { GenderCard, BackupNoteCard } from './Profile';
@@ -583,6 +584,7 @@ function NoKhatam({ openReader, onNewKhatam, onGroup }: Props) {
         <p>Un nouveau khatm, à votre rythme. L'appli découpe le Coran en parts égales et vous rappelle chaque séance.</p>
         <button class="btn" onClick={() => onNewKhatam()}>Commencer un khatm</button>
       </div>
+      <RecoverKhatam compact />
 
       <h3 class="nk-h">Quel rythme vous va ?</h3>
       <div class="nk-rhythms">

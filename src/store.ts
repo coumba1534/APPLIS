@@ -167,6 +167,8 @@ export interface State {
   ramadan: RamadanState | null;
   /** Message après « Terminer ici » (khatm personnel arrivé à son terme sans être fini). */
   khatamEnded: { name: string; doneDays: number; days: number; pages: number; prolonged: number } | null;
+  /** Dernier khatm arrêté, mis de côté 15 jours pour pouvoir le récupérer (décidé le 10/12/2026). */
+  stoppedKhatam?: { at: string; khatam: Khatam; done: number[]; sessions: Record<string, number[]>; catchPlan: CatchPlan | null; pages: number } | null;
   /** Message à afficher après la fin du Ramadan (khatam terminé ou non). */
   ramadanEnded: { name: string; doneDays: number; days: number; finished: boolean; test?: boolean } | null;
   /** Notifications ponctuelles déjà envoyées (annonce du Ramadan, premier jour…). */
@@ -664,7 +666,7 @@ export function startKhatam(k: Omit<Khatam, 'id'>) {
     return {
       history,
       khatam: { ...k, id: newId(), days: clampDays(k.days), followsConfig: k.kind === 'ramadan' && k.start === ramadanStart() },
-      done: [], sessions: {}, catchPlan: null, shown: [],
+      done: [], sessions: {}, catchPlan: null, shown: [], stoppedKhatam: null,
     };
   });
 }
@@ -681,7 +683,36 @@ export function setKhatamStart(start: string) {
 export function stopKhatam(keep: boolean) {
   update((s) => {
     const stopped = keep ? interruptedEntry(s) : null;
-    return { khatam: null, history: stopped ? [stopped, ...s.history] : s.history, done: [], sessions: {}, catchPlan: null, shown: [] };
+    // Mis de côté 15 jours : « Annuler » tout de suite, ou « Récupérer » plus tard.
+    const aside = s.khatam && !s.khatam.finishedOn && s.khatam.kind !== 'ramadan'
+      ? { at: todayISO(), khatam: s.khatam, done: s.done, sessions: s.sessions, catchPlan: s.catchPlan, pages: readPages(s) } : null;
+    return { khatam: null, history: stopped ? [stopped, ...s.history] : s.history, done: [], sessions: {}, catchPlan: null, shown: [], stoppedKhatam: aside };
+  });
+}
+
+/** Nombre de jours pendant lesquels un khatm arrêté peut être récupéré. */
+export const RECOVER_DAYS = 15;
+/** Khatm arrêté encore récupérable (aucun khatm en cours, moins de 15 jours). */
+export function recoverable(s: State = state) {
+  const x = s.stoppedKhatam;
+  if (!x || s.khatam) return null;
+  return daysBetween(x.at, todayISO()) < RECOVER_DAYS ? x : null;
+}
+/** Dernier jour où l'on peut récupérer le khatm arrêté. */
+export const recoverUntil = (x: { at: string }) => addDays(x.at, RECOVER_DAYS - 1);
+/**
+ * Récupère le khatm arrêté, exactement là où il était. Les jours d'arrêt comptent comme une pause :
+ * la date de fin recule d'autant, le retard d'avant reste.
+ */
+export function recoverKhatam() {
+  update((s) => {
+    const x = recoverable(s);
+    if (!x) return {};
+    const k = x.khatam;
+    const to = addDays(todayISO(), -1);
+    // Khatm déjà en pause au moment de l'arrêt : la pause continue simplement.
+    const pauses = !k.pausedSince && x.at <= to ? [...(k.pauses ?? []), { from: x.at, to }] : k.pauses;
+    return { khatam: { ...k, ...(pauses ? { pauses } : {}) }, done: x.done, sessions: x.sessions, catchPlan: x.catchPlan, shown: [], stoppedKhatam: null };
   });
 }
 

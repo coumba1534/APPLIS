@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useStore, startKhatam, hasProgress, todayISO, addDays, daysBetween, formatDate } from '../store';
+import { useStore, startKhatam, hasProgress, todayISO, addDays, daysBetween, formatDate, recoverable } from '../store';
 import { ramadanStart, useConfig } from '../config';
 import { portion, dayLabel, clampDays, MAX_DAYS, MIN_DAYS } from '../data/khatam';
 import { refText } from '../data/quran';
@@ -91,6 +91,7 @@ export function NewKhatam({ onClose, onStarted, preselect }: { onClose: () => vo
           <small>Jour 1 : de {refText(a)} à {refText(b)}</small>
         </div>
 
+        {!inProgress && recoverable(s) && <p class="note warn">Le khatm arrêté « {recoverable(s)!.khatam.name} » ne pourra plus être récupéré.</p>}
         {inProgress && <p class="note warn">Votre khatm en cours ({s.done.length}/{s.khatam?.days} jours lus) sera gardé dans l'historique comme interrompu.</p>}
 
         <div class="actions">
