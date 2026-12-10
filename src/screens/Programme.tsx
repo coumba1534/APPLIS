@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, hasProgress, isPaused, pauseEnd, leaveRamadan, addDays } from '../store';
+import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, manualPause, pauseKhatam, resumePausedKhatam, hasProgress, isPaused, pauseEnd, leaveRamadan, addDays } from '../store';
 import { ramadanEnd } from '../config';
 import { ramadanStart } from '../config';
 import { allProgrammes, sessionsFor, DEFAULT_CUSTOM, CUSTOM_ID, MAX_CUSTOM_SESSIONS, MOMENTS, customProgramme, sortByTime, CustomSession,
@@ -22,6 +22,7 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
   /** Un khatam personnel en cours : on ne peut pas en commencer ou en reprendre un autre. */
   const active = !!k && !finished;
   const notStarted = !!k && day < 1;
+  const [pausing, setPausing] = useState(false);
   const [pending, setPending] = useState<{ id: string; action: 'resume' | 'delete' } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -121,19 +122,22 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
             <h3>Aucun khatm en cours</h3>
             <p>Choisissez une durée et commencez à lire le Coran du début à la fin.</p>
             <button class="btn teal" onClick={onNewKhatam}>Commencer un khatm</button>
-            {s.history.some((x) => x.status === 'stopped') && <p class="note">Vous pouvez aussi reprendre un khatm interrompu, dans l'historique plus bas.</p>}
           </div>
         ) : (<>
           <div class="card">
             <div class="row"><h3>{k.name}</h3><span class="pill">{finished ? 'Terminé' : paused ? 'En pause' : day < 1 ? 'À venir' : day > N ? 'Période finie' : `Jour ${day}/${N}`}</span></div>
             <p>{N} jours · {dayLabel(N)}</p>
-            <p class="note">Du {formatDate(k.start)} au {formatDate(endDate(k))}{(k.pauses?.length || r) ? ' (pauses du Ramadan comprises)' : ''}</p>
-            {paused && <p class="note">En pause pendant le Ramadan : il reprend le {formatDate(addDays(pauseEnd(s)!, 1))}.</p>}
+            <p class="note">Du {formatDate(k.start)} au {formatDate(endDate(k))}{k.pauses?.length || k.pausedSince ? ' (pauses comprises)' : r ? ' (pause du Ramadan comprise)' : ''}</p>
+            {paused && (manualPause(s)
+              ? <p class="note">En pause depuis le {formatDate(k.pausedSince!)} : la date de fin recule chaque jour de pause.</p>
+              : <p class="note">En pause pendant le Ramadan : il reprend le {formatDate(addDays(pauseEnd(s)!, 1))}.</p>)}
           </div>
           <h2>Calendrier · {N} jours</h2>
           <Calendar N={N} plan={k ?? undefined} done={s.done} day={day} />
         </>)}
 
+        {/* Pas de khatm (ou khatm terminé, en pause) : pas de programme, il dépend de la durée du khatm (10/12/2026). */}
+        {k && !finished && !paused && (<>
         <h2>{rOn ? 'Mon programme habituel' : 'Mon programme de lecture'}</h2>
         {rOn && <p class="note">Il s'appliquera à votre khatm personnel après le Ramadan.</p>}
         <p class="note">La portion du jour ({pagesLabel(portionPages(sample[0], sample[1]))}) est découpée en séances. Changez de programme quand vous voulez.</p>
@@ -146,6 +150,7 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
           ))}
         </div>
         {s.programmeId === CUSTOM_ID && <CustomEditor sample={sample} />}
+        </>)}
 
         {k && (<>
           <h2>Gérer mon khatm</h2>
@@ -164,6 +169,20 @@ export function Programme({ onNewKhatam }: { onNewKhatam: () => void }) {
                 <button class="ghost" onClick={() => { stopTrial(); toast('Retour à la date prévue'); }}>Arrêter l'essai</button></div>
             )}
             {finished && <button class="btn teal" onClick={onNewKhatam}>Commencer un nouveau khatm</button>}
+            {manualPause(s) && (
+              <div class="setting"><div>Khatm en pause<small>Depuis le {formatDate(k.pausedSince!)}</small></div>
+                <button class="btn teal" onClick={() => { resumePausedKhatam(); toast('Bismillah, on reprend !'); }}>Reprendre</button></div>
+            )}
+            {active && !paused && day >= 1 && day <= N && !pausing && <button class="ghost" style="justify-self:start" onClick={() => setPausing(true)}>Mettre en pause</button>}
+            {pausing && (
+              <div class="confirm">
+                <p>Mettre « {k.name} » en pause ? Le calendrier s'arrête et la date de fin recule d'autant. Pas de rappels pendant la pause : vous reprendrez là où vous en êtes, depuis Aujourd'hui.</p>
+                <div class="actions-row">
+                  <button class="btn teal" onClick={() => { pauseKhatam(); setPausing(false); toast('Khatm en pause'); }}>Mettre en pause</button>
+                  <button class="ghost" onClick={() => setPausing(false)}>Annuler</button>
+                </div>
+              </div>
+            )}
             {active && !stopping && <button class="link stop-link" onClick={() => setStopping(true)}>Arrêter ce khatm</button>}
             {active && stopping && (
               <div class="confirm">

@@ -51,6 +51,8 @@ export function Reminders() {
         {!pushActive() && <p class="note">Une fois les rappels autorisés, ils arrivent même quand l'appli est fermée (appli installée sur l'écran d'accueil, iOS 16.4 ou plus récent).</p>}
       </div>
 
+      {/* Pas de khatm en cours (ou en pause) : pas de séances à régler. */}
+      {activeTrackId(s) && !getTrack(s, activeTrackId(s)!)?.khatam.finishedOn && (<>
       <h2>Heure de chaque séance</h2>
       <div>
         {sessions.map((x) => (
@@ -71,6 +73,7 @@ export function Reminders() {
             onChange={() => update({ reminders: { ...s.reminders, lateEvening: !s.reminders.lateEvening } })} />
         </div>
       </div>
+      </>)}
       <h2>Mon profil</h2>
       <ProfileCard inGroup={!!(s.group || s.groupRequest || s.rgroup || s.rgroupRequest)} />
       <BackupCard />

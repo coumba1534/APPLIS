@@ -45,6 +45,8 @@ export interface Khatam {
   ext?: Ext[];
   /** Nombre total de jours ajoutés par les prolongements. */
   prolonged?: number;
+  /** Pause choisie (« Mettre en pause », 10/12/2026) : en pause depuis cette date, jusqu'à « Reprendre ». */
+  pausedSince?: string;
 }
 
 /** Une pause du khatam personnel, du `from` au `to` inclus. `test` : issue d'un Ramadan simulé. */
@@ -350,7 +352,27 @@ export function livePause(s: State = state): Pause | null {
   const to = ramadanEnd();
   return from > to ? null : { from, to, test: !!ramadanTest() };
 }
-const pausesOf = (s: State) => [...(s.khatam?.pauses ?? []), ...(livePause(s) ? [livePause(s)!] : [])];
+/** Pause choisie en cours : du jour où on l'a mise jusqu'à aujourd'hui (le calendrier est figé). */
+const openPause = (s: State): Pause[] => (s.khatam?.pausedSince ? [{ from: s.khatam.pausedSince, to: later(todayISO(), s.khatam.pausedSince) }] : []);
+const pausesOf = (s: State) => [...(s.khatam?.pauses ?? []), ...openPause(s), ...(livePause(s) ? [livePause(s)!] : [])];
+/** Khatm personnel mis en pause par soi-même (et non par le Ramadan). */
+export const manualPause = (s: State = state) => !!s.khatam?.pausedSince;
+
+/** « Mettre en pause » : le calendrier s'arrête, la date de fin recule d'autant, plus de rappels. */
+export function pauseKhatam() {
+  update((s) => (s.khatam && !s.khatam.pausedSince ? { khatam: { ...s.khatam, pausedSince: todayISO() } } : {}));
+}
+/** « Reprendre » : la pause est gardée (du jour où on l'a mise à hier), on reprend là où on en était. */
+export function resumePausedKhatam() {
+  update((s) => {
+    const k = s.khatam;
+    if (!k?.pausedSince) return {};
+    const { pausedSince, ...rest } = k;
+    const to = addDays(todayISO(), -1);
+    const pauses = pausedSince <= to ? [...(k.pauses ?? []), { from: pausedSince, to }] : k.pauses;
+    return { khatam: { ...rest, ...(pauses ? { pauses } : {}) }, shown: [] };
+  });
+}
 const pausedDays = (s: State, a: string, b: string) => pausesOf(s).reduce((t, p) => t + overlap(p.from, p.to, a, b), 0);
 
 /** Vrai si le khatam personnel est en pause aujourd'hui (Ramadan). */
@@ -730,7 +752,9 @@ export function joinRamadan() {
       // Recommencer après avoir quitté : l'ancien essai interrompu laisse la place au nouveau.
       history: s.history.filter((h) => h.id !== currentRamadanId()),
       // La pause figée en quittant ne doit pas compter deux fois les jours de la nouvelle pause.
-      ...(s.khatam?.pauses?.length ? { khatam: { ...s.khatam, pauses: s.khatam.pauses
+      ...(s.khatam?.pausedSince ? { khatam: (() => { const { pausedSince, ...k } = s.khatam!; const to = addDays(todayISO(), -1);
+        return { ...k, pauses: [...(k.pauses ?? []).map((p) => (p.to >= todayISO() ? { ...p, to: addDays(todayISO(), -1) } : p)).filter((p) => p.from <= p.to), ...(pausedSince && pausedSince <= to ? [{ from: pausedSince, to }] : [])] }; })() }
+      : s.khatam?.pauses?.length ? { khatam: { ...s.khatam, pauses: s.khatam.pauses
         .map((p) => (p.to >= todayISO() ? { ...p, to: addDays(todayISO(), -1) } : p))
         .filter((p) => p.from <= p.to) } } : {}),
       ramadan: {

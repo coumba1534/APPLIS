@@ -86,6 +86,8 @@ const atTime = (date: string, hhmm: string) => {
 /** Le khatm personnel est-il en pause ce jour-là (Ramadan) ? */
 function personalPausedOn(s: State, date: string) {
   const pauses = [...(s.khatam?.pauses ?? []), ...(livePause(s) ? [livePause(s)!] : [])];
+  // « Mettre en pause » : en pause jusqu'à ce qu'on reprenne.
+  if (s.khatam?.pausedSince && date >= s.khatam.pausedSince) return true;
   return pauses.some((p) => p.from <= date && date <= p.to);
 }
 
@@ -180,6 +182,11 @@ export function buildSchedule(s: State = getState()): Item[] {
       const gDay = daysBetween(s.group.khatam.start, date) + 1;
       if (!(date >= rStart && date <= rEnd)) dayItems(s, 'group', date, gDay, items);
     }
+  }
+  // Khatm mis en pause : un seul message doux, 7 jours après (décidé le 10/12/2026).
+  if (s.khatam?.pausedSince) {
+    const at = addDays(s.khatam.pausedSince, 7);
+    if (at >= today) items.push({ at: atTime(at, '10:00'), title: 'Votre khatm vous attend', body: 'Reprenez quand vous le souhaitez, là où vous en étiez : touchez « Reprendre mon khatm » sur Aujourd\'hui.', tag: `pause:${s.khatam.pausedSince}` });
   }
   // Ramadan : annonce, ouverture, veille des 10 dernières nuits.
   const rid = currentRamadanId();

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { groupPaused } from '../store';
-import { prolongKhatam, endKhatamHere } from '../store';
+import { prolongKhatam, endKhatamHere, manualPause, resumePausedKhatam, resumeAbs } from '../store';
 import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
 import type { State, TrackId, CatchPlan } from '../store';
 import type { Session } from '../data/programmes';
@@ -97,7 +97,7 @@ export function Today(props: Props) {
         </div>
       )}
       {r && ramadanActive(s) && <TrackCard id="ramadan" {...props} />}
-      {paused ? (
+      {paused && manualPause(s) ? <PausedCard /> : paused ? (
         <div class="card">
           <h3>{s.khatam!.name} · en pause</h3>
           <p>Votre khatm personnel est en pause pendant le Ramadan. Il reprendra le {formatDate(addDays(pauseEnd(s)!, 1))}, là où vous l'avez laissé.</p>
@@ -138,7 +138,6 @@ function TrackCard({ id, openReader, onNewKhatam }: Props & { id: TrackId }) {
           <p style="margin:0">Choisissez une durée (1, 2, 3 mois ou personnalisée) et lisez le Coran du début à la fin, à votre rythme.</p>
           <button class="btn" onClick={() => onNewKhatam()}>Commencer un khatm</button>
         </div>
-        {stopped && <p class="note">Vous pouvez aussi reprendre un khatm interrompu depuis l'onglet Programme, dans l'historique.</p>}
         {s.bookmark && <button class="link" onClick={() => openReader()}>Reprendre la lecture au marque-page</button>}
       </>
     );
@@ -534,6 +533,22 @@ function KhatamEnded({ onNewKhatam }: { onNewKhatam: () => void }) {
         <button class="btn" style="width:100%" onClick={() => { close(); onNewKhatam(); }}>Commencer un nouveau khatm</button>
         <button class="ghost" style="width:100%" onClick={close}>Fermer</button>
       </div>
+    </div>
+  );
+}
+
+/** Khatm mis en pause par soi-même : « Reprendre » depuis Aujourd'hui. */
+function PausedCard() {
+  const s = useStore();
+  const k = s.khatam!;
+  const prog = programmeOf(s, 'personal');
+  const from = resumeAbs(s, (d) => sessionsFor(prog, portion(k, d)));
+  return (
+    <div class="card paused-card">
+      <h3>{k.name} · en pause</h3>
+      <p>En pause depuis le {formatDate(k.pausedSince!)}. Le calendrier est arrêté : la date de fin recule chaque jour de pause, et il n'y a pas de rappels.</p>
+      {from !== null && <p class="note" style="margin:0">Votre lecture reprendra page {pageOf(from)}, là où vous en êtes.</p>}
+      <button class="btn teal" onClick={() => { resumePausedKhatam(); toast('Bismillah, on reprend !'); }}>Reprendre mon khatm</button>
     </div>
   );
 }

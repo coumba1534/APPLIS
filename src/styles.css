@@ -750,3 +750,5 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .khatam-ended .figs { grid-template-columns: 1fr }
 .sheet .choices { grid-template-columns: 1fr }
 .sheet .choices .choice:last-child { grid-column: auto }
+.paused-card { display: grid; gap: 10px }
+.paused-card h3, .paused-card p { margin: 0 }
