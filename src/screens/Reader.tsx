@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren, VNode } from 'preact';
 import { useStore, update } from '../store';
 import {
   SURAHS, JUZ_NAMES, BISMILLAH, TOTAL_PAGES, juzVerses, surahVerses, posOf, pageOf, juzOf, absOf, pageFirstVerse, hizbOf,
@@ -29,6 +30,64 @@ function versesOf(t: ReaderTarget): [number, number] {
   return [pageFirstVerse(t.page), t.page < TOTAL_PAGES ? pageFirstVerse(t.page + 1) - 1 : 6236];
 }
 
+/** Pages dessinées au-dessus et au-dessous de celle qui est à l'écran (mode défilement). */
+const DRAW_ABOVE = 3, DRAW_BELOW = 4;
+/** Premier et dernier verset (numéros absolus) d'une page. */
+const pageVerses = (p: number): [number, number] => [pageFirstVerse(p), p < TOTAL_PAGES ? pageFirstVerse(p + 1) - 1 : 6236];
+
+/** Hauteurs des pages pour un affichage donné : mesurées (h) et rapport px / unité pour estimer les autres. */
+type Sizes = { h: Map<number, number>; shown: Map<number, number>; ratio: number | null };
+const allSizes = new Map<string, Sizes>();
+function sizesFor(key: string): Sizes {
+  let x = allSizes.get(key);
+  if (!x) { x = { h: new Map(), shown: new Map(), ratio: null }; allSizes.set(key, x); }
+  return x;
+}
+/** « Poids » de chaque page (longueur du texte, en-têtes) : sert à estimer sa hauteur avant de la mesurer. */
+const bases = new Map<string, number[]>();
+function baseFor(ar: { kind: string; data: string[][] } | null, fr: string[][] | null): number[] {
+  const key = `${ar?.kind}|${fr ? 1 : 0}`;
+  let out = bases.get(key);
+  if (out || !ar) return out ?? [];
+  out = [0];
+  for (let p = 1; p <= TOTAL_PAGES; p++) {
+    const [from, to] = pageVerses(p);
+    let w = 40;
+    for (let i = from; i <= to; i++) {
+      const { s, n } = posOf(i);
+      w += 60 + ar.data[s - 1][n - 1].length + (fr ? fr[s - 1][n - 1].length * 0.55 : 0);
+      if (n === 1) w += 420;
+      if (i === juzVerses(juzOf(i))[0]) w += 80;
+    }
+    out.push(w);
+  }
+  bases.set(key, out);
+  return out;
+}
+/** Rapport hauteur / poids, tiré des premières pages mesurées, puis figé (pour ne pas tout redécaler sans cesse). */
+function calibrate(x: Sizes, base: number[]) {
+  if (x.ratio !== null && x.h.size > 6) return;
+  let h = 0, w = 0;
+  for (const [p, v] of x.h) { h += v; w += base[p] ?? 0; }
+  if (w > 0) x.ratio = h / w;
+}
+const heightOf = (x: Sizes, base: number[], p: number) => x.shown.get(p) ?? (base[p] ?? 2000) * (x.ratio ?? 1.6);
+
+/** Bloc de page qui se trouve à la hauteur y de l'écran (recherche par dichotomie). */
+function blockAt(list: Element, y: number): Element | null {
+  const blocks = list.children;
+  let lo = 0, hi = blocks.length - 1, found: Element | null = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const el = blocks[mid];
+    if (!el.classList.contains('pgb')) { hi = mid - 1; continue; }
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= y) lo = mid + 1;
+    else { found = el; if (r.top <= y) break; hi = mid - 1; }
+  }
+  return found;
+}
+
 export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
   target: ReaderTarget; setTarget: (t: ReaderTarget) => void; onTitle: (t: [string, string]) => void;
   /** 'resume' : reprendre au dernier verset lu ; 'bookmark' : aller au marque-page. */
@@ -49,8 +108,6 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
   const [focus, setFocus] = useState<number | null>(() => (start === 'resume' ? s.readerAbs : null));
   /** Choix fait dans « Aller à » : on va au début de la sourate ou du juz, pas au marque-page. */
   const fromGoto = useRef(false);
-  /** Glissement du repère en cours : se placer sans clignoter ni se replacer ensuite. */
-  const quiet = useRef(false);
   const markAbs = s.bookmark ? absOf(s.bookmark.s, s.bookmark.n) : -1;
 
   useEffect(() => {
@@ -92,19 +149,28 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
   useLayoutEffect(() => { if (pageMode && target.mode !== 'page') setTarget({ mode: 'page', page }); }, [pageMode, target.mode, page]);
   const [a, b] = versesOf(shown);
 
-  // Défilement continu : on affiche une suite de juz [lo, hi], qui s'allonge quand on arrive en haut ou en bas.
-  const winKey = `${shown.mode}-${a}`;
-  const fresh = () => {
-    const ja = juzOf(a), jf = focus !== null ? juzOf(focus) : ja;
-    // Reprise de lecture loin du juz choisi : on part directement de là où on s'était arrêté.
-    // Le juz précédent est déjà là : on peut se placer précisément et remonter sans attendre.
-    if (Math.abs(jf - ja) > 1) return { key: winKey, lo: Math.max(1, jf - 1), hi: jf };
-    return { key: winKey, lo: Math.max(1, Math.min(ja, jf) - 1), hi: Math.max(ja, jf) };
-  };
-  const [winState, setWin] = useState(fresh);
-  const win = winState.key === winKey ? winState : fresh();
-  /** Hauteur et position avant d'ajouter un juz au-dessus, pour ne pas faire sauter la lecture. */
-  const prepend = useRef<{ h: number; y: number } | null>(null);
+  // Défilement : tout le Coran forme un seul rouleau de 604 pages. Seules les pages proches de l'écran
+  // sont dessinées ; les autres gardent leur place (hauteur mesurée, ou estimée tant qu'elle ne l'est pas).
+  const startPage = () => pageOf(focus !== null ? focus : !fromGoto.current && markAbs >= a && markAbs <= b ? markAbs : a);
+  const navKey = `${a}:${focus ?? ''}`;
+  const winRef = useRef<{ key: string; c: number } | null>(null);
+  const [, redraw] = useState(0);
+  // Nouvelle navigation (autre sourate ou juz, verset à atteindre) : on dessine les pages autour de la destination.
+  const w0 = winRef.current;
+  if (!w0 || (focus !== null ? w0.key !== navKey : w0.key.split(':')[0] !== String(a))) winRef.current = { key: navKey, c: startPage() };
+  const win = winRef.current!;
+  const setWin = (w: { key: string; c: number }) => { winRef.current = w; redraw((x) => x + 1); };
+  const center = useRef(win.c);
+  center.current = win.c;
+  /** Mesures des pages pour l'affichage en cours (écriture, taille, espacement, traduction, largeur). */
+  const hKey = `${prefs.paper ? 1 : 0}|${textKind}|${prefs.size + (script.size ?? 0)}|${prefs.spacing ?? script.spacing ?? 2.1}|${prefs.french && fr ? 1 : 0}|${typeof window !== 'undefined' ? window.innerWidth : 0}`;
+  const sizes = sizesFor(hKey);
+  /** Mesures faites en arrière-plan, appliquées quand on ne défile pas (pour ne pas gêner le défilement). */
+  const dirty = useRef(false);
+  const lastScroll = useRef(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  /** Repère qui ne doit pas bouger à l'écran quand des pages au-dessus changent de hauteur. */
+  const keep = useRef<{ el: Element; y: number } | null>(null);
 
   useEffect(() => {
     if (shown.mode === 'page') {
@@ -119,7 +185,49 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     return () => document.body.classList.remove('immersive');
   }, []);
   useEffect(() => { if (!pageMode) setFocusMode(false); }, [pageMode]);
-  /** Fenêtre « Aller à » ouverte, et menu ⋯ d'un verset (numéro absolu). */
+  /**
+ * Mesure en arrière-plan, une à une, les pages proches de la lecture (dans un bloc invisible),
+ * pour que leur place soit exacte avant qu'on y arrive : rien ne saute pendant le défilement.
+ */
+function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
+  sizes: Sizes; near: { current: number }; lastScroll: { current: number };
+  render: (p: number) => ComponentChildren; onMeasured: () => void;
+}) {
+  const [p, setP] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const next = () => {
+    const c = near.current;
+    for (let d = 0; d <= 40; d++) {
+      for (const q of [c + d, c - d]) if (q >= 1 && q <= TOTAL_PAGES && !sizes.h.has(q)) return q;
+    }
+    return null;
+  };
+  const first = useRef(true);
+  useEffect(() => {
+    if (p !== null) return;
+    let tm = 0, alive = true;
+    const tick = () => {
+      if (!alive) return;
+      // Pas pendant le défilement, ni avant que les polices soient prêtes.
+      if (Date.now() - lastScroll.current < 300) { tm = window.setTimeout(tick, 300); return; }
+      const q = next();
+      if (q === null) { tm = window.setTimeout(tick, 1000); return; }
+      setP(q);
+    };
+    const start = () => { tm = window.setTimeout(tick, first.current ? 600 : 60); first.current = false; };
+    if (document.fonts?.ready) document.fonts.ready.then(start); else start();
+    return () => { alive = false; window.clearTimeout(tm); };
+  }, [sizes, p]);
+  useLayoutEffect(() => {
+    if (p === null || !box.current) return;
+    const h = box.current.offsetHeight;
+    if (h > 0 && !sizes.h.has(p)) { sizes.h.set(p, h); onMeasured(); }
+    setP(null);
+  }, [p]);
+  return p === null ? null : <div ref={box} class="pgb measure" aria-hidden="true">{render(p)}</div>;
+}
+
+/** Fenêtre « Aller à » ouverte, et menu ⋯ d'un verset (numéro absolu). */
   const [goto, setGoto] = useState(false);
   const [verseMenu, setVerseMenu] = useState<number | null>(null);
   /** Barre flottante du bas : masquée quand on descend dans la lecture, visible quand on remonte. */
@@ -170,7 +278,6 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
       const el = document.getElementById(`v${fs}-${fn}`);
       placed.current = `${a}`;
       setFocus(null);
-      if (el && quiet.current) { window.scrollBy(0, el.getBoundingClientRect().top - barBottom()); return; }
       if (el) {
         placeAt(el);
         el.classList.add('flash');
@@ -204,13 +311,47 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     if (el) placeAt(el, r.off);
   });
 
-  // Après l'ajout d'un juz au-dessus : garder le même verset sous les yeux.
+  /** Retient l'élément en haut de l'écran (verset, sinon page) et sa place dans le document. */
+  const noteKeep = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const top = barBottom() + 4;
+    let el: Element | null = null;
+    for (const v of list.querySelectorAll('.verse[id]')) { const r = v.getBoundingClientRect(); if (r.bottom > top) { el = r.top < window.innerHeight ? v : null; break; } }
+    if (!el) el = blockAt(list, top);
+    keep.current = el ? { el, y: el.getBoundingClientRect().top + window.scrollY } : null;
+  };
+  /** Des pages au-dessus ont changé de hauteur : on décale d'autant, le texte ne bouge pas sous les yeux. */
+  const holdStill = () => {
+    const k = keep.current;
+    if (!k || !k.el.isConnected) return;
+    const y = k.el.getBoundingClientRect().top + window.scrollY;
+    if (Math.abs(y - k.y) > 0.5) { window.scrollBy(0, y - k.y); }
+    k.y = y;
+  };
+  // Après chaque dessin : mesurer les pages dessinées, puis garder le texte immobile.
   useLayoutEffect(() => {
-    const p = prepend.current;
-    if (!p) return;
-    prepend.current = null;
-    window.scrollTo(0, p.y + (document.documentElement.scrollHeight - p.h));
-  }, [win.lo]);
+    const list = listRef.current;
+    if (!list || pageMode) return;
+    let changed = false;
+    for (const el of list.querySelectorAll<HTMLElement>('.pgb.on')) {
+      const pg = Number(el.dataset.p), h = el.offsetHeight;
+      if (h > 0 && Math.abs((sizes.h.get(pg) ?? 0) - h) > 0.5) { sizes.h.set(pg, h); changed = true; }
+      if (h > 0) sizes.shown.set(pg, h);
+    }
+    holdStill();
+    // Premières pages mesurées : on peut estimer la hauteur des autres ; on redessine en gardant le texte immobile.
+    if (changed && sizes.ratio === null) { calibrate(sizes, baseFor(ar, fr && prefs.french ? fr : null)); noteKeep(); redraw((x) => x + 1); }
+    else if (changed) calibrate(sizes, baseFor(ar, fr && prefs.french ? fr : null));
+  });
+  // Polices chargées, traduction affichée… : la hauteur change, on garde le texte immobile.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || pageMode || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => holdStill());
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [pageMode, !!ar]);
 
   // En défilement : retenir le verset en haut de l'écran (pour les menus et le changement de mode).
   const [here, setHere] = useState<number | null>(null);
@@ -222,6 +363,7 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     let pending: number | null = null;
     const flush = () => { window.clearTimeout(saveTimer); if (pending !== null) { update({ readerAbs: pending }); pending = null; } };
     let lastY = window.scrollY;
+    let idleTm = 0;
     const onScroll = () => {
       if (queued) return;
       queued = true;
@@ -229,19 +371,21 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
         queued = false;
         const y = window.scrollY;
         if (Math.abs(y - lastY) > 12) { setFloatHidden(y > lastY && y > 200); lastY = y; }
+        // Dessiner les pages autour de celle qui est à l'écran.
+        lastScroll.current = Date.now();
+        const list = listRef.current;
+        const blk = list && blockAt(list, window.innerHeight / 2);
+        const pv = blk ? Number((blk as HTMLElement).dataset.p) : win.c;
+        if (Math.abs(pv - win.c) > 1) { setWin({ key: win.key, c: pv }); }
+        noteKeep();
+        // Mesures faites en arrière-plan : appliquées quand le défilement s'arrête.
+        window.clearTimeout(idleTm); idleTm = window.setTimeout(() => { if (dirty.current) { dirty.current = false; for (const [q, v] of sizes.h) sizes.shown.set(q, v); noteKeep(); redraw((x) => x + 1); } }, 400);
         const v = topVisibleVerse();
         if (v === null || restore.current) return; // texte en cours de chargement ou position à retrouver
         setHere(v);
         const { s: vs, n: vn } = posOf(v);
         const vel = document.getElementById(`v${vs}-${vn}`);
         if (vel) anchor.current = { abs: v, off: vel.getBoundingClientRect().top - barBottom() };
-        // Ajouter le juz suivant (ou précédent) quand on approche du bas (ou du haut).
-        const doc = document.documentElement;
-        if (doc.scrollHeight - window.scrollY - window.innerHeight < 1500 && win.hi < 30) setWin({ ...win, hi: win.hi + 1 });
-        else if (window.scrollY < 600 && win.lo > 1 && !prepend.current) {
-          prepend.current = { h: doc.scrollHeight, y: window.scrollY };
-          setWin({ ...win, lo: win.lo - 1 });
-        }
         // Retenir le verset lu, pour reprendre au même endroit à la réouverture.
         pending = v; window.clearTimeout(saveTimer); saveTimer = window.setTimeout(flush, 500);
       });
@@ -252,15 +396,17 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', flush);
     onScroll();
-    return () => { window.removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flush); flush(); };
-  }, [pageMode, a, ar, win.lo, win.hi, win.key]);
+    return () => { window.clearTimeout(idleTm); window.removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flush); flush(); };
+  }, [pageMode, a, ar, win.c, win.key]);
 
   /** Premier verset visible sous la barre d'outils, en mode défilement. */
   const topVisibleVerse = () => {
     const limit = (document.querySelector('.tools')?.getBoundingClientRect().bottom ?? 0) + 4;
     for (const el of document.querySelectorAll<HTMLElement>('.verse[id]')) {
       // Un verset dont il ne reste qu'un bout visible sous la barre ne compte pas.
-      if (el.getBoundingClientRect().bottom > limit + 40) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > limit + 40) {
+        if (r.top > window.innerHeight) return null; // pas encore dessiné à cet endroit
         const [vs, vn] = el.id.slice(1).split('-').map(Number);
         return absOf(vs, vn);
       }
@@ -337,26 +483,23 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     setTarget({ mode: 'juz', juz: juzOf(v) });
   };
 
-  const rows = [];
-  if (!pageMode && ar && ar.kind === textKind) {
-    let pg = 0, sura = 0;
-    const from = juzVerses(win.lo)[0], to = juzVerses(win.hi)[1];
+  /** Contenu d'une page en mode défilement : repère du juz, en-tête de sourate, « Page N », versets. */
+  const pageRows = (p: number, live: boolean) => {
+    const out: VNode[] = [];
+    if (!ar || ar.kind !== textKind) return out;
+    const [from, to] = pageVerses(p);
     for (let i = from; i <= to; i++) {
       const { s: si, n } = posOf(i);
       const j = juzOf(i);
-      if (i === juzVerses(j)[0]) rows.push(<div class="juzmark" id={`j${j}`} key={`j${j}`}><span>Juz {j} · {JUZ_NAMES[j - 1]}</span></div>);
-      if (si !== sura) {
-        sura = si;
+      if (i === juzVerses(j)[0]) out.push(<div class="juzmark" id={live ? `j${j}` : undefined} key={`j${j}`}><span>Juz {j} · {JUZ_NAMES[j - 1]}</span></div>);
+      if (n === 1) {
         const m = SURAHS[si - 1];
-        rows.push(n === 1
-          ? <div class="sura" id={`s${si}`} key={`s${si}`}><Unwan s={si} /><small>Sourate {si} · {m[1]} · {m[2]} · {m[3]} versets</small></div>
-          : <div class="sura" key={`s${si}`}><small>Sourate {si} · {m[1]} · suite, à partir du verset {n}</small></div>);
-        if (n === 1 && si !== 1 && si !== 9) rows.push(<div class="bism" key={`b${si}`}><ColoredAyah text={BISMILLAH} s={1} n={1} /></div>);
+        out.push(<div class="sura" id={live ? `s${si}` : undefined} key={`s${si}`}><Unwan s={si} /><small>Sourate {si} · {m[1]} · {m[2]} · {m[3]} versets</small></div>);
+        if (si !== 1 && si !== 9) out.push(<div class="bism" key={`b${si}`}><ColoredAyah text={BISMILLAH} s={1} n={1} /></div>);
       }
-      const p = pageOf(i);
-      if (p !== pg) { pg = p; rows.push(<div class="pagemark" key={`p${p}`}>Page {p}</div>); }
-      rows.push(
-        <div key={i} id={`v${si}-${n}`} class={`verse ${i === markAbs ? 'marked' : ''}`} role="button" tabIndex={0} aria-label={`Sourate ${si}, verset ${n}`}
+      if (i === from) out.push(<div class="pagemark" key={`p${p}`}>Page {p}</div>);
+      out.push(
+        <div key={i} id={live ? `v${si}-${n}` : undefined} class={`verse ${i === markAbs ? 'marked' : ''}`} role="button" tabIndex={0} aria-label={`Sourate ${si}, verset ${n}`}
           onClick={() => mark(i)} onKeyDown={(e) => { if (e.key === 'Enter') mark(i); }}>
           <span class="vh">
             <span class="ref">{si}:{n}</span>
@@ -369,6 +512,18 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
           {prefs.french && fr && <span class="fr">{fr[si - 1][n - 1]}</span>}
         </div>,
       );
+    }
+    return out;
+  };
+
+  const rows = [];
+  if (!pageMode && ar && ar.kind === textKind) {
+    const base = baseFor(ar, prefs.french && fr ? fr : null);
+    const lo = Math.max(1, win.c - DRAW_ABOVE), hi = Math.min(TOTAL_PAGES, win.c + DRAW_BELOW);
+    for (let p = 1; p <= TOTAL_PAGES; p++) {
+      rows.push(p >= lo && p <= hi
+        ? <div class="pgb on" data-p={p} key={p}>{pageRows(p, true)}</div>
+        : <div class="pgb" data-p={p} key={p} style={{ height: `${Math.round(heightOf(sizes, base, p))}px` }}><span>Page {p}</span></div>);
     }
   }
 
@@ -384,20 +539,16 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
     onTitle([`Juz ${j} · ${JUZ_NAMES[j - 1]}`, `${SURAHS[rs - 1][1]} · page ${pageOf(reading)}`]);
   }, [pageMode, reading]);
 
-  /**
-   * Repère glissé jusqu'à une page (mode défilement) : le texte défile en direct pendant le glissement.
-   * Page déjà chargée : on y défile tout de suite ; sinon on charge son juz (sans clignotement pendant le glissement).
-   */
+  /** Repère glissé jusqu'à une page (mode défilement) : le texte défile en direct, comme sur iPhone. */
   const jumpToPage = useCallback((pg: number, final: boolean) => {
-    const v = pageFirstVerse(pg);
-    const { s: vs, n: vn } = posOf(v);
-    const el = document.getElementById(`v${vs}-${vn}`);
-    if (el) { window.scrollBy(0, el.getBoundingClientRect().top - barBottom()); quiet.current = false; return; }
-    quiet.current = !final;
-    fromGoto.current = true;
-    setFocus(v);
-    setTarget({ mode: 'juz', juz: juzOf(v) });
-  }, [setTarget]);
+    const to = () => {
+      const el = listRef.current?.querySelector(`.pgb[data-p="${pg}"]`);
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - barBottom());
+    };
+    to();
+    // En lâchant : se recaler une fois la page dessinée.
+    if (final) requestAnimationFrame(() => requestAnimationFrame(to));
+  }, []);
 
   return (
     <>
@@ -526,9 +677,11 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
           focus={focusMode} onToggleFocus={toggleFocus} />
       ) : (
         <>
-          <div class={`reader ${prefs.paper ? 'paper' : ''}`} style={style}>
+          <div ref={listRef} class={`reader ${prefs.paper ? 'paper' : ''}`} style={style}>
             {error ? <p class="loading">Le texte n'a pas pu être chargé. Vérifiez la connexion puis rouvrez cet onglet.</p>
               : rows.length === 0 ? <p class="loading">Chargement du Coran…</p> : rows}
+            {rows.length > 0 && <Measurer sizes={sizes} near={center} lastScroll={lastScroll} render={(p) => pageRows(p, false)}
+              onMeasured={() => { dirty.current = true; }} />}
           </div>
         </>
       )}
@@ -611,9 +764,6 @@ function GoTo({ cur, bookmark, onClose, onGo, onBookmark }: {
  * il montre la place dans le Coran entier (page sur 604), apparaît quand on défile et s'efface ensuite.
  * Comme sur iPhone : appui long dessus puis glisser pour aller vite à une page ; on lâche, on y est.
  */
-/** Glissement rapide du repère (appui long) : retiré en attendant la refonte du mode Défilement (10/12/2026). */
-const FAST_DRAG = false;
-
 function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: (page: number, final: boolean) => void }) {
   const [show, setShow] = useState(false);
   const [top, setTop] = useState(140);
@@ -637,7 +787,7 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
   useEffect(() => {
     const el = grab.current;
     if (!el) return;
-    let timer = 0, startY = 0, dragging = false, target: number | null = null, lastJump = 0;
+    let timer = 0, startY = 0, dragging = false, target: number | null = null;
     const pageAt = (y: number) => {
       const r = el.getBoundingClientRect();
       const f = Math.min(1, Math.max(0, (y - r.top - 18) / Math.max(1, r.height - 36)));
@@ -646,7 +796,7 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
     const start = (e: TouchEvent) => {
       startY = e.touches[0].clientY;
       timer = window.setTimeout(() => {
-        dragging = true; target = pageAt(startY); setDrag(target); window.clearTimeout(hideTm.current); setShow(true); lastJump = 0;
+        dragging = true; target = pageAt(startY); setDrag(target); window.clearTimeout(hideTm.current); setShow(true);
         navigator.vibrate?.(10);
       }, 250);
     };
@@ -656,9 +806,8 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
       const t = pageAt(e.touches[0].clientY);
       if (t === target) return;
       target = t; setDrag(t);
-      // Le texte suit le doigt (au plus toutes les 120 ms, pour rester fluide).
-      const now = Date.now();
-      if (now - lastJump > 120) { lastJump = now; jump.current(t, false); }
+      // Le texte suit le doigt.
+      jump.current(t, false);
     };
     const end = () => {
       window.clearTimeout(timer);
@@ -680,7 +829,7 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
         <i style={{ top: at }} />
         <span style={{ top: at }}>p. {p} · Juz {j}{drag !== null ? ` · ${SURAHS[posOf(pageFirstVerse(drag)).s - 1][1]}` : ''}</span>
       </div>
-      {FAST_DRAG && <div ref={grab} class={`rscroll-grab ${show || drag !== null ? 'on' : ''}`} style={{ top: `${top}px` }} aria-hidden="true" />}
+      <div ref={grab} class={`rscroll-grab ${show || drag !== null ? 'on' : ''}`} style={{ top: `${top}px` }} aria-hidden="true" />
     </>
   );
 }
