@@ -710,6 +710,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
               <button aria-pressed={!prefs.paper} onClick={() => setPrefs({ paper: false })}>Clair</button>
               <button aria-pressed={prefs.paper} onClick={() => setPrefs({ paper: true })}>Papier</button>
             </div></div>
+            <button class="gh-replay" onClick={() => { setPanel(false); if (!pageMode) setLayout('page'); setGesture(true); }}>Revoir les gestes du mode Page</button>
             <button class="btn teal" onClick={() => setPanel(false)}>Terminé</button>
             <p class="credit">Mushaf de Médine et écriture officielle : Complexe du Roi Fahd (KFGQPC) · Autres écritures : The Noble Qur'an Encyclopedia · Traduction : Muhammad Hamidullah (tanzil.net) · Noms des sourates calligraphiés : police de quran.com (licence MIT)</p>
           </div>

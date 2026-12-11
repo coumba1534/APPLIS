@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 /**
  * Pouce qui montre les gestes du mode Page (choix A de la maquette, 11/12/2026) :
- * écran assombri, glisser vers la droite (page suivante) puis vers le haut (barre d'options).
- * Affiché une seule fois, au premier passage en mode Page ; toucher l'écran le ferme.
+ * écran assombri, glisser vers la droite (page suivante), vers la gauche (page précédente),
+ * puis vers le haut (barre d'options). Affiché une fois, au premier passage en mode Page ;
+ * « Revoir les gestes » (réglages Aa) le rejoue ; toucher l'écran le ferme.
  */
 type Props = { onUpSwipe: () => void; onDone: () => void };
 
 const CAPTIONS = [
   ['Glissez pour tourner la page', 'vers la droite : page suivante'],
+  ['Glissez pour tourner la page', 'vers la gauche : page précédente'],
   ['Glissez vers le haut', 'pour afficher les options'],
 ] as const;
 
@@ -39,10 +41,14 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
       h.animate([{ transform: at(x0, y0) }, { transform: at(x1, y1) }], { duration: 750, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
       const horiz = y0 === y1;
       tr.getAnimations().forEach((a) => a.cancel());
-      tr.className = 'gh-trail' + (horiz ? '' : ' v');
+      tr.className = 'gh-trail' + (horiz ? (x1 < x0 ? ' l' : '') : ' v');
       if (horiz) {
-        tr.style.cssText = `top:${y0 - 3}px;left:${x0}px`;
-        tr.animate([{ width: '0px', opacity: 0.9 }, { width: `${x1 - x0}px`, opacity: 0.9 }, { width: `${x1 - x0}px`, opacity: 0 }], { duration: 1050, fill: 'forwards' });
+        const d = Math.abs(x1 - x0), x = Math.min(x0, x1);
+        tr.style.cssText = `top:${y0 - 3}px;left:${x}px`;
+        // Vers la gauche, la traînée part du bord droit (x0) et s'allonge vers la gauche.
+        const k = x1 < x0 ? [{ left: `${x0}px`, width: '0px', opacity: 0.9 }, { left: `${x}px`, width: `${d}px`, opacity: 0.9 }, { left: `${x}px`, width: `${d}px`, opacity: 0 }]
+          : [{ width: '0px', opacity: 0.9 }, { width: `${d}px`, opacity: 0.9 }, { width: `${d}px`, opacity: 0 }];
+        tr.animate(k, { duration: 1050, fill: 'forwards' });
       } else {
         tr.style.cssText = `left:${x0 - 3}px`;
         tr.animate([{ top: `${y0}px`, height: '0px', opacity: 0.9 }, { top: `${y1}px`, height: `${y0 - y1}px`, opacity: 0.9 }, { top: `${y1}px`, height: `${y0 - y1}px`, opacity: 0 }], { duration: 1050, fill: 'forwards' });
@@ -57,10 +63,12 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
       setShown(true); setStep(0);
       if (!await wait(300)) return;
       const y = H * 0.52;
-      for (let k = 0; k < 2; k++) if (!await swipe(W * 0.25, y, W * 0.72, y)) return;
+      if (!await swipe(W * 0.25, y, W * 0.72, y)) return;
+      setStep(1);
+      if (!await swipe(W * 0.72, y, W * 0.25, y)) return;
       setStep(-1);
       if (!await wait(300)) return;
-      setStep(1);
+      setStep(2);
       for (let k = 0; k < 2; k++) {
         if (!await swipe(W * 0.5, H * 0.74, W * 0.5, H * 0.48)) return;
         onUpSwipe();

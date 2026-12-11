@@ -853,5 +853,7 @@ body.gesture-on .rfloat { z-index: 9 }
 .gh-cap small { display: block; font-size: 15px; font-weight: 400; opacity: .85; margin-top: 8px }
 .gh-hand { position: absolute; left: 0; top: 0; width: 96px; opacity: 0; pointer-events: none }
 .gh-trail { position: absolute; height: 7px; border-radius: 7px; opacity: 0; background: linear-gradient(90deg, rgba(211, 154, 53, 0), rgba(211, 154, 53, .9)) }
+.gh-trail.l { background: linear-gradient(270deg, rgba(211, 154, 53, 0), rgba(211, 154, 53, .9)) }
 .gh-trail.v { width: 7px; height: auto; background: linear-gradient(0deg, rgba(211, 154, 53, 0), rgba(211, 154, 53, .9)) }
 .gh-close { position: absolute; left: 0; right: 0; top: calc(12px + env(safe-area-inset-top, 0px)); text-align: center; color: #fff; opacity: .75; font-size: 14px }
+.gh-replay { display: block; width: 100%; margin: 4px 0 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 14px; background: transparent; color: var(--teal); font-weight: 600 }
