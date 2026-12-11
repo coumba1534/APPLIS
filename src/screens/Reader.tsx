@@ -7,6 +7,7 @@ import {
 } from '../data/quran';
 import { toast, useSwipeClose } from '../ui';
 import { PageView } from './PageView';
+import { GestureHint } from './GestureHint';
 import { ColoredAyah } from './QuranText';
 import { setTheme } from '../theme';
 import { Unwan } from './Unwan';
@@ -255,11 +256,24 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     document.body.classList.add('pagemode');
     return () => document.body.classList.remove('pagemode');
   }, [pageMode]);
+  // Pouce des gestes (une seule fois, au premier passage en mode Page) : il passe avant la barre et la bulle.
+  const [gesture, setGesture] = useState(false);
   useEffect(() => {
-    if (!pageMode) { showFloat(3000); return; }
+    document.body.classList.toggle('gesture-on', gesture);
+    return () => document.body.classList.remove('gesture-on');
+  }, [gesture]);
+  const focusTipAfter = () => { if (!getState().focusHintSeen) setFocusTip(true); };
+  useEffect(() => {
+    if (!pageMode) { setGesture(false); showFloat(3000); return; }
+    if (!getState().gestureHintSeen) { hideFloat(); setGesture(true); return; }
     // La bulle ne s'affiche plus une fois le mode focus utilisé (focusHintSeen : mis à vrai au premier passage en focus).
-    showFloat(3000, () => { if (!getState().focusHintSeen) setFocusTip(true); });
+    showFloat(3000, focusTipAfter);
   }, [pageMode]);
+  const gestureDone = () => {
+    update({ gestureHintSeen: true });
+    setGesture(false);
+    showFloat(1700, focusTipAfter);
+  };
   useEffect(() => { if (focusMode) { hideFloat(); setFocusTip(false); } }, [focusMode]);
 
   /** Bas de la barre d'outils : c'est là que commence la zone de lecture. */
@@ -592,6 +606,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
 
       {!pageMode && <ScrollMark page={curPage} juz={curJuz} onJump={jumpToPage} />}
 
+      {gesture && pageMode && <GestureHint onUpSwipe={() => showFloat(900)} onDone={gestureDone} />}
       {focusTip && pageMode && (
         <div class="focus-tip" aria-live="polite">
           <span class="ft-tap" aria-hidden="true"><i /></span>

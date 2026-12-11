@@ -843,3 +843,15 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 @keyframes ft-ring { from { transform: scale(.45); opacity: 1 } to { transform: scale(1.15); opacity: 0 } }
 @keyframes ft-in { from { opacity: 0; transform: translate(-50%, -42%) } }
 @keyframes ft-out { to { opacity: 0 } }
+
+/* Pouce des gestes du mode Page (11/12/2026, choix A) : une seule fois, au premier passage en mode Page. */
+.gesture-hint { position: fixed; inset: 0; z-index: 8; background: rgba(8, 22, 19, .78); opacity: 0; transition: opacity .35s ease; touch-action: none }
+body.gesture-on .rfloat { z-index: 9 }
+.gesture-hint.show { opacity: 1 }
+.gh-cap { position: absolute; left: 8%; right: 8%; top: 24%; text-align: center; color: #fff; font-size: 22px; font-weight: 700; line-height: 1.25; opacity: 0; transition: opacity .3s; text-shadow: 0 1px 8px rgba(0, 0, 0, .5) }
+.gh-cap.show { opacity: 1 }
+.gh-cap small { display: block; font-size: 15px; font-weight: 400; opacity: .85; margin-top: 8px }
+.gh-hand { position: absolute; left: 0; top: 0; width: 96px; opacity: 0; pointer-events: none }
+.gh-trail { position: absolute; height: 7px; border-radius: 7px; opacity: 0; background: linear-gradient(90deg, rgba(211, 154, 53, 0), rgba(211, 154, 53, .9)) }
+.gh-trail.v { width: 7px; height: auto; background: linear-gradient(0deg, rgba(211, 154, 53, 0), rgba(211, 154, 53, .9)) }
+.gh-close { position: absolute; left: 0; right: 0; top: calc(12px + env(safe-area-inset-top, 0px)); text-align: center; color: #fff; opacity: .75; font-size: 14px }

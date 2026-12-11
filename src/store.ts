@@ -193,6 +193,8 @@ export interface State {
   readerAbs: number | null;
   /** L'astuce du mode focus a déjà été montrée. */
   focusHintSeen: boolean;
+  /** Le pouce des gestes du mode Page a déjà été montré. */
+  gestureHintSeen?: boolean;
   /** Apparence : 'auto' suit le réglage du téléphone. */
   theme: 'auto' | 'light' | 'dark';
   /** Heures de rappel personnalisées, clé `${programmeId}:${index}` (programmes prédéfinis). */
