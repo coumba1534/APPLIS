@@ -447,6 +447,9 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const level = nearestLevel(prefs.size);
   const toggleFocus = () => {
     const on = !focusMode;
+    // L'écran entier passe en focus en même temps que le mushaf (sinon, pendant une image, la page est
+    // mesurée sur un écran à moitié changé : le cadre grandissait puis rapetissait).
+    document.body.classList.toggle('focus', on);
     setFocusMode(on);
     if (on) {
       window.scrollTo(0, 0);
