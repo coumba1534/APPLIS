@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 /**
  * Pouce qui montre les gestes du mode Page (choix A de la maquette, 11/12/2026) :
  * écran assombri, glisser vers la droite (page suivante), vers la gauche (page précédente),
- * vers le haut (barre d'options), puis toucher la page (mode focus). Affiché une fois, au premier passage en mode Page ;
+ * vers le haut (barre d'options), puis toucher la page (mode focus, point doré animé). Affiché une fois, au premier passage en mode Page ;
  * « Revoir les gestes » (réglages Aa) le rejoue ; toucher l'écran le ferme.
  */
 type Props = { onUpSwipe: () => void; onDone: () => void };
@@ -21,6 +21,7 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
   const trail = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(-1);
   const [shown, setShown] = useState(false);
+  const [dot, setDot] = useState(false);
   const alive = useRef(true);
   const done = useRef(false);
   const finish = () => { if (done.current) return; done.current = true; alive.current = false; onDone(); };
@@ -59,21 +60,12 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
       return wait(400);
     }
 
-    // Toucher (mode focus) : le pouce appuie deux fois au même endroit, avec l'anneau doré.
-    async function tap(x: number, y: number) {
-      const h = hand.current;
-      if (!h || reduce) return wait(1800);
-      const hw = h.getBoundingClientRect().width;
-      const at = `translate(${x - hw * 0.3}px,${y - hw * 0.12}px)`;
-      h.animate([{ transform: at + ' scale(1.1)', opacity: 0 }, { transform: at + ' scale(1)', opacity: 1 }], { duration: 300, fill: 'forwards' });
-      if (!await wait(450)) return false;
-      for (let k = 0; k < 2; k++) {
-        h.animate([{ transform: at + ' scale(1)' }, { transform: at + ' scale(.9)' }, { transform: at + ' scale(1)' }], { duration: 320, fill: 'forwards' });
-        ring.current?.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.3)' }, { opacity: 0, transform: 'scale(1.8)' }], { duration: 600 });
-        if (!await wait(750)) return false;
-      }
-      h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
-      return wait(400);
+    // Toucher (mode focus) : pas de pouce, le point doré animé de la bulle du mode focus, en grand (choisi le 11/12/2026).
+    async function tap() {
+      setDot(true);
+      if (!await wait(2600)) return false;
+      setDot(false);
+      return wait(300);
     }
 
     (async () => {
@@ -95,7 +87,7 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
       setStep(-1);
       if (!await wait(500)) return;
       setStep(3);
-      if (!await tap(W * 0.5, H * 0.5)) return;
+      if (!await tap()) return;
       setStep(-1); setShown(false);
       if (!await wait(350)) return;
       finish();
@@ -115,6 +107,7 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
         <path d="M24 12c0-6 12-6 12 0v44c3-5 13-4 13 2v4c3-5 13-4 13 3v3c3-5 12-3 12 4v24c0 16-10 30-28 30H40c-12 0-18-7-24-17L6 88c-4-7 4-13 10-8l8 8z" fill="#fff" stroke="#1F5C52" stroke-width="4" stroke-linejoin="round" />
         <path d="M36 56v10M49 62v8M62 68v6" stroke="#1F5C52" stroke-width="3" stroke-linecap="round" opacity=".5" />
       </svg>
+      {dot && <div class="gh-dot" aria-hidden="true"><i /><i /></div>}
       <div class="gh-close">Touchez l'écran pour fermer</div>
     </div>
   );

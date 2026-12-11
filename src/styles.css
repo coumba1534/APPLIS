@@ -857,3 +857,8 @@ body.gesture-on .rfloat { z-index: 9 }
 .gh-trail.v { width: 7px; height: auto; background: linear-gradient(0deg, rgba(211, 154, 53, 0), rgba(211, 154, 53, .9)) }
 .gh-close { position: absolute; left: 0; right: 0; top: calc(12px + env(safe-area-inset-top, 0px)); text-align: center; color: #fff; opacity: .75; font-size: 14px }
 .gh-replay { display: block; width: 100%; margin: 4px 0 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 14px; background: transparent; color: var(--teal); font-weight: 600 }
+.gh-dot { position: absolute; left: 50%; top: 52%; width: 84px; height: 84px; margin: -42px 0 0 -42px; display: grid; place-items: center; animation: gh-in .3s ease }
+@keyframes gh-in { from { opacity: 0; transform: scale(.7) } }
+.gh-dot::before { content: ""; width: 26px; height: 26px; border-radius: 50%; background: var(--saffron-soft); box-shadow: 0 0 0 6px rgba(255, 255, 255, .15) }
+.gh-dot i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--saffron-soft); animation: ft-ring 1.3s ease-out infinite }
+.gh-dot i + i { animation-delay: .65s }
