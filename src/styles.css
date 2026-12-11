@@ -272,6 +272,7 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 /* Pages 1 et 2 (Al-Fatiha, début d'Al-Baqara) : bloc de texte au milieu de la page, interligne normal */
 .mpage { align-content: center }
 .focus .mpage.special { align-content: center; align-self: center }
+.focus .mviewport { min-height: 0 } /* hauteur fixe en mode focus : la même pour toutes les pages */
 /* Cadre orné des pages 1 et 2 (choix B, 11/12/2026) : le texte se place à l'intérieur de la bordure */
 .mpage.special { position: relative; padding: 31px }
 .mpage.special > .mline { position: relative }
@@ -820,6 +821,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .pz-acq span { font-size: 12.5px; color: var(--muted); line-height: 1.2; display: block }
 /* Mode Page : la page est fixe, pas de réserve pour la barre flottante (11/12/2026) */
 .immersive.pagemode main { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) }
+.immersive.pagemode.focus main { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) }
 /* Bulle d'aide du mode focus (à chaque passage en mode Page, 2 s, jusqu'au premier usage du mode focus) */
 .focus-tip { position: fixed; z-index: 6; left: 50%; top: 30%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px;
   background: color-mix(in srgb, var(--teal) 94%, transparent); color: var(--on-teal); padding: 10px 16px 10px 12px; border-radius: 16px;

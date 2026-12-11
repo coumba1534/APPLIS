@@ -181,12 +181,20 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
       const top = el.getBoundingClientRect().top;
       const nav = document.querySelector('nav.tabs')?.getBoundingClientRect().height ?? 80;
       const footer = el.closest('.mushaf')?.querySelector('.mfoot')?.getBoundingClientRect().height ?? 48;
-      const available = window.innerHeight - top - nav - footer - 28;
+      const mu = el.closest('.mushaf') as HTMLElement | null;
+      const inFocus = !!mu?.classList.contains('focus');
+      let available = window.innerHeight - top - nav - footer - 28;
+      // Mode focus : la page remplit exactement la hauteur du mushaf plein écran (zones de l'iPhone déduites),
+      // pour que rien ne défile et que les cadres des pages 1 et 2 restent au même endroit.
+      if (inFocus && mu) {
+        const cs = getComputedStyle(mu);
+        const minH = parseFloat(cs.minHeight);
+        if (minH > 0) available = minH - footer - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) - 2;
+      }
       if (el.scrollHeight > available && available > 200) size *= available / el.scrollHeight;
       el.style.setProperty('--mfs', `${Math.max(13, size)}px`);
       // 3. Toutes les pages ont la même hauteur (cadre et boutons ne bougent pas, même sur les pages 1 et 2) :
       // la page occupe toute la place disponible, le texte est centré dedans.
-      const inFocus = !!el.closest('.mushaf')?.classList.contains('focus');
       if (!inFocus && available > 200) normalHeight = Math.floor(available);
       if (!special) {
         if (available > 200) el.style.minHeight = `${Math.floor(available)}px`;
