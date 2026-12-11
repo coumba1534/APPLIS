@@ -1,6 +1,7 @@
 // Mode page : une page du mushaf de Médine à la fois, ligne par ligne comme le mushaf imprimé.
 // Les pages glissent sous le doigt, comme dans un vrai mushaf : la page suivante arrive par la gauche.
 import { Unwan } from './Unwan';
+import { OrnateFrame } from './OrnateFrame';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isAllah, isRabb, RABB_EXCEPTIONS } from '../data/divine';
 import { ColoredAyah } from './QuranText';
@@ -163,7 +164,13 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
       let size = el.clientWidth / 16.2;
       el.style.setProperty('--mfs', `${size}px`);
       let over = 1;
-      el.querySelectorAll<HTMLElement>('.mline.text').forEach((line) => { over = Math.max(over, line.scrollWidth / line.clientWidth); });
+      // Longueur réelle de chaque ligne (somme des mots + espaces) : une ligne centrée qui déborde ne se voit pas dans scrollWidth.
+      el.querySelectorAll<HTMLElement>('.mline.text').forEach((line) => {
+        const kids = [...line.children] as HTMLElement[];
+        const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+        const need = kids.reduce((w, k) => w + k.getBoundingClientRect().width, 0) + gap * Math.max(0, kids.length - 1);
+        over = Math.max(over, line.scrollWidth / line.clientWidth, need / line.clientWidth);
+      });
       size /= over;
       el.style.setProperty('--mfs', `${size}px`);
       // 2. Hauteur : la page entière doit tenir au-dessus du pied de page et de la barre de navigation.
@@ -200,6 +207,7 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
 
   return (
     <div class={`mpage ${special ? 'special' : ''}`} ref={box} dir="rtl">
+      {special && <OrnateFrame />}
       {lines.map((line, li) => {
         if (line[0] === 'H') {
           const s = line[1] as number;
