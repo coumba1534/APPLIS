@@ -232,15 +232,14 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const [verseMenu, setVerseMenu] = useState<number | null>(null);
   /** Barre flottante du bas : masquée quand on descend dans la lecture, visible quand on remonte. */
   const [floatHidden, setFloatHidden] = useState(false);
-  // Mode page : la barre flottante s'efface aussi quand on descend (pour dégager « Suivante / Précédente »).
+  // Mode page : la barre flottante s'efface 2 s après chaque page tournée (décidé le 11/12/2026, elle cachait le bas de la page).
+  // Elle revient à l'ouverture du mode Page, à chaque page tournée et en sortant du mode focus.
   useEffect(() => {
-    if (!pageMode) return;
-    let lastY = window.scrollY;
-    const onScroll = () => { const y = window.scrollY; if (Math.abs(y - lastY) > 8) { setFloatHidden(y > lastY); lastY = y; } };
+    if (!pageMode || focusMode) return;
     setFloatHidden(false);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [pageMode]);
+    const t = window.setTimeout(() => setFloatHidden(true), 2000);
+    return () => clearTimeout(t);
+  }, [pageMode, focusMode, page, prefs.french]);
 
   /** Bas de la barre d'outils : c'est là que commence la zone de lecture. */
   const barBottom = () => (document.querySelector('.tools')?.getBoundingClientRect().bottom ?? 0);
