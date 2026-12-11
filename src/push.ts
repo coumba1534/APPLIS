@@ -1,5 +1,6 @@
 // Notifications même appli fermée : abonnement du téléphone et liste des prochains rappels,
 // envoyés au programme Cloudflare (push/worker.js) qui les expédie à l'heure.
+import { planGoal } from './data/catchup';
 import { getState, subscribe as onStore, todayISO, addDays, daysBetween, getTrack, currentRamadanId, currentDay, livePause, UPTO_KEY } from './store';
 import { pageOf, TOTAL_PAGES } from './data/quran';
 import type { State, TrackId } from './store';
@@ -141,12 +142,15 @@ function dayItems(s: State, id: TrackId, date: string, day: number, items: Item[
     const what = over
       ? `Il vous reste ${n > 1 ? `les ${daysLabel(missed[0], missed[n - 1])}` : `le ${daysLabel(missed[0], missed[0])}`} pour terminer votre khatm.`
       : `En retard : ${daysLabel(missed[0], missed[n - 1])}. Aujourd'hui : jour ${cur}.`;
+    // Rattrapage étalé sur plusieurs jours : la part prévue ce jour-là.
+    const goal = over ? null : planGoal(t.khatam, prog, t.catchPlan, date);
+    const planLine = goal && t.catchPlan ? ` Rattrapage sur ${t.catchPlan.days} jours : aujourd'hui, jusqu'à la page ${goal.s.pageTo}.` : '';
     if (s.reminders.sessions) {
       for (const sess of sessionsFor(prog, p)) {
-        items.push({ at: atTime(date, timeFor(prog.id, sess.index, sess.defaultTime)), title: `${prefix}${sess.label} · reprendre page ${page}`, body: `${what} Votre lecture reprend page ${page}, à la suite. Bismillah !`, tag: `${date}:${id}:s${sess.index}` });
+        items.push({ at: atTime(date, timeFor(prog.id, sess.index, sess.defaultTime)), title: `${prefix}${sess.label} · reprendre page ${page}`, body: `${what} Votre lecture reprend page ${page}, à la suite.${planLine} Bismillah !`, tag: `${date}:${id}:s${sess.index}` });
       }
     }
-    if (evening) items.push({ at: eveningAt, title: `${prefix}Encore un peu de lecture ce soir`, body: `${late} : reprenez page ${page}, à la suite. Chaque page compte, courage !`, tag: `${date}:${id}:soir` });
+    if (evening) items.push({ at: eveningAt, title: `${prefix}Encore un peu de lecture ce soir`, body: goal ? `Rattrapage : reprenez page ${page}, jusqu'à la page ${goal.s.pageTo} aujourd'hui. Courage !` : `${late} : reprenez page ${page}, à la suite. Chaque page compte, courage !`, tag: `${date}:${id}:soir` });
     return;
   }
   const checked = new Set(t.sessions[cur] ?? []);

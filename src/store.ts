@@ -1,5 +1,6 @@
 // État de l'appli, enregistré sur le téléphone (localStorage).
 // Les groupes et la synchronisation en ligne arriveront avec Firebase.
+import type { SpreadPlan } from './data/catchup';
 import { useEffect, useState } from 'preact/hooks';
 import type { ReaderTarget } from './screens/Reader';
 import { clampDays, portion, portionPages } from './data/khatam';
@@ -18,7 +19,8 @@ import { ramadanStart, ramadanName, ramadanEnd, ramadanTest, setRamadanTest, day
  * `until` (jour, séance) ; le lendemain, jusqu'à la fin de la part du jour, et on est à jour.
  * (Les anciens rattrapages « par morceaux », lus à côté de la part du jour, ne sont plus utilisés.)
  */
-export interface CatchPlan { mode: 'two'; since: string; until: { day: number; index: number } }
+/** Rattrapage étalé sur 2 à 4 jours (voir `src/data/catchup.ts`). L'ancien « sur 2 jours » (`mode: 'two'`) est abandonné. */
+export type CatchPlan = SpreadPlan;
 /** Clé spéciale dans `sessions` : « J'ai lu jusqu'à… » arrêté au milieu d'une séance (numéro absolu du dernier verset lu). */
 export const UPTO_KEY = 'u';
 export interface ReaderPrefs { script: string; size: number; spacing: number | null; paper: boolean; french: boolean; layout?: 'scroll' | 'page' }
@@ -508,7 +510,7 @@ function commitDone(s: State, id: TrackId, doneSet: Set<number>, extra: TrackPat
   }
   // Un jour terminé autrement (séances cochées, « Je l'ai déjà lu ») n'a plus besoin de son rattrapage.
   const plan = 'catchPlan' in extra ? extra.catchPlan : t.catchPlan;
-  const catchPlan = plan && (plan as Partial<CatchPlan>).mode === 'two' ? plan : null;
+  const catchPlan = plan && (plan as Partial<CatchPlan>).mode === 'spread' ? plan : null;
   return { ...patchTrack(s, id, { done, khatam, ...extra, catchPlan }), history, readDays };
 }
 

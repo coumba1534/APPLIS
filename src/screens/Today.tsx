@@ -9,6 +9,7 @@ import type { State, TrackId, CatchPlan } from '../store';
 import type { Session } from '../data/programmes';
 import { ramadanEnd, ramadanStart, useConfig } from '../config';
 import { programmeOf, sessionsFor } from '../data/programmes';
+import { planActive, planGoal, planSteps, planDayOfStep, MAX_SPREAD } from '../data/catchup';
 import { portion, portionPages, juzTitle, arabicName, pagesLabel, dayLabel, pageSpan, isPageStart, refShort, pn, wholeJuz } from '../data/khatam';
 import type { Plan } from '../data/khatam';
 import { TOTAL_PAGES, TOTAL_VERSES, juzOf, SURAHS, absOf, posOf, pageOf, pageFirstVerse, pagesBetween } from '../data/quran';
@@ -207,19 +208,31 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
   const nextFrom = next ? (upTo !== null && upTo >= next.s.a && upTo < next.s.b ? upTo + 1 : next.s.a) : null;
   const lastOk = pointer === -1 ? queue.length - 1 : pointer - 1;
 
-  // Rattrapage sur 2 jours : aujourd'hui jusqu'à la séance `until`, demain jusqu'à la fin de la part du jour.
+  // Rattrapage étalé sur 2 à 4 jours (11/12/2026) : objectif du jour = dernière séance à lire aujourd'hui.
   const raw = t!.catchPlan as Partial<CatchPlan> | null;
-  const plan = raw && raw.mode === 'two' && missed.length > 0 && (raw.since === todayISO() || addDays(raw.since!, 1) === todayISO()) ? raw as CatchPlan : null;
-  const goalIdx = plan && plan.since === todayISO()
-    ? queue.findIndex((q) => q.day === plan.until.day && q.s.index === plan.until.index)
-    : queue.length - 1;
+  const plan = missed.length > 0 && raw && planActive(raw as CatchPlan, todayISO()) ? raw as CatchPlan : null;
+  const goal = plan ? planGoal(k, prog, plan, todayISO()) : null;
+  const goalIdx = goal ? queue.findIndex((q) => q.day === goal.day && q.s.index === goal.s.index) : queue.length - 1;
   const goalAt = goalIdx >= 0 ? goalIdx : queue.length - 1;
-  // Pour proposer « sur 2 jours » : la moitié de ce qui reste jusqu'à demain soir.
-  const tomorrow = cur < N && !over ? sessionsFor(prog, portion(k, cur + 1)) : [];
+  /** Pour les séances prévues plus tard : « demain », « après-demain », « dans 3 jours ». */
+  const laterLabel = (() => {
+    if (!plan) return () => '';
+    const { steps, total } = planSteps(k, prog, plan);
+    const today = daysBetween(plan.since, todayISO()) + 1;
+    return (q: Item) => {
+      const st = steps.find((x) => x.day === q.day && x.s.index === q.s.index);
+      const j = st ? planDayOfStep(st, total, plan.days) - today : 1;
+      return j <= 1 ? ' · demain' : j === 2 ? ' · après-demain' : ` · dans ${j} jours`;
+    };
+  })();
+  // Choix proposés : aujourd'hui, ou sur 2 à 4 jours (au plus retard + 1 jours, jamais après la fin du khatm).
   const left = pointer >= 0 ? queue.slice(pointer) : [];
-  const twoTotal = left.length + tomorrow.length;
-  const twoCount = Math.ceil(twoTotal / 2);
-  const canTwo = missed.length > 0 && tomorrow.length > 0 && twoCount < left.length;
+  const maxSpread = over ? 1 : Math.min(MAX_SPREAD, missed.length + 1, N - cur + 1);
+  const spreadOptions = Array.from({ length: Math.max(0, maxSpread - 1) }, (_, i) => i + 2).map((n) => {
+    let pages = left.reduce((x, y) => x + y.s.pages, 0);
+    for (let d = cur + 1; d <= cur + n - 1; d++) pages += sessionsFor(prog, portion(k, d)).reduce((x, y) => x + y.pages, 0);
+    return { n, perDay: pages / n };
+  });
   const pagesOf = (items: { pages: number }[]) => items.reduce((x, y) => x + y.pages, 0);
 
   const onCheck = (q: Item) => {
@@ -264,7 +277,7 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
                     <input type="checkbox" checked={q.ok} disabled={locked || (q.ok && !canUndo)}
                       onChange={() => (q.ok ? onUncheck(q) : onCheck(q))} />
                     <div>
-                      <b>{q.s.label}{beyond ? ' · demain' : ''}</b>
+                      <b>{q.s.label}{beyond ? laterLabel(q) : ''}</b>
                       <small>{isNext && from !== q.s.a ? `reprendre ${pagesRange(from, q.s.b)} · ` : `${q.s.detail ? `${q.s.detail} · ` : ''}${pagesLabel(q.s.pages)} · ${pagesRange(q.s.a, q.s.b)}`}{locked ? ' · à la suite' : ''}</small>
                       {!exact && !locked && <small>{refShort(from)} → {refShort(q.s.b)}</small>}
                     </div>
@@ -298,19 +311,22 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
             ? `Vous avez rejoint le khatm en cours de route. Votre lecture reprend ${next ? pagesRange(nextFrom!, next.s.b).replace(/–.*/, '') : ''}, à la suite, jusqu'au ${formatDate(ramadanEnd())}.`
             : `Votre lecture reprend ${next ? `page ${pageSpan(nextFrom!, next.s.b)[0]}` : ''}, là où vous vous êtes arrêté${s.gender === 'f' ? 'e' : ''}. On lit toujours à la suite.`}</p>
           {!over && (
-            <div class="choices">
+            <div class={`choices ${spreadOptions.length > 1 ? 'list' : ''}`}>
               <button class={`choice ${plan ? '' : 'on'}`} aria-pressed={!plan} onClick={() => { setCatchPlan(null, id); }}>
                 <b>Rattraper aujourd'hui</b><small>{pagesLabel(pagesOf(left.map((q) => q.s)))}, à la suite</small>
               </button>
-              {canTwo && (
-                <button class={`choice ${plan ? 'on' : ''}`} aria-pressed={!!plan} onClick={() => {
-                  const until = left[twoCount - 1];
-                  setCatchPlan({ mode: 'two', since: todayISO(), until: { day: until.day, index: until.s.index } }, id);
-                  toast('Rattrapage sur 2 jours : vous serez à jour demain soir, in shaa Allah');
+              {spreadOptions.map(({ n, perDay }) => (
+                <button key={n} class={`choice ${plan?.days === n ? 'on' : ''}`} aria-pressed={plan?.days === n} onClick={() => {
+                  if (plan?.days === n) return;
+                  setCatchPlan({ mode: 'spread', since: todayISO(), days: n, from: nextFrom ?? a, endDay: cur + n - 1 }, id);
+                  toast(`Rattrapage sur ${n} jours : à jour ${n === 2 ? 'demain soir' : `le ${formatDate(addDays(todayISO(), n - 1))}`}, in shaa Allah`);
                 }}>
-                  <b>Rattraper sur 2 jours</b><small>≈ {pn(pagesOf([...left.map((q) => q.s), ...tomorrow]) / 2)} pages aujourd'hui et demain, au lieu de {pn(total)}</small>
+                  <b>Rattraper sur {n} jours</b>
+                  <small>{plan?.days === n && goal
+                    ? `Jour ${daysBetween(plan.since, todayISO()) + 1} sur ${n} · aujourd'hui jusqu'à la page ${goal.s.pageTo}`
+                    : `≈ ${pn(perDay)} pages par jour, au lieu de ${pn(total)}`}</small>
                 </button>
-              )}
+              ))}
             </div>
           )}
         </div>
