@@ -17,6 +17,8 @@ interface Props {
   onToggleFocus: () => void;
   /** Glissement du doigt vers le haut sur la page : montre la barre d'affichage. */
   onSwipeUp?: () => void;
+  /** Glissement vers le bas : cache la barre d'affichage. */
+  onSwipeDown?: () => void;
 }
 
 /** Durée du glissement d'une page (ms). */
@@ -24,7 +26,7 @@ const TURN_MS = 280;
 /** Écart entre deux pages pendant le glissement : un espace de chaque côté du double trait de séparation. */
 const GAP = 20;
 
-export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggleFocus, onSwipeUp }: Props) {
+export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggleFocus, onSwipeUp, onSwipeDown }: Props) {
   const [pages, setPages] = useState<MushafLine[][] | null>(null);
   const [error, setError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -101,6 +103,7 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
     const d = drag.current;
     drag.current = null;
     if (d?.dir === 'v' && d.dy < -40 && !focus) onSwipeUp?.();
+    if (d?.dir === 'v' && d.dy > 40) onSwipeDown?.();
     if (!d || d.dir !== 'h') return;
     const w = viewport.current?.clientWidth ?? 1;
     const speed = Math.abs(d.dx) / Math.max(1, Date.now() - d.t); // px/ms

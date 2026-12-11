@@ -232,32 +232,40 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const [verseMenu, setVerseMenu] = useState<number | null>(null);
   /** Barre flottante du bas : masquée quand on descend dans la lecture, visible quand on remonte. */
   const [floatHidden, setFloatHidden] = useState(false);
-  // Mode page (décidé le 11/12/2026) : la page est fixe ; la barre flottante se montre 3 s à l'ouverture,
-  // puis revient 3 s quand on glisse le doigt vers le haut sur la page (pas à chaque page tournée).
-  // Quand elle s'efface, un message bref rappelle que toucher la page ouvre le mode focus (3 premières fois).
-  const [floatTick, setFloatTick] = useState(0);
+  // Barre flottante (décidé le 11/12/2026) : elle ne reste jamais affichée longtemps.
+  // Mode Page : page fixe ; la barre se montre 3 s à l'ouverture, revient 2 s en glissant vers le haut, part en glissant vers le bas.
+  // Défilement : elle revient quand on remonte, part quand on descend, et s'efface seule 2 s après le dernier mouvement vers le haut.
+  // À l'ouverture du mode Page, quand elle s'efface, une bulle explique le mode focus (3 premières fois).
+  const floatTimer = useRef(0);
+  const showFloat = useRef((ms: number, then?: () => void) => {
+    setFloatHidden(false);
+    window.clearTimeout(floatTimer.current);
+    floatTimer.current = window.setTimeout(() => { setFloatHidden(true); then?.(); }, ms);
+  }).current;
+  const hideFloat = useRef(() => { window.clearTimeout(floatTimer.current); setFloatHidden(true); }).current;
+  useEffect(() => () => window.clearTimeout(floatTimer.current), []);
+  const [focusTip, setFocusTip] = useState(false);
+  useEffect(() => {
+    if (!focusTip) return;
+    const t = window.setTimeout(() => setFocusTip(false), 5000);
+    return () => clearTimeout(t);
+  }, [focusTip]);
   useEffect(() => {
     if (!pageMode) return;
     document.body.classList.add('pagemode');
     return () => document.body.classList.remove('pagemode');
   }, [pageMode]);
   useEffect(() => {
-    if (!pageMode || focusMode) return;
-    setFloatHidden(false);
-    const t = window.setTimeout(() => {
-      setFloatHidden(true);
-      if (floatTick === 0) {
-        let n = 0;
-        try { n = Number(localStorage.getItem('khatm-focus-tip') ?? 0); } catch { /* stockage indisponible */ }
-        if (n < 3) {
-          toast('Touchez la page : mode focus');
-          try { localStorage.setItem('khatm-focus-tip', String(n + 1)); } catch { /* stockage indisponible */ }
-        }
-      }
-    }, 3000);
-    return () => clearTimeout(t);
-  }, [pageMode, floatTick]);
-  useEffect(() => { if (focusMode) setFloatHidden(true); }, [focusMode]);
+    if (!pageMode) { showFloat(3000); return; }
+    showFloat(3000, () => {
+      let n = 0;
+      try { n = Number(localStorage.getItem('khatm-focus-tip') ?? 0); } catch { /* stockage indisponible */ }
+      if (n >= 3) return;
+      setFocusTip(true);
+      try { localStorage.setItem('khatm-focus-tip', String(n + 1)); } catch { /* stockage indisponible */ }
+    });
+  }, [pageMode]);
+  useEffect(() => { if (focusMode) { hideFloat(); setFocusTip(false); } }, [focusMode]);
 
   /** Bas de la barre d'outils : c'est là que commence la zone de lecture. */
   const barBottom = () => (document.querySelector('.tools')?.getBoundingClientRect().bottom ?? 0);
@@ -387,7 +395,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
       requestAnimationFrame(() => {
         queued = false;
         const y = window.scrollY;
-        if (Math.abs(y - lastY) > 12) { setFloatHidden(y > lastY && y > 200); lastY = y; }
+        if (Math.abs(y - lastY) > 12) { if (y > lastY) hideFloat(); else showFloat(2000); lastY = y; }
         // Dessiner les pages autour de celle qui est à l'écran.
         lastScroll.current = Date.now();
         const list = listRef.current;
@@ -586,6 +594,12 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
 
       {!pageMode && <ScrollMark page={curPage} juz={curJuz} onJump={jumpToPage} />}
 
+      {focusTip && pageMode && (
+        <div class="focus-tip" aria-live="polite">
+          <span class="ft-tap" aria-hidden="true"><i /></span>
+          <span>Touchez la page<br />pour passer en <b>mode focus</b></span>
+        </div>
+      )}
       <div class={`rfloat ${floatHidden ? 'hide' : ''}`} role="group" aria-label="Affichage">
         <button aria-pressed={!pageMode} onClick={() => setLayout('scroll')}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14" /></svg>Défilement
@@ -690,7 +704,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
       )}
 
       {pageMode ? (
-        <PageView page={page} onSwipeUp={() => setFloatTick((n) => n + 1)} onPage={(p) => go({ mode: 'page', page: p })} markAbs={markAbs} onMark={mark} paper={prefs.paper}
+        <PageView page={page} onSwipeUp={() => showFloat(2000)} onSwipeDown={hideFloat} onPage={(p) => go({ mode: 'page', page: p })} markAbs={markAbs} onMark={mark} paper={prefs.paper}
           focus={focusMode} onToggleFocus={toggleFocus} />
       ) : (
         <>
