@@ -128,8 +128,9 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
       onPointerUp={onPointerUp}
       onPointerCancel={() => { if (press.current) clearTimeout(press.current.timer); press.current = null; }}
       onContextMenu={(e) => e.preventDefault()}
+      onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => { drag.current = null; setX(0, true); }}
     >
-      <div class="mviewport" ref={viewport} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => { drag.current = null; setX(0, true); }}>
+      <div class="mviewport" ref={viewport}>
         <div class="mtrack" ref={track}>
           {slides.map((p, i) => (
             <div class="mslide" key={p >= 1 && p <= TOTAL_PAGES ? p : `vide-${i}`} aria-hidden={p !== page}>
@@ -172,6 +173,9 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
       const available = window.innerHeight - top - nav - footer - 28;
       if (el.scrollHeight > available && available > 200) size *= available / el.scrollHeight;
       el.style.setProperty('--mfs', `${Math.max(13, size)}px`);
+      // 3. Toutes les pages ont la même hauteur (cadre et boutons ne bougent pas, même sur les pages 1 et 2) :
+      // la page occupe toute la place disponible, le texte est centré dedans.
+      if (available > 200) el.style.minHeight = `${Math.floor(available)}px`;
     };
     fit();
     const raf = requestAnimationFrame(fit); // après l'affichage ou le masquage des menus (mode focus)
@@ -195,7 +199,7 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
   };
 
   return (
-    <div class="mpage" ref={box} dir="rtl">
+    <div class={`mpage ${special ? 'special' : ''}`} ref={box} dir="rtl">
       {lines.map((line, li) => {
         if (line[0] === 'H') {
           const s = line[1] as number;

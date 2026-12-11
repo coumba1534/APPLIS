@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, VNode } from 'preact';
-import { useStore, update } from '../store';
+import { useStore, update, getState } from '../store';
 import {
   SURAHS, JUZ_NAMES, BISMILLAH, TOTAL_PAGES, juzVerses, surahVerses, posOf, pageOf, juzOf, absOf, pageFirstVerse, hizbOf,
   loadArabic, loadFrench, toArabicDigits,
@@ -235,7 +235,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   // Barre flottante (décidé le 11/12/2026) : elle ne reste jamais affichée longtemps.
   // Mode Page : page fixe ; la barre se montre 3 s à l'ouverture, revient 2 s en glissant vers le haut, part en glissant vers le bas.
   // Défilement : elle revient quand on remonte, part quand on descend, et s'efface seule 2 s après le dernier mouvement vers le haut.
-  // À l'ouverture du mode Page, quand elle s'efface, une bulle explique le mode focus (3 s, à chaque passage en mode Page).
+  // À l'ouverture du mode Page, quand elle s'efface, une bulle explique le mode focus (2 s, à chaque passage en mode Page, jusqu'au premier usage du mode focus).
   const floatTimer = useRef(0);
   const showFloat = useRef((ms: number, then?: () => void) => {
     setFloatHidden(false);
@@ -247,7 +247,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const [focusTip, setFocusTip] = useState(false);
   useEffect(() => {
     if (!focusTip) return;
-    const t = window.setTimeout(() => setFocusTip(false), 3000);
+    const t = window.setTimeout(() => setFocusTip(false), 2000);
     return () => clearTimeout(t);
   }, [focusTip]);
   useEffect(() => {
@@ -257,7 +257,8 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   }, [pageMode]);
   useEffect(() => {
     if (!pageMode) { showFloat(3000); return; }
-    showFloat(3000, () => setFocusTip(true));
+    // La bulle ne s'affiche plus une fois le mode focus utilisé (focusHintSeen : mis à vrai au premier passage en focus).
+    showFloat(3000, () => { if (!getState().focusHintSeen) setFocusTip(true); });
   }, [pageMode]);
   useEffect(() => { if (focusMode) { hideFloat(); setFocusTip(false); } }, [focusMode]);
 
