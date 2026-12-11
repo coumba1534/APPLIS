@@ -235,7 +235,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   // Barre flottante (décidé le 11/12/2026) : elle ne reste jamais affichée longtemps.
   // Mode Page : page fixe ; la barre se montre 3 s à l'ouverture, revient 2 s en glissant vers le haut, part en glissant vers le bas.
   // Défilement : elle revient quand on remonte, part quand on descend, et s'efface seule 2 s après le dernier mouvement vers le haut.
-  // À l'ouverture du mode Page, quand elle s'efface, une bulle explique le mode focus (3 premières fois).
+  // À l'ouverture du mode Page, quand elle s'efface, une bulle explique le mode focus (3 s, à chaque passage en mode Page).
   const floatTimer = useRef(0);
   const showFloat = useRef((ms: number, then?: () => void) => {
     setFloatHidden(false);
@@ -247,7 +247,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const [focusTip, setFocusTip] = useState(false);
   useEffect(() => {
     if (!focusTip) return;
-    const t = window.setTimeout(() => setFocusTip(false), 5000);
+    const t = window.setTimeout(() => setFocusTip(false), 3000);
     return () => clearTimeout(t);
   }, [focusTip]);
   useEffect(() => {
@@ -257,13 +257,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   }, [pageMode]);
   useEffect(() => {
     if (!pageMode) { showFloat(3000); return; }
-    showFloat(3000, () => {
-      let n = 0;
-      try { n = Number(localStorage.getItem('khatm-focus-tip') ?? 0); } catch { /* stockage indisponible */ }
-      if (n >= 3) return;
-      setFocusTip(true);
-      try { localStorage.setItem('khatm-focus-tip', String(n + 1)); } catch { /* stockage indisponible */ }
-    });
+    showFloat(3000, () => setFocusTip(true));
   }, [pageMode]);
   useEffect(() => { if (focusMode) { hideFloat(); setFocusTip(false); } }, [focusMode]);
 

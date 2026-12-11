@@ -813,14 +813,14 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .pz-acq span { font-size: 12.5px; color: var(--muted); line-height: 1.2; display: block }
 /* Mode Page : la page est fixe, pas de réserve pour la barre flottante (11/12/2026) */
 .immersive.pagemode main { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) }
-/* Bulle d'aide du mode focus (mode Page, 3 premières ouvertures) */
-.focus-tip { position: fixed; z-index: 6; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 14px;
-  background: color-mix(in srgb, var(--teal) 94%, transparent); color: var(--on-teal); padding: 16px 22px 16px 18px; border-radius: 20px;
-  font: 600 16px/1.35 var(--body); box-shadow: 0 14px 36px -10px rgba(10, 40, 30, .55); pointer-events: none; width: max-content; max-width: calc(100% - 48px);
-  animation: ft-in .35s ease, ft-out .5s ease 4.5s forwards }
+/* Bulle d'aide du mode focus (à chaque passage en mode Page, 3 s) */
+.focus-tip { position: fixed; z-index: 6; left: 50%; top: 30%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px;
+  background: color-mix(in srgb, var(--teal) 94%, transparent); color: var(--on-teal); padding: 10px 16px 10px 12px; border-radius: 16px;
+  font: 600 14px/1.3 var(--body); box-shadow: 0 14px 36px -10px rgba(10, 40, 30, .55); pointer-events: none; width: max-content; max-width: calc(100% - 48px);
+  animation: ft-in .35s ease, ft-out .4s ease 2.6s forwards }
 .focus-tip b { color: var(--saffron-soft) }
-.ft-tap { position: relative; width: 38px; height: 38px; flex: none; display: grid; place-items: center }
-.ft-tap::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--saffron-soft) }
+.ft-tap { position: relative; width: 28px; height: 28px; flex: none; display: grid; place-items: center }
+.ft-tap::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--saffron-soft) }
 .ft-tap i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--saffron-soft); animation: ft-ring 1.4s ease-out infinite }
 @keyframes ft-ring { from { transform: scale(.45); opacity: 1 } to { transform: scale(1.15); opacity: 0 } }
 @keyframes ft-in { from { opacity: 0; transform: translate(-50%, -42%) } }
