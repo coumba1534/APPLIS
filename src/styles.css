@@ -244,9 +244,9 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .mushaf.paper .mtrack { --sep: color-mix(in srgb, var(--paper-ink) 32%, var(--paper)) }
 .mslide { position: relative; flex: 0 0 100%; min-width: 0; display: grid }
 .mslide::before { content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 4px; border-left: 1px solid var(--sep); border-right: 1px solid var(--sep); pointer-events: none }
-.mpage { --mfs: 22px; font-family: "KFGQPC Hafs", var(--quran); display: grid; min-width: 0 }
+.mpage { --mfs: 22px; font-family: "KFGQPC Hafs", var(--quran); display: grid; min-width: 0; padding-inline: calc(var(--mfs) * .4) } /* marge : les signes qui dépassent au bord (ex. ۚ en fin de ligne) ne sont plus coupés */
 .mline { font-size: var(--mfs); line-height: 1.9; white-space: nowrap; min-width: 0 }
-.mline.text { display: flex; justify-content: space-between; overflow: hidden }
+.mline.text { display: flex; justify-content: space-between }
 .mline.text.center { justify-content: center; gap: .35em }
 .mline span { cursor: pointer; border-radius: 4px }
 .mline .aya { color: var(--saffron) }
