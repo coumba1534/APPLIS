@@ -872,7 +872,8 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
     <>
       <div class={`rscroll ${show || drag !== null ? 'show' : ''} ${drag !== null ? 'drag' : ''}`} style={{ top: `${top}px` }} aria-hidden="true">
         <i style={{ top: at }} />
-        <span style={{ top: at }}>p. {p} · Juz {j}{drag !== null ? ` · ${SURAHS[posOf(pageFirstVerse(drag)).s - 1][1]}` : ''}</span>
+        {/* L'étiquette n'apparaît que pendant le défilement rapide (appui long puis glisser), décidé le 11/12/2026. */}
+        {drag !== null && <span style={{ top: at }}>p. {p} · Juz {j} · {SURAHS[posOf(pageFirstVerse(drag)).s - 1][1]}</span>}
       </div>
       <div ref={grab} class={`rscroll-grab ${show || drag !== null ? 'on' : ''}`} style={{ top: `${top}px` }} aria-hidden="true" />
     </>
