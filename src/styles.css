@@ -271,7 +271,7 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .focus .mpage { align-content: space-evenly }
 /* Pages 1 et 2 (Al-Fatiha, début d'Al-Baqara) : bloc de texte au milieu de la page, interligne normal */
 .mpage { align-content: center }
-.focus .mpage.special { align-content: center }
+.focus .mpage.special { align-content: center; align-self: center }
 /* Cadre orné des pages 1 et 2 (choix B, 11/12/2026) : le texte se place à l'intérieur de la bordure */
 .mpage.special { position: relative; padding: 31px }
 .mpage.special > .mline { position: relative }

@@ -149,9 +149,13 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
   );
 }
 
+/** Hauteur d'une page en mode normal (hors focus) : le cadre des pages 1 et 2 la garde aussi en mode focus. */
+let normalHeight = 0;
+
 /** Une page du mushaf, avec sa taille de texte ajustée à l'écran. */
 function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: number; markAbs: number; focus: boolean }) {
   const box = useRef<HTMLDivElement>(null);
+  const special = page <= 2; // Al-Fatiha et le début d'Al-Baqara : lignes centrées, cadre orné
 
   // Taille du texte : la page entière doit tenir à l'écran (15 lignes) et chaque ligne dans la largeur.
   // Toutes les lignes d'une page gardent la même taille, comme dans le mushaf imprimé.
@@ -182,7 +186,22 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
       el.style.setProperty('--mfs', `${Math.max(13, size)}px`);
       // 3. Toutes les pages ont la même hauteur (cadre et boutons ne bougent pas, même sur les pages 1 et 2) :
       // la page occupe toute la place disponible, le texte est centré dedans.
-      if (available > 200) el.style.minHeight = `${Math.floor(available)}px`;
+      const inFocus = !!el.closest('.mushaf')?.classList.contains('focus');
+      if (!inFocus && available > 200) normalHeight = Math.floor(available);
+      if (!special) {
+        if (available > 200) el.style.minHeight = `${Math.floor(available)}px`;
+        return;
+      }
+      // 4. Pages 1 et 2 (cadre orné) : hauteur fixe, la même en mode normal et en mode focus ;
+      // l'écriture rapetisse si le texte ne tient pas dans le cadre.
+      const fh = normalHeight || Math.floor(available);
+      if (fh <= 200) return;
+      el.style.minHeight = '';
+      el.style.height = `${fh}px`;
+      for (let k = 0; k < 3 && el.scrollHeight > fh + 1; k++) {
+        size *= fh / el.scrollHeight;
+        el.style.setProperty('--mfs', `${size}px`);
+      }
     };
     fit();
     const raf = requestAnimationFrame(fit); // après l'affichage ou le masquage des menus (mode focus)
@@ -193,7 +212,6 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', fit); };
   }, [lines, focus]);
 
-  const special = page <= 2; // Al-Fatiha et le début d'Al-Baqara : lignes centrées
   let abs = pageFirstVerse(page);
   let rabbInAyah = 0; // occurrences de Rabb dans le verset en cours (pour les exceptions)
   /** Vrai pour les noms d'Allah et de Rabb (sauf exceptions). */
