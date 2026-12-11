@@ -15,6 +15,8 @@ interface Props {
   /** Mode focus : seul le mushaf reste à l'écran. */
   focus: boolean;
   onToggleFocus: () => void;
+  /** Glissement du doigt vers le haut sur la page : montre la barre d'affichage. */
+  onSwipeUp?: () => void;
 }
 
 /** Durée du glissement d'une page (ms). */
@@ -22,7 +24,7 @@ const TURN_MS = 280;
 /** Écart entre deux pages pendant le glissement : un espace de chaque côté du double trait de séparation. */
 const GAP = 20;
 
-export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggleFocus }: Props) {
+export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggleFocus, onSwipeUp }: Props) {
   const [pages, setPages] = useState<MushafLine[][] | null>(null);
   const [error, setError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -77,11 +79,11 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
   // Nouvelle page affichée : on recentre la piste sans animation (la page visible ne bouge pas).
   useLayoutEffect(() => { setX(0, false); turning.current = false; }, [page, pages]);
 
-  const drag = useRef<{ x: number; y: number; t: number; dx: number; dir: 'h' | 'v' | null } | null>(null);
+  const drag = useRef<{ x: number; y: number; t: number; dx: number; dy: number; dir: 'h' | 'v' | null } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
     if (turning.current || e.touches.length > 1) { drag.current = null; return; }
     const t = e.touches[0];
-    drag.current = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, dir: null };
+    drag.current = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, dy: 0, dir: null };
   };
   const onTouchMove = (e: TouchEvent) => {
     const d = drag.current;
@@ -89,7 +91,7 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
     const t = e.touches[0];
     const dx = t.clientX - d.x, dy = t.clientY - d.y;
     if (!d.dir && Math.hypot(dx, dy) > 8) d.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
-    if (d.dir !== 'h') return;
+    if (d.dir !== 'h') { d.dy = dy; return; }
     // Au bord du mushaf (page 1 ou 604), la page résiste un peu.
     const blocked = (dx > 0 && page >= TOTAL_PAGES) || (dx < 0 && page <= 1);
     d.dx = blocked ? dx * 0.25 : dx;
@@ -98,6 +100,7 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
   const onTouchEnd = () => {
     const d = drag.current;
     drag.current = null;
+    if (d?.dir === 'v' && d.dy < -40 && !focus) onSwipeUp?.();
     if (!d || d.dir !== 'h') return;
     const w = viewport.current?.clientWidth ?? 1;
     const speed = Math.abs(d.dx) / Math.max(1, Date.now() - d.t); // px/ms

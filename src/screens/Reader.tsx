@@ -232,14 +232,32 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const [verseMenu, setVerseMenu] = useState<number | null>(null);
   /** Barre flottante du bas : masquée quand on descend dans la lecture, visible quand on remonte. */
   const [floatHidden, setFloatHidden] = useState(false);
-  // Mode page : la barre flottante s'efface 2 s après chaque page tournée (décidé le 11/12/2026, elle cachait le bas de la page).
-  // Elle revient à l'ouverture du mode Page, à chaque page tournée et en sortant du mode focus.
+  // Mode page (décidé le 11/12/2026) : la page est fixe ; la barre flottante se montre 3 s à l'ouverture,
+  // puis revient 3 s quand on glisse le doigt vers le haut sur la page (pas à chaque page tournée).
+  // Quand elle s'efface, un message bref rappelle que toucher la page ouvre le mode focus (3 premières fois).
+  const [floatTick, setFloatTick] = useState(0);
+  useEffect(() => {
+    if (!pageMode) return;
+    document.body.classList.add('pagemode');
+    return () => document.body.classList.remove('pagemode');
+  }, [pageMode]);
   useEffect(() => {
     if (!pageMode || focusMode) return;
     setFloatHidden(false);
-    const t = window.setTimeout(() => setFloatHidden(true), 2000);
+    const t = window.setTimeout(() => {
+      setFloatHidden(true);
+      if (floatTick === 0) {
+        let n = 0;
+        try { n = Number(localStorage.getItem('khatm-focus-tip') ?? 0); } catch { /* stockage indisponible */ }
+        if (n < 3) {
+          toast('Touchez la page : mode focus');
+          try { localStorage.setItem('khatm-focus-tip', String(n + 1)); } catch { /* stockage indisponible */ }
+        }
+      }
+    }, 3000);
     return () => clearTimeout(t);
-  }, [pageMode, focusMode, page, prefs.french]);
+  }, [pageMode, floatTick]);
+  useEffect(() => { if (focusMode) setFloatHidden(true); }, [focusMode]);
 
   /** Bas de la barre d'outils : c'est là que commence la zone de lecture. */
   const barBottom = () => (document.querySelector('.tools')?.getBoundingClientRect().bottom ?? 0);
@@ -672,7 +690,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
       )}
 
       {pageMode ? (
-        <PageView page={page} onPage={(p) => go({ mode: 'page', page: p })} markAbs={markAbs} onMark={mark} paper={prefs.paper}
+        <PageView page={page} onSwipeUp={() => setFloatTick((n) => n + 1)} onPage={(p) => go({ mode: 'page', page: p })} markAbs={markAbs} onMark={mark} paper={prefs.paper}
           focus={focusMode} onToggleFocus={toggleFocus} />
       ) : (
         <>
