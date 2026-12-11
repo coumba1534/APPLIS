@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 /**
  * Pouce qui montre les gestes du mode Page (choix A de la maquette, 11/12/2026) :
  * écran assombri, glisser vers la droite (page suivante), vers la gauche (page précédente),
- * puis vers le haut (barre d'options). Affiché une fois, au premier passage en mode Page ;
+ * vers le haut (barre d'options), puis toucher la page (mode focus). Affiché une fois, au premier passage en mode Page ;
  * « Revoir les gestes » (réglages Aa) le rejoue ; toucher l'écran le ferme.
  */
 type Props = { onUpSwipe: () => void; onDone: () => void };
@@ -12,6 +12,7 @@ const CAPTIONS = [
   ['Glissez pour tourner la page', 'vers la droite : page suivante'],
   ['Glissez pour tourner la page', 'vers la gauche : page précédente'],
   ['Glissez vers le haut', 'pour afficher les options'],
+  ['Touchez la page', 'pour le mode focus · encore pour revenir'],
 ] as const;
 
 export function GestureHint({ onUpSwipe, onDone }: Props) {
@@ -58,6 +59,23 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
       return wait(400);
     }
 
+    // Toucher (mode focus) : le pouce appuie deux fois au même endroit, avec l'anneau doré.
+    async function tap(x: number, y: number) {
+      const h = hand.current;
+      if (!h || reduce) return wait(1800);
+      const hw = h.getBoundingClientRect().width;
+      const at = `translate(${x - hw * 0.3}px,${y - hw * 0.12}px)`;
+      h.animate([{ transform: at + ' scale(1.1)', opacity: 0 }, { transform: at + ' scale(1)', opacity: 1 }], { duration: 300, fill: 'forwards' });
+      if (!await wait(450)) return false;
+      for (let k = 0; k < 2; k++) {
+        h.animate([{ transform: at + ' scale(1)' }, { transform: at + ' scale(.9)' }, { transform: at + ' scale(1)' }], { duration: 320, fill: 'forwards' });
+        ring.current?.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.3)' }, { opacity: 0, transform: 'scale(1.8)' }], { duration: 600 });
+        if (!await wait(750)) return false;
+      }
+      h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+      return wait(400);
+    }
+
     (async () => {
       if (!await wait(50)) return;
       setShown(true); setStep(0);
@@ -74,6 +92,10 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
         onUpSwipe();
         if (!await wait(k === 0 ? 500 : 0)) return;
       }
+      setStep(-1);
+      if (!await wait(500)) return;
+      setStep(3);
+      if (!await tap(W * 0.5, H * 0.5)) return;
       setStep(-1); setShown(false);
       if (!await wait(350)) return;
       finish();

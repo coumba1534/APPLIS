@@ -272,7 +272,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const gestureDone = () => {
     update({ gestureHintSeen: true });
     setGesture(false);
-    showFloat(1700, focusTipAfter);
+    showFloat(1700); // le pouce a déjà montré le mode focus : pas de bulle juste après
   };
   useEffect(() => { if (focusMode) { hideFloat(); setFocusTip(false); } }, [focusMode]);
 
