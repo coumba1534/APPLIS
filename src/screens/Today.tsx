@@ -376,7 +376,9 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
           <div class="row"><span class="small">Jour {cur} sur {N}</span><span class="small">{pagesRange(a, b)}</span></div>
           <div class="row"><span class="juz">{juzTitle(a, b) ?? `Jour ${cur}`}</span><span class="ar">{arabicName(a, b)}</span></div>
           {showRange && <span class="small">{juzSpan(a, b)} · de {refShort(a)} à {refShort(b)} · {pagesLabel(total)}</span>}
-          {plan && <span class="small goal">{plan.since === todayISO() ? `Rattrapage sur 2 jours · objectif aujourd'hui : jusqu'à ${pagesRange(queue[goalAt].s.a, queue[goalAt].s.b).replace(/^p\. (\d+–)?/, 'p. ')}` : 'Rattrapage sur 2 jours · aujourd\'hui, vous serez à jour'}</span>}
+          {plan && <span class="small goal">{daysBetween(plan.since, todayISO()) + 1 === plan.days
+            ? `Rattrapage sur ${plan.days} jours · dernier jour : ce soir, vous serez à jour`
+            : `Rattrapage sur ${plan.days} jours · jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · objectif aujourd'hui : jusqu'à p. ${queue[goalAt].s.pageTo}`}</span>}
           {sessionList}
           {next ? (
             <button class="btn" onClick={() => {
