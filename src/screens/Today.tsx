@@ -130,6 +130,8 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
   /** Fenêtre « Je me suis arrêtée à… » ouverte ; toutes les séances de la file affichées. */
   const [reading, setReading] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  /** Carte de rattrapage : repliée une fois le choix fait (11/12/2026) ; null = selon le choix enregistré. */
+  const [catchOpen, setCatchOpen] = useState<boolean | null>(null);
   /** Khatm déjà en cours ailleurs : la fenêtre s'ouvre seule, avec un mot d'explication. */
   const [welcome, setWelcome] = useState(false);
   useEffect(() => {
@@ -301,24 +303,42 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
   /** « Je me suis arrêtée à… » (accordé selon le profil). */
   const stopLabel = `Je me suis arrêté${s.gender === 'f' ? 'e' : s.gender === 'm' ? '' : '(e)'} à…`;
   const behind = missed.length;
+  /** « Rattraper aujourd'hui » choisi aujourd'hui (le choix par défaut n'a pas d'enregistrement propre). */
+  const choiceKey = `khatm-rattrapage-${id}`;
+  let pickedToday = false;
+  try { pickedToday = localStorage.getItem(choiceKey) === todayISO(); } catch { /* stockage indisponible */ }
+  const catchFolded = catchOpen === null ? !!plan || pickedToday : !catchOpen;
+  const picked = () => { try { localStorage.setItem(choiceKey, todayISO()); } catch { /* stockage indisponible */ } setCatchOpen(false); };
 
   return (
     <>
       {behind > 0 && (
-        <div class="catchup on">
+        <div class={`catchup on ${!over && catchFolded ? 'folded' : ''}`}>
+          {!over && catchFolded ? (
+            <button class="catch-sum" onClick={() => setCatchOpen(true)} aria-expanded="false">
+              <span>
+                <b>Vous avez {behind} jour{behind > 1 ? 's' : ''} de retard</b>
+                <small>{plan && goal
+                  ? `Rattrapage sur ${plan.days} jours · jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · aujourd'hui jusqu'à la page ${goal.s.pageTo}`
+                  : `Rattrapage aujourd'hui · reprise page ${next ? pageSpan(nextFrom!, next.s.b)[0] : ''}`}</small>
+              </span>
+              <span class="catch-edit">Modifier</span>
+            </button>
+          ) : (<>
           <b>{over ? `${behind} jour${behind > 1 ? 's' : ''} encore à lire` : `Vous avez ${behind} jour${behind > 1 ? 's' : ''} de retard`}</b>
           <p>{isRamadan && s.ramadan && s.ramadan.joinedOn > k.start && !over
             ? `Vous avez rejoint le khatm en cours de route. Votre lecture reprend ${next ? pagesRange(nextFrom!, next.s.b).replace(/–.*/, '') : ''}, à la suite, jusqu'au ${formatDate(ramadanEnd())}.`
             : `Votre lecture reprend ${next ? `page ${pageSpan(nextFrom!, next.s.b)[0]}` : ''}, là où vous vous êtes arrêté${s.gender === 'f' ? 'e' : ''}. On lit toujours à la suite.`}</p>
           {!over && (
             <div class={`choices ${spreadOptions.length > 1 ? 'list' : ''}`}>
-              <button class={`choice ${plan ? '' : 'on'}`} aria-pressed={!plan} onClick={() => { setCatchPlan(null, id); }}>
+              <button class={`choice ${plan ? '' : 'on'}`} aria-pressed={!plan} onClick={() => { setCatchPlan(null, id); picked(); }}>
                 <b>Rattraper aujourd'hui</b><small>{pagesLabel(pagesOf(left.map((q) => q.s)))}, à la suite</small>
               </button>
               {spreadOptions.map(({ n, perDay }) => (
                 <button key={n} class={`choice ${plan?.days === n ? 'on' : ''}`} aria-pressed={plan?.days === n} onClick={() => {
-                  if (plan?.days === n) return;
+                  if (plan?.days === n) { setCatchOpen(false); return; }
                   setCatchPlan({ mode: 'spread', since: todayISO(), days: n, from: nextFrom ?? a, endDay: cur + n - 1 }, id);
+                  picked();
                   toast(`Rattrapage sur ${n} jours : à jour ${n === 2 ? 'demain soir' : `le ${formatDate(addDays(todayISO(), n - 1))}`}, in shaa Allah`);
                 }}>
                   <b>Rattraper sur {n} jours</b>
@@ -329,6 +349,7 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
               ))}
             </div>
           )}
+          </>)}
         </div>
       )}
 
