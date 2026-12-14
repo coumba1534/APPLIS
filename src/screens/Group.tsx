@@ -15,6 +15,7 @@ import {
   joinBlock, cleanCode, useLive, MAX_MEMBERS, ramadanGroupsOpen, inRamadanMonth, RAMADAN_GROUPS_DAYS_BEFORE,
 } from '../group';
 import type { GroupInfo, Member } from '../group';
+import { SharedView } from './Shared';
 
 /**
  * Deux places : un groupe de lecture (toute l'année) et un groupe du Ramadan (ouvert 3 jours avant le 1er jour).
@@ -31,7 +32,7 @@ export const setPendingCode = (c: string) => { pendingCode = c; };
  * Invitation par code seul (décidé le 26/11/2026) : le lien sert à installer l'appli, le code à rejoindre le groupe
  * depuis l'appli installée (sur iPhone, un lien s'ouvre dans Safari, qui n'a pas les données de l'appli).
  */
-async function shareInvite(intro: string, code: string) {
+export async function shareInvite(intro: string, code: string) {
   const app = `${location.origin}${location.pathname}`;
   const text = `${intro}\n\n1. Installe l'appli ${APP_NAME} (gratuite) : ${app}\n2. Ouvre-la depuis son icône, va dans Groupe › « Rejoindre un groupe » et entre le code : ${code}`;
   try {
@@ -44,18 +45,20 @@ const sectionWord = (g: Gender, plural = true) => (g === 'f' ? (plural ? 'sœurs
 const kindLabel = (kind: 'classic' | 'guided', gender: Gender | null, adminName: string) =>
   kind === 'guided' ? `Groupe encadré par ${adminName}` : `Groupe de ${sectionWord(gender ?? 'f')}`;
 const COLORS = ['#1F5C52', '#B8741F', '#7A5BA5', '#3C7EA6', '#A8503F', '#5E7A3A', '#8A6D3B', '#2F6F8F'];
-const colorOf = (uid: string) => COLORS[[...uid].reduce((t, c) => t + c.charCodeAt(0), 0) % COLORS.length];
+export const colorOf = (uid: string) => COLORS[[...uid].reduce((t, c) => t + c.charCodeAt(0), 0) % COLORS.length];
 
-type Mode = null | { form: 'create' | 'guided' | 'join'; purpose: 'ramadan' | 'reading' };
+/** `share` : khatm partagé imposé (true), « chacun lit tout » imposé (false), ou au choix (absent). */
+type Mode = null | { form: 'create' | 'guided' | 'join'; purpose: 'ramadan' | 'reading'; share?: boolean };
 
 export function Group() {
   const s = useStore();
   const [mode, setMode] = useState<Mode>(pendingCode ? { form: 'join', purpose: 'reading' } : null);
-  const [view, setView] = useState<GroupSlot>('rgroup');
+  const [view, setView] = useState<GroupSlot>(() => (s.rgroup ? 'rgroup' : (s.sgroup || s.sgroupRequest) && !s.group ? 'sgroup' : 'group'));
 
   // Ouverture festive d'un groupe tout juste créé ou rejoint.
   if (s.rgroup && !s.rgroup.welcomed) return <GroupWelcome slot="rgroup" />;
   if (s.group && !s.group.welcomed) return <GroupWelcome slot="group" />;
+  if (s.sgroup && !s.sgroup.welcomed) return <GroupWelcome slot="sgroup" />;
   if (!s.gender) {
     return (
       <div class="card">
@@ -65,19 +68,30 @@ export function Group() {
       </div>
     );
   }
-  if (mode?.form === 'create' || mode?.form === 'guided') return <CreateForm purpose={mode.purpose} kind={mode.form === 'guided' ? 'guided' : 'classic'} onCancel={() => setMode(null)} />;
-  if (mode?.form === 'join') return <JoinForm onCancel={() => { setPendingCode(''); setMode(null); }} />;
+  if (mode?.form === 'create' || mode?.form === 'guided') return <CreateForm purpose={mode.purpose} kind={mode.form === 'guided' ? 'guided' : 'classic'} share={mode.share} onCancel={() => setMode(null)} onCreated={(slot) => { setMode(null); setView(slot); }} />;
+  if (mode?.form === 'join') return <JoinForm onCancel={() => { setPendingCode(''); setMode(null); }} onSent={(slot) => { setPendingCode(''); setMode(null); setView(slot); }} />;
 
-  const reading = s.group ? <GroupView slot="group" /> : s.groupRequest ? <Pending slot="group" /> : <ReadingHome onMode={setMode} />;
-  // Dans un groupe du Ramadan : deux onglets, le Ramadan et le groupe de lecture.
-  if (s.rgroup) {
+  const hasShared = !!(s.sgroup || s.sgroupRequest);
+  const reading = s.group
+    ? <><GroupView slot="group" />{!hasShared && !inRamadanMonth() && <SharedOffer onMode={setMode} />}</>
+    : s.groupRequest ? <Pending slot="group" /> : <ReadingHome onMode={setMode} />;
+  const shared = s.sgroup ? <SharedView /> : <Pending slot="sgroup" />;
+  // Plusieurs groupes : un onglet par groupe (Ramadan, groupe de lecture, khatm partagé).
+  const tabs: [GroupSlot, string][] = [];
+  if (s.rgroup) tabs.push(['rgroup', '🌙 Ramadan']);
+  tabs.push(['group', s.group ? 'Groupe de lecture' : 'Lecture']);
+  if (hasShared) tabs.push(['sgroup', 'Khatm partagé']);
+  const cur = tabs.some(([t]) => t === view) ? view : tabs[0][0];
+  if (tabs.length > 1) {
     return (
       <>
         <div class="seg slot-tabs" role="tablist">
-          <button aria-pressed={view === 'rgroup'} onClick={() => setView('rgroup')}>🌙 Ramadan</button>
-          <button aria-pressed={view === 'group'} onClick={() => setView('group')}>{s.group ? 'Groupe de lecture' : 'Lecture'}</button>
+          {tabs.map(([t, label]) => <button aria-pressed={cur === t} onClick={() => setView(t)}>{label}</button>)}
         </div>
-        {view === 'rgroup' ? <GroupView slot="rgroup" /> : reading}
+        {cur === 'rgroup' ? <GroupView slot="rgroup" /> : cur === 'sgroup' ? shared : <>
+          {!s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />)}
+          {reading}
+        </>}
       </>
     );
   }
@@ -86,6 +100,21 @@ export function Group() {
       {s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />}
       {reading}
     </>
+  );
+}
+
+/** Déjà dans un groupe de lecture : on peut aussi faire un khatm partagé (une place en plus). */
+function SharedOffer({ onMode }: { onMode: (m: Mode) => void }) {
+  const s = useStore();
+  return (
+    <div class="card shared-offer">
+      <h3>Khatm partagé</h3>
+      <p class="note">Les 30 juz répartis entre {s.gender === 'f' ? 'vous et vos sœurs' : 'vous et vos frères'} : chacun lit les siens, et le groupe fait un khatm ensemble. En plus de votre groupe de lecture.</p>
+      <div class="actions-row">
+        <button class="ghost" onClick={() => onMode({ form: 'create', purpose: 'reading', share: true })}>Créer</button>
+        <button class="ghost" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre</button>
+      </div>
+    </div>
   );
 }
 
@@ -105,9 +134,9 @@ function ReadingHome({ onMode }: { onMode: (m: Mode) => void }) {
     <>
       <div class="card">
         <h3>Faire son khatm à plusieurs</h3>
-        <p>Lisez le Coran en entier en même temps que vos proches, au même rythme. Chacun voit où en sont les autres, pour s'encourager.</p>
+        <p>Lisez le Coran avec vos proches : chacun le lit en entier au même rythme, ou vous vous partagez les 30 juz pour faire un khatm ensemble.</p>
         <p class="note">Groupe de {sectionWord(s.gender!)} : vous ne pouvez rejoindre que des groupes de {sectionWord(s.gender!)} ou des groupes encadrés.</p>
-        <button class="btn" onClick={() => onMode({ form: 'create', purpose: 'reading' })}>Créer un groupe</button>
+        <button class="btn" onClick={() => onMode({ form: 'create', purpose: 'reading', share: s.sgroup || s.sgroupRequest ? false : undefined })}>Créer un groupe</button>
         <button class="ghost" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre un groupe</button>
       </div>
       <div class="card guided-card">
@@ -122,22 +151,29 @@ function ReadingHome({ onMode }: { onMode: (m: Mode) => void }) {
 // ---- Créer ----
 
 const DURATIONS = [30, 60, 90];
+/** Khatm partagé : durées proposées une fois les juz répartis. */
+const SHARE_DURATIONS: [number, string][] = [[3, '3 jours'], [7, '1 semaine'], [14, '2 semaines'], [30, '1 mois']];
 
-function CreateForm({ kind, purpose, onCancel }: { kind: 'classic' | 'guided'; purpose: 'ramadan' | 'reading'; onCancel: () => void }) {
+function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kind: 'classic' | 'guided'; purpose: 'ramadan' | 'reading'; share?: boolean; onCancel: () => void; onCreated: (slot: GroupSlot) => void }) {
   const isR = purpose === 'ramadan';
   const s = useStore();
   const [name, setName] = useState('');
+  /** Le choix « Chacun lit tout » / « On se partage le Coran » (groupes de lecture classiques). */
+  const choose = !isR && kind === 'classic' && forced === undefined;
+  const [share, setShare] = useState(forced ?? false);
+  const [intent, setIntent] = useState('');
   const [days, setDays] = useState(60);
   const [other, setOther] = useState(false);
   const [start, setStart] = useState(addDays(todayISO(), 1));
   const [prog, setProg] = useState(BUILT_IN[0].id);
   const [busy, setBusy] = useState(false);
-  const valid = name.trim().length > 0 && (isR || (days >= 1 && days <= 365 && start >= todayISO()));
+  const valid = name.trim().length > 0 && (isR || (days >= 1 && days <= 365 && (share || start >= todayISO())));
+  const pickShare = (v: boolean) => { setShare(v); setOther(false); setDays(v ? 7 : 60); };
   const submit = async () => {
     setBusy(true);
     try {
-      await createGroup({ name, kind, purpose, days, start, programmeId: prog });
-      onCancel(); // le formulaire se ferme : on arrive dans le groupe
+      const info = await createGroup({ name, kind, purpose, days, start: share ? todayISO() : start, programmeId: prog, share, intent });
+      onCreated(info.share ? 'sgroup' : info.purpose === 'ramadan' ? 'rgroup' : 'group'); // le formulaire se ferme : on arrive dans le groupe
     } catch (e) {
       console.error('Création du groupe', e);
       toast("Le groupe n'a pas pu être créé. Vérifiez la connexion et réessayez.");
@@ -145,14 +181,36 @@ function CreateForm({ kind, purpose, onCancel }: { kind: 'classic' | 'guided'; p
   };
   return (
     <div class="card">
-      <h3>{isR ? (kind === 'guided' ? 'Groupe du Ramadan encadré' : 'Créer un groupe du Ramadan') : kind === 'guided' ? 'Créer un groupe encadré' : 'Créer un groupe'}</h3>
+      <h3>{isR ? (kind === 'guided' ? 'Groupe du Ramadan encadré' : 'Créer un groupe du Ramadan') : kind === 'guided' ? 'Créer un groupe encadré' : forced ? 'Créer un khatm partagé' : 'Créer un groupe'}</h3>
       <p class="note">{kind === 'guided'
         ? `Vous en serez l'encadrant. Une section Sœurs et une section Frères : chaque auditeur est placé dans la sienne. ${MAX_MEMBERS.guided} membres au plus.`
         : `Vous en serez l'administrat${s.gender === 'f' ? 'rice' : 'eur'}. Groupe de ${sectionWord(s.gender!)}, ${MAX_MEMBERS.classic} membres au plus.`}</p>
       <label class="field">Nom du groupe
         <input type="text" value={name} maxLength={40} placeholder={kind === 'guided' ? (isR ? 'Ex. Cours du samedi · Ramadan' : 'Ex. Cours du samedi') : (isR ? 'Ex. Famille Diallo · Ramadan' : 'Ex. Famille Diallo')} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
       </label>
-      {isR ? (
+      {choose && (
+        <div class="field">Comment lire ensemble ?
+          <button class={`opt-card ${!share ? 'on' : ''}`} onClick={() => pickShare(false)} disabled={!!s.group}>
+            <span class="oc-ic">604</span><span><b>Chacun lit tout le Coran</b><small>{s.group ? 'Vous êtes déjà dans un groupe de lecture' : 'Même calendrier : chacun fait son khatm, et voit où en sont les autres'}</small></span>
+          </button>
+          <button class={`opt-card ${share ? 'on' : ''}`} onClick={() => pickShare(true)}>
+            <span class="oc-ic">30</span><span><b>On se partage le Coran</b><small>Les 30 juz répartis entre les membres : un khatm à plusieurs</small></span>
+          </button>
+        </div>
+      )}
+      {share ? (<>
+        <div class="field">Durée, une fois les juz répartis
+          <div class="chips">
+            {SHARE_DURATIONS.map(([d, t]) => <button class={`chip ${!other && days === d ? 'on' : ''}`} onClick={() => { setOther(false); setDays(d); }}>{t}</button>)}
+            <button class={`chip ${other ? 'on' : ''}`} onClick={() => setOther(true)}>Autre…</button>
+          </div>
+          {other && <input type="number" min={1} max={365} value={days} aria-label="Nombre de jours" onInput={(e) => setDays(Math.round(Number((e.target as HTMLInputElement).value) || 0))} />}
+        </div>
+        <label class="field"><span>Intention <span class="opt-hint">(facultatif)</span></span>
+          <input type="text" value={intent} maxLength={120} placeholder="Khatm pour…" onInput={(e) => setIntent((e.target as HTMLInputElement).value)} />
+        </label>
+        <p class="note">Chacun prend des juz dans l'ordre. Le khatm commence quand les 30 juz sont pris (ou quand vous le lancez), puis chacun a {days >= 1 ? `${days} jour${days > 1 ? 's' : ''}` : '…'} pour lire les siens. Un khatm partagé ne se quitte pas : c'est un engagement envers le groupe.</p>
+      </>) : isR ? (
         <div class="card ramadan-info">
           <h3>Le khatm du {ramadanName()}</h3>
           <p class="note">{RAMADAN_KHATAM_DAYS} jours, du {formatDate(ramadanStart())} au {formatDate(addDays(ramadanStart(), RAMADAN_KHATAM_DAYS - 1))}, environ 21 pages par jour. Les dates suivent l'annonce de la lune. Chacun choisit son rythme (après le suhur, autour de l'iftar…).</p>
@@ -184,7 +242,7 @@ function CreateForm({ kind, purpose, onCancel }: { kind: 'classic' | 'guided'; p
 
 // ---- Rejoindre ----
 
-function JoinForm({ onCancel }: { onCancel: () => void }) {
+function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: GroupSlot) => void }) {
   const s = useStore();
   const [code, setCode] = useState(pendingCode);
   const [info, setInfo] = useState<GroupInfo | null>(null);
@@ -212,16 +270,21 @@ function JoinForm({ onCancel }: { onCancel: () => void }) {
         <div class="card join-preview">
           <h3>{info.name}</h3>
           <p>{kindLabel(info.kind, info.gender, info.adminName)} · {info.memberCount} membre{info.memberCount > 1 ? 's' : ''} sur {MAX_MEMBERS[info.kind]}</p>
-          <p class="note">{info.purpose === 'ramadan'
+          {info.share && info.intent && <p class="intent-line">Intention : {info.intent}</p>}
+          <p class="note">{info.share
+            ? `Khatm partagé : les 30 juz répartis entre les membres, ${info.days} jour${info.days > 1 ? 's' : ''} pour lire une fois les juz pris.${info.startedOn ? ' Déjà commencé.' : ''}`
+            : info.purpose === 'ramadan'
             ? `Groupe du Ramadan · khatm du ${ramadanName()} : ${RAMADAN_KHATAM_DAYS} jours à partir du ${formatDate(ramadanStart())}, chacun à son rythme.`
             : `Khatm de ${info.days} jours, à partir du ${formatDate(info.start)} · Programme « ${programmeById(info.programmeId).name} »`}</p>
           {block ? <p class="block-msg">{block}</p> : (
             <>
               <button class="btn" disabled={state === 'send'} onClick={async () => {
                 setState('send');
-                try { await requestJoin(info); setPendingCode(''); toast('Demande envoyée'); onCancel(); } catch (e) { toast((e as Error).message || 'La demande n\'a pas pu être envoyée'); setState('idle'); }
+                try { await requestJoin(info); toast('Demande envoyée'); onSent(info.share ? 'sgroup' : info.purpose === 'ramadan' ? 'rgroup' : 'group'); } catch (e) { toast((e as Error).message || 'La demande n\'a pas pu être envoyée'); setState('idle'); }
               }}>Demander à rejoindre</button>
-              <p class="note">{info.purpose === 'ramadan'
+              <p class="note">{info.share
+                ? "L'administrateur doit accepter votre demande. Vous prendrez ensuite vos juz, dans l'ordre. Un khatm partagé ne se quitte pas : c'est un engagement envers le groupe. Votre khatm personnel continue à côté."
+                : info.purpose === 'ramadan'
                 ? "L'administrateur doit accepter votre demande. En rejoignant ce groupe, vous faites le khatm du Ramadan avec lui (votre khatm personnel est en pause pendant le mois)."
                 : "L'administrateur doit accepter votre demande. Vous ne pouvez être que dans un seul groupe de lecture à la fois ; votre khatm personnel continue à côté."}</p>
             </>
@@ -544,10 +607,13 @@ function GroupWelcome({ slot }: { slot: GroupSlot }) {
   const s = useStore();
   const g = s[slot]!;
   const isR = g.purpose === 'ramadan';
+  const isS = !!g.share;
   const [burst, setBurst] = useState(false);
   const creator = g.role === 'admin';
   const done = () => { setBurst(true); window.setTimeout(() => update((st) => { const cur = st[slot]; return cur ? { [slot]: { ...cur, welcomed: true } } : {}; }), 1400); };
-  const invite = () => shareInvite(`Assalamou alaykoum ! Faisons notre khatm ${isR ? 'du Ramadan ' : ''}ensemble avec « ${g.name} ».`, g.code);
+  const invite = () => shareInvite(isS
+    ? `Assalamou alaykoum ! Partageons-nous le Coran avec « ${g.name} » : chacun prend quelques juz, et on fait un khatm ensemble.${g.share?.intent ? ` Intention : ${g.share.intent}.` : ''}`
+    : `Assalamou alaykoum ! Faisons notre khatm ${isR ? 'du Ramadan ' : ''}ensemble avec « ${g.name} ».`, g.code);
   return (
     <div class="rw gw" role="dialog" aria-label={`Bienvenue dans ${g.name}`}>
       <Stars />
@@ -556,7 +622,9 @@ function GroupWelcome({ slot }: { slot: GroupSlot }) {
         <div class="gw-moon"><Moon k={isR ? Math.max(0.08, Math.min(ramadanDay() / RAMADAN_KHATAM_DAYS, 1)) : 1} size={96} /></div>
         <p class="gw-kicker">{creator ? 'Votre groupe est prêt' : 'Vous avez rejoint le groupe'}</p>
         <h2 class="rw-greet">« {g.name} »</h2>
-        <p class="gw-text">{isR
+        <p class="gw-text">{isS
+          ? `Un khatm partagé : les 30 juz répartis entre vous. Chacun prend les siens, dans l'ordre, puis ${g.khatam.days} jour${g.khatam.days > 1 ? 's' : ''} pour les lire.`
+          : isR
           ? `Ensemble pour le khatm du ${ramadanName()} : le Coran en entier en ${RAMADAN_KHATAM_DAYS} nuits, à partir du ${formatDate(ramadanStart())}, chacun à son rythme.`
           : `Ensemble pour un khatm de ${g.khatam.days} jours, à partir du ${formatDate(g.khatam.start)}.`}</p>
         {creator && (

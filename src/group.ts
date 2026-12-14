@@ -6,13 +6,14 @@
 //   groups/{gid}/members/{uid}       → prénom, genre, section, rôle, jours lus, séances cochées
 //   groups/{gid}/stats/{uid}         → section, jours lus (sans prénom : sert au chiffre global)
 //   groups/{gid}/requests/{uid}      → demandes en attente (prénom, genre)
+//   groups/{gid}/juz/{n}             → khatm partagé : le juz n (1 à 30), qui l'a, lu ou non, passé (absent = libre)
 //   notices/{uid}/items/{id}         → messages pour un membre (accepté, refusé, retiré)
 import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import { useEffect, useState } from 'preact/hooks';
 import { getState, update, subscribe, todayISO, addDays, formatDate, requestKey, slotOf } from './store';
-import type { Gender, GroupState, GroupSlot, State } from './store';
+import type { Gender, GroupState, GroupSlot, State, SharedInfo } from './store';
 import { currentRamadanId, isCurrentSeason } from './store';
 import { ramadanStart, ramadanEnd, RAMADAN_KHATAM_DAYS } from './config';
 import { pushGroupMessage, linkPushToAccount } from './push';
@@ -69,6 +70,8 @@ export interface GroupInfo {
   id: string; code: string; name: string; kind: 'classic' | 'guided'; gender: Gender | null;
   purpose: 'ramadan' | 'reading'; season: string;
   adminUid: string; adminName: string; days: number; start: string; programmeId: string; memberCount: number;
+  /** Khatm partagé : les 30 juz répartis entre les membres. */
+  share: boolean; intent: string; round: number; startedOn: string | null; deadline: string | null; completedOn: string | null;
 }
 
 const toInfo = (id: string, d: Record<string, unknown>): GroupInfo => ({
@@ -76,14 +79,21 @@ const toInfo = (id: string, d: Record<string, unknown>): GroupInfo => ({
   purpose: d.purpose === 'ramadan' ? 'ramadan' : 'reading', season: String(d.season ?? ''),
   adminUid: String(d.adminUid), adminName: String(d.adminName), days: Number(d.days), start: String(d.start),
   programmeId: String(d.programmeId), memberCount: Number(d.memberCount ?? 0),
+  share: d.share === true, intent: String(d.intent ?? ''), round: Number(d.round ?? 1),
+  startedOn: (d.startedOn as string) ?? null, deadline: (d.deadline as string) ?? null, completedOn: (d.completedOn as string) ?? null,
 });
+
+const shareOf = (info: GroupInfo, prev?: SharedInfo): SharedInfo | undefined => info.share ? {
+  intent: info.intent, round: info.round, startedOn: info.startedOn, deadline: info.deadline, completedOn: info.completedOn,
+  mine: prev && prev.round === info.round ? prev.mine : [], unread: prev && prev.round === info.round ? prev.unread : [],
+} : undefined;
 
 function localGroup(info: GroupInfo, role: 'admin' | 'member', section: Gender, joinedOn: string): GroupState {
   return {
     id: info.id, code: info.code, name: info.name, kind: info.kind, gender: info.gender, purpose: info.purpose, season: info.season, welcomed: false, role, section,
     adminUid: info.adminUid, adminName: info.adminName, programmeId: info.programmeId,
     khatam: { id: `groupe-${info.id}`, kind: 'group', name: info.name, start: info.start, days: info.days },
-    done: [], sessions: {}, catchPlan: null, joinedOn,
+    done: [], sessions: {}, catchPlan: null, joinedOn, share: shareOf(info),
   };
 }
 
@@ -95,7 +105,7 @@ export const ramadanGroupsOpen = (today = todayISO()) => today >= addDays(ramada
 
 // ---- Créer, chercher, demander ----
 
-export async function createGroup(p: { name: string; kind: 'classic' | 'guided'; purpose: 'ramadan' | 'reading'; days: number; start: string; programmeId: string }) {
+export async function createGroup(p: { name: string; kind: 'classic' | 'guided'; purpose: 'ramadan' | 'reading'; days: number; start: string; programmeId: string; share?: boolean; intent?: string }) {
   // Groupe du Ramadan : le khatm du Ramadan, 29 jours, aux dates du Ramadan.
   if (p.purpose === 'ramadan') p = { ...p, days: RAMADAN_KHATAM_DAYS, start: ramadanStart() };
   const s = getState();
@@ -112,15 +122,17 @@ export async function createGroup(p: { name: string; kind: 'classic' | 'guided';
     id: ref.id, code, name: p.name.trim(), kind: p.kind, gender: p.kind === 'classic' ? s.gender : null,
     purpose: p.purpose, season: p.purpose === 'ramadan' ? currentRamadanId() : '',
     adminUid: uid, adminName: s.name || 'Administrateur', days: p.days, start: p.start, programmeId: p.programmeId, memberCount: 1,
+    share: !!p.share, intent: (p.intent ?? '').trim().slice(0, 120), round: 1, startedOn: null, deadline: null, completedOn: null,
   };
   const batch = fs.writeBatch(db);
-  const { id: _id, ...doc } = info;
+  const { id: _id, share, intent, round, startedOn, deadline, completedOn, ...base } = info;
+  const doc = share ? { ...base, share, intent, round, startedOn, deadline, completedOn, lateFrom: null } : base;
   batch.set(ref, { ...doc, createdAt: fs.serverTimestamp() });
   batch.set(fs.doc(db, 'codes', code), { groupId: ref.id });
   batch.set(fs.doc(db, 'groups', ref.id, 'members', uid), { name: info.adminName, gender: s.gender, section: s.gender, role: 'admin', joinedOn: todayISO(), done: [], sessions: {} });
   batch.set(fs.doc(db, 'groups', ref.id, 'stats', uid), { section: s.gender, doneCount: 0, done: [] });
   await batch.commit();
-  const slot = slotOf(info.purpose);
+  const slot = slotOf(info.purpose, info.share);
   update({ [slot]: localGroup(info, 'admin', s.gender, todayISO()), [requestKey(slot)]: null } as Partial<State>);
   return info;
 }
@@ -139,8 +151,10 @@ export async function findGroup(codeInput: string): Promise<GroupInfo | null> {
 /** Peut-on demander à entrer ? Pas de mixité dans les groupes classiques, et une limite de membres. */
 export function joinBlock(info: GroupInfo, gender: Gender | null, s: State = getState()): string | null {
   if (!gender) return 'Indiquez d\'abord dans « Mon profil » (onglet Réglages) si vous êtes une femme ou un homme.';
-  const slot = slotOf(info.purpose);
+  const slot = slotOf(info.purpose, info.share);
   if (s[slot]?.id === info.id) return 'Vous faites déjà partie de ce groupe.';
+  if (slot === 'sgroup' && s.sgroup) return 'Vous êtes déjà dans un khatm partagé : un seul à la fois, jusqu\'à ce qu\'il soit terminé.';
+  if (info.share && info.completedOn) return 'Le khatm de ce groupe est déjà terminé.';
   if (s[slot]) return info.purpose === 'ramadan' ? 'Vous êtes déjà dans un groupe du Ramadan.' : 'Vous êtes déjà dans un groupe de lecture : quittez-le d\'abord pour en rejoindre un autre.';
   if (s[requestKey(slot)]) return 'Vous avez déjà une demande en attente pour un autre groupe : annulez-la d\'abord.';
   if (info.purpose === 'reading' && inRamadanMonth()) return `Pendant le Ramadan, seuls les groupes du Ramadan (29 jours) sont possibles. Vous pourrez rejoindre ce groupe après l'Aïd, à partir du ${formatDate(addDays(ramadanEnd(), 1))}, in shaa Allah.`;
@@ -158,7 +172,7 @@ export async function requestJoin(info: GroupInfo) {
   if (block) throw new Error(block);
   const { db, fs, uid } = await fb();
   await fs.setDoc(fs.doc(db, 'groups', info.id, 'requests', uid), { name: s.name || 'Sans prénom', gender: s.gender, at: fs.serverTimestamp() });
-  update({ [requestKey(slotOf(info.purpose))]: { groupId: info.id, code: info.code, name: info.name, at: todayISO() } } as Partial<State>);
+  update({ [requestKey(slotOf(info.purpose, info.share))]: { groupId: info.id, code: info.code, name: info.name, at: todayISO() } } as Partial<State>);
   // Prévenir l'administrateur qu'une demande l'attend.
   try {
     const { auth } = await fb();
@@ -208,7 +222,7 @@ export async function refuseRequest(slot: GroupSlot, reqUid: string) {
   await notifyMember(reqUid, 'refused', g);
 }
 
-export async function removeMember(slot: GroupSlot, memberUid: string) {
+export async function removeMember(slot: GroupSlot, memberUid: string, memberName = '') {
   const g = getState()[slot];
   if (!g || g.role !== 'admin') return;
   const { db, fs } = await fb();
@@ -216,6 +230,12 @@ export async function removeMember(slot: GroupSlot, memberUid: string) {
   batch.delete(fs.doc(db, 'groups', g.id, 'members', memberUid));
   batch.delete(fs.doc(db, 'groups', g.id, 'stats', memberUid));
   batch.update(fs.doc(db, 'groups', g.id), { memberCount: fs.increment(-1) });
+  // Khatm partagé : ses juz pas encore lus sont passés au groupe, pour qu'un autre membre les reprenne.
+  if (slot === 'sgroup') {
+    for (const j of lives.sgroup.juz) if (j.owner === memberUid && !j.done) {
+      batch.update(fs.doc(db, 'groups', g.id, 'juz', String(j.n)), { owner: null, name: '', passed: true, passedBy: memberUid, passedName: memberName || j.name, passedAt: fs.serverTimestamp(), alerted: false });
+    }
+  }
   await batch.commit();
   await notifyMember(memberUid, 'removed', g);
 }
@@ -252,10 +272,12 @@ export async function leaveGroup(slot: GroupSlot, others: { uid: string; name: s
 export interface Member { uid: string; name: string; gender: Gender; section: Gender; role: 'admin' | 'member'; joinedOn: string; done: number[] }
 export interface Stat { uid: string; section: Gender; doneCount: number; done?: number[] }
 export interface Request { uid: string; name: string; gender: Gender }
-export interface Live { members: Member[]; stats: Stat[]; requests: Request[]; online: boolean; me: string }
+/** Khatm partagé : un juz (absent de Firestore = libre). */
+export interface Juz { n: number; owner: string | null; name: string; done: boolean; passed: boolean; passedBy: string; passedName: string; passedAt: number; alerted: boolean }
+export interface Live { members: Member[]; stats: Stat[]; requests: Request[]; online: boolean; me: string; juz: Juz[] }
 
-const emptyLive = (): Live => ({ members: [], stats: [], requests: [], online: false, me: '' });
-const lives: Record<GroupSlot, Live> = { group: emptyLive(), rgroup: emptyLive() };
+const emptyLive = (): Live => ({ members: [], stats: [], requests: [], online: false, me: '', juz: [] });
+export const lives: Record<GroupSlot, Live> = { group: emptyLive(), rgroup: emptyLive(), sgroup: emptyLive() };
 const liveListeners = new Set<() => void>();
 const setLive = (slot: GroupSlot, p: Partial<Live>) => { lives[slot] = { ...lives[slot], ...p }; liveListeners.forEach((l) => l()); };
 
@@ -271,11 +293,11 @@ export type Notice = { type: 'accepted' | 'refused' | 'removed'; groupName: stri
 let onNotice: (n: Notice) => void = () => {};
 export const setNoticeHandler = (f: (n: Notice) => void) => { onNotice = f; };
 
-const SLOTS: GroupSlot[] = ['group', 'rgroup'];
+const SLOTS: GroupSlot[] = ['group', 'rgroup', 'sgroup'];
 /** Ce qu'on écoute : les messages pour moi, puis chaque groupe (clé → désabonnements). */
 const watching: Record<string, Unsubscribe[]> = {};
-const pushTimer: Record<GroupSlot, number | undefined> = { group: undefined, rgroup: undefined };
-const lastPushed: Record<GroupSlot, string> = { group: '', rgroup: '' };
+const pushTimer: Record<GroupSlot, number | undefined> = { group: undefined, rgroup: undefined, sgroup: undefined };
+const lastPushed: Record<GroupSlot, string> = { group: '', rgroup: '', sgroup: '' };
 
 /** Démarre la synchronisation : à appeler une fois au lancement de l'appli. */
 export function startGroupSync() {
@@ -319,8 +341,24 @@ async function sync() {
         const cur = getState()[slot];
         if (!cur || cur.id !== g.id) return;
         const role = info.adminUid === uid ? 'admin' : 'member';
-        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, khatam: { ...cur.khatam, name: info.name, start: info.start, days: info.days } } } as Partial<State>);
+        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, khatam: { ...cur.khatam, name: info.name, start: info.start, days: info.days }, share: shareOf(info, cur.share) } } as Partial<State>);
       }));
+      // Khatm partagé : les 30 juz, en direct ; on garde aussi ses propres juz sur le téléphone (rappels, Aujourd'hui).
+      if (slot === 'sgroup') {
+        u.push(fs.onSnapshot(fs.collection(db, 'groups', g.id, 'juz'), (snap) => {
+          const juz: Juz[] = snap.docs.map((d) => {
+            const x = d.data();
+            return { n: Number(d.id), owner: (x.owner as string) ?? null, name: String(x.name ?? ''), done: x.done === true, passed: x.passed === true,
+              passedBy: String(x.passedBy ?? ''), passedName: String(x.passedName ?? ''), passedAt: x.passedAt?.toMillis?.() ?? 0, alerted: x.alerted === true };
+          }).filter((j) => j.n >= 1 && j.n <= 30).sort((a, b) => a.n - b.n);
+          setLive(slot, { juz, me: uid });
+          const cur = getState().sgroup;
+          if (!cur?.share || cur.id !== g.id) return;
+          const mine = juz.filter((j) => j.owner === uid).map((j) => j.n);
+          const unread = juz.filter((j) => j.owner === uid && !j.done).map((j) => j.n);
+          if (String(mine) !== String(cur.share.mine) || String(unread) !== String(cur.share.unread)) update({ sgroup: { ...cur, share: { ...cur.share, mine, unread } } });
+        }, () => {}));
+      }
       // Membres visibles : tout le groupe classique ; dans un groupe encadré, sa section (l'encadrant voit tout).
       const mcol = fs.collection(db, 'groups', g.id, 'members');
       const mq = g.kind === 'guided' && g.role !== 'admin' ? fs.query(mcol, fs.where('section', '==', g.section)) : mcol;
@@ -367,6 +405,8 @@ async function sync() {
 function progressOf(s: State, slot: GroupSlot): { done: number[]; sessions: Record<string, number[]> } | null {
   const g = s[slot];
   if (!g) return null;
+  // Khatm partagé : la progression est dans les juz eux-mêmes.
+  if (slot === 'sgroup') return null;
   // Groupe du Ramadan : rien à envoyer avant d'avoir commencé, ni après l'Aïd (le khatm est alors rangé dans l'historique).
   if (slot === 'rgroup') return s.ramadan ? { done: s.ramadan.done, sessions: s.ramadan.sessions } : null;
   return { done: g.done, sessions: g.sessions };
@@ -383,7 +423,7 @@ async function handleNotice(n: Notice, groupId: string) {
     if (g.exists() && m.exists()) {
       const md = m.data();
       const info = toInfo(g.id, g.data());
-      const slot = slotOf(info.purpose);
+      const slot = slotOf(info.purpose, info.share);
       const local = localGroup(info, 'member', md.section, String(md.joinedOn ?? todayISO()));
       update({ [slot]: { ...local, done: md.done ?? [], sessions: md.sessions ?? {} }, [requestKey(reqSlot)]: null } as Partial<State>);
     }

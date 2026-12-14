@@ -20,6 +20,9 @@ import { RamadanBanner } from './RamadanBanner';
 import { Moon } from './RamadanArt';
 import { GenderCard, BackupNoteCard } from './Profile';
 import { useLive } from '../group';
+import { sharedFacts, Alerts, MyJuz } from './Shared';
+import { juzVerses } from '../data/quran';
+import { inRamadanMonth } from '../group';
 
 /** Sur la carte du Ramadan : où en est le groupe ce soir. */
 function RamadanGroupLine({ day }: { day: number }) {
@@ -116,6 +119,7 @@ export function Today(props: Props) {
           <p>Le khatm du groupe est en pause pendant le Ramadan, pour tout le groupe. Il reprendra le {formatDate(addDays(ramadanEnd(), 1))}.</p>
         </div>
       ) : <TrackCard id="group" {...props} />)}
+      {s.sgroup?.share && <SharedToday {...props} />}
       <InstallCard />
     </>
   );
@@ -632,8 +636,10 @@ function NoKhatam({ openReader, onNewKhatam, onGroup }: Props) {
   const s = useStore();
   const f = s.gender !== 'm';
   const cur = s.khatam?.finishedOn ? s.khatam : null;
-  const doneCount = s.history.filter((h) => h.status === 'done').length + (cur ? 1 : 0);
-  const pages = s.history.reduce((n, h) => n + (h.pages ?? (h.status === 'done' ? TOTAL_PAGES : 0)), 0) + (cur ? TOTAL_PAGES : 0);
+  // Un khatm partagé (les 30 juz répartis) n'est pas un khatm personnel : il ne compte pas ici.
+  const mineH = s.history.filter((h) => h.kind !== 'shared');
+  const doneCount = mineH.filter((h) => h.status === 'done').length + (cur ? 1 : 0);
+  const pages = mineH.reduce((n, h) => n + (h.pages ?? (h.status === 'done' ? TOTAL_PAGES : 0)), 0) + (cur ? TOTAL_PAGES : 0);
   const ready = f ? 'Prête' : 'Prêt';
   const last = s.readerAbs ?? (s.bookmark ? absOf(s.bookmark.s, s.bookmark.n) : null);
   const rhythms: { id: Choice; days: number; title: string; sub: string; tag?: string }[] = [
@@ -720,4 +726,41 @@ function bestStreak(s: State, since: string) {
   let best = 0, run = 0, prev = '';
   for (const d of days) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; }
   return best;
+}
+
+/** Khatm partagé sur Aujourd'hui : mes juz à lire (avec « Lire » et « J'ai lu mon juz »), juz passés à reprendre. */
+function SharedToday({ openReader, onGroup }: Props) {
+  const s = useStore();
+  const live = useLive('sgroup');
+  const g = s.sgroup!;
+  const sh = g.share!;
+  const f = sharedFacts(g, live);
+  const head = <div class="row"><h3>{g.name}</h3><span class="pill">Khatm partagé</span></div>;
+  if (sh.completedOn) return (
+    <div class="card today-shared">{head}<p>Machallah, les 30 juz sont lus : le khatm du groupe est terminé ✓</p><button class="ghost" style="justify-self:start" onClick={onGroup}>Voir le groupe</button></div>
+  );
+  if (!live.online && !live.juz.length) return (
+    <div class="card today-shared">{head}<p class="note">{sh.unread.length ? `Vos juz à lire : ${sh.unread.join(', ')}` : 'Chargement…'}</p></div>
+  );
+  if (!f.started) return (
+    <div class="card today-shared">
+      {head}
+      <p class="ts-line">Choix des juz : <b>{30 - f.free.length} sur 30</b> pris.{f.mine.length ? ` Vos juz : ${f.mine.join(', ')}.` : ''}</p>
+      {!f.mine.length && <button class="btn" onClick={onGroup}>Prendre mes juz</button>}
+      {f.mine.length > 0 && <button class="link" onClick={onGroup}>Voir la grille</button>}
+    </div>
+  );
+  const unread = f.mine.filter((n) => !f.get(n)?.done);
+  return (
+    <>
+      <Alerts f={f} isAdmin={false} female={g.gender !== 'm'} max={1} />
+      <div class="card today-shared">
+        {head}
+        <p class="ts-line"><b>{f.read} juz lus sur 30</b> · {sh.deadline ? (f.today > sh.deadline ? 'délai passé' : sh.deadline === f.today ? "dernier jour aujourd'hui" : `fin le ${formatDate(sh.deadline, false)}`) : ''}{inRamadanMonth() ? ' · pause du Ramadan' : ''}</p>
+        {f.mine.length > 0 && unread.length === 0 && <p>Vos juz sont lus, machallah ✓</p>}
+        <button class="link" onClick={onGroup}>Voir la grille</button>
+      </div>
+      {unread.length > 0 && <MyJuz f={f} onRead={(n) => openReader(juzVerses(n)[0])} />}
+    </>
+  );
 }

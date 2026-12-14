@@ -25,7 +25,8 @@ export type CatchPlan = SpreadPlan;
 export const UPTO_KEY = 'u';
 export interface ReaderPrefs { script: string; size: number; spacing: number | null; paper: boolean; french: boolean; layout?: 'scroll' | 'page' }
 
-export type KhatamKind = 'ramadan' | 'custom' | 'group';
+/** 'shared' : khatm partagé d'un groupe (les 30 juz répartis), gardé seulement dans l'historique : ce n'est pas un khatm personnel. */
+export type KhatamKind = 'ramadan' | 'custom' | 'group' | 'shared';
 
 /** Un khatam : une date de début, une durée en jours, et le Coran découpé en autant de portions. */
 export interface Khatam {
@@ -106,13 +107,35 @@ export interface GroupState {
   sessions: Record<string, number[]>;
   catchPlan: CatchPlan | null;
   joinedOn: string;
+  /** Khatm partagé (les 30 juz répartis entre les membres) : copie locale de ce qui est dans Firestore. */
+  share?: SharedInfo;
+}
+/**
+ * Khatm partagé (décidé le 14/12/2026, voir CLAUDE.md) : chacun prend des juz dans l'ordre, lit à son rythme,
+ * « J'ai lu mon juz » ; le khatm commence quand les 30 juz sont pris (ou quand l'admin le lance) et dure `days` jours.
+ */
+export interface SharedInfo {
+  intent: string;
+  /** Tour (« Refaire un khatm avec ce groupe » repart de zéro avec un nouveau tour). */
+  round: number;
+  startedOn: string | null;
+  /** Dernier jour pour lire (prolongé des jours du Ramadan s'il le croise). */
+  deadline: string | null;
+  completedOn: string | null;
+  /** Mes juz, et ceux pas encore lus (pour les rappels et l'écran Aujourd'hui). */
+  mine: number[];
+  unread: number[];
 }
 /** Demande envoyée pour rejoindre un groupe, en attente de l'administrateur. */
 export interface GroupRequest { groupId: string; code: string; name: string; at: string }
-/** Les deux places de groupe : groupe de lecture (toute l'année) et groupe du Ramadan, qu'on peut avoir en même temps. */
-export type GroupSlot = 'group' | 'rgroup';
-export const requestKey = (slot: GroupSlot) => (slot === 'rgroup' ? 'rgroupRequest' : 'groupRequest') as 'rgroupRequest' | 'groupRequest';
-export const slotOf = (purpose: 'ramadan' | 'reading'): GroupSlot => (purpose === 'ramadan' ? 'rgroup' : 'group');
+/**
+ * Les places de groupe, qu'on peut avoir en même temps : groupe de lecture (toute l'année), groupe du Ramadan,
+ * et khatm partagé (un groupe qui se partage les 30 juz).
+ */
+export type GroupSlot = 'group' | 'rgroup' | 'sgroup';
+export type RequestKey = 'rgroupRequest' | 'groupRequest' | 'sgroupRequest';
+export const requestKey = (slot: GroupSlot): RequestKey => (slot === 'rgroup' ? 'rgroupRequest' : slot === 'sgroup' ? 'sgroupRequest' : 'groupRequest');
+export const slotOf = (purpose: 'ramadan' | 'reading', share = false): GroupSlot => (share ? 'sgroup' : purpose === 'ramadan' ? 'rgroup' : 'group');
 export interface Track { id: TrackId; khatam: Khatam; done: number[]; sessions: Record<string, number[]>; catchPlan: CatchPlan | null }
 
 export interface HistoryItem {
@@ -160,6 +183,9 @@ export interface State {
   /** Le groupe du Ramadan dont on fait partie (en même temps qu'un groupe de lecture, en pause), et la demande en attente. */
   rgroup: GroupState | null;
   rgroupRequest: GroupRequest | null;
+  /** Le khatm partagé dont on fait partie (en plus des autres groupes), et la demande en attente. */
+  sgroup: GroupState | null;
+  sgroupRequest: GroupRequest | null;
   /**
    * Jours (dates) où la part du jour a été entièrement lue le jour même : pour « jours d'affilée ».
    * Les rattrapages ne comptent pas ; une part incomplète non plus.
@@ -225,6 +251,8 @@ const initial: State = {
   groupRequest: null,
   rgroup: null,
   rgroupRequest: null,
+  sgroup: null,
+  sgroupRequest: null,
   readDays: [],
   groupCode: '',
   programmeId: 'p1',

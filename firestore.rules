@@ -37,7 +37,11 @@ service cloud.firestore {
         && validName(request.resource.data.name)
         && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 365
         && ((request.resource.data.kind == 'classic' && request.resource.data.gender in ['f', 'm'])
-          || (request.resource.data.kind == 'guided' && request.resource.data.gender == null));
+          || (request.resource.data.kind == 'guided' && request.resource.data.gender == null))
+        // Khatm partagé : pas encore commencé à la création.
+        && (request.resource.data.get('share', false) == false
+          || (request.resource.data.share == true && request.resource.data.startedOn == null && request.resource.data.completedOn == null
+            && request.resource.data.round == 1 && request.resource.data.intent is string && request.resource.data.intent.size() <= 120));
       // L'administrateur : nom du groupe, nombre de membres, passation. La durée, le type et le genre ne changent jamais.
       allow update: if (isAdmin(gid)
           && onlyChanged(['memberCount', 'adminUid', 'adminName', 'name'])
@@ -45,7 +49,19 @@ service cloud.firestore {
           && validName(request.resource.data.name))
         // Un membre qui s'en va : le nombre de membres baisse de 1.
         || (isMember(gid) && onlyChanged(['memberCount'])
-          && request.resource.data.memberCount == resource.data.memberCount - 1);
+          && request.resource.data.memberCount == resource.data.memberCount - 1)
+        // Khatm partagé, l'administrateur : lancer le khatm, ou en refaire un avec le groupe (nouveau tour, nouvelle durée).
+        || (isAdmin(gid) && resource.data.get('share', false) == true
+          && onlyChanged(['startedOn', 'deadline', 'lateFrom', 'completedOn', 'round', 'days', 'intent'])
+          && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 365
+          && request.resource.data.intent is string && request.resource.data.intent.size() <= 120
+          && (request.resource.data.round == resource.data.round
+            || (request.resource.data.round == resource.data.round + 1 && request.resource.data.startedOn == null && request.resource.data.completedOn == null)))
+        // Khatm partagé, un membre : le khatm commence quand les 30 juz sont pris ; il se termine quand les 30 sont lus.
+        || (isMember(gid) && resource.data.get('share', false) == true && resource.data.startedOn == null
+          && onlyChanged(['startedOn', 'deadline', 'lateFrom']))
+        || (isMember(gid) && resource.data.get('share', false) == true && resource.data.startedOn != null && resource.data.completedOn == null
+          && onlyChanged(['completedOn']));
       allow delete: if isAdmin(gid) && resource.data.memberCount <= 1;
 
       match /members/{uid} {
@@ -75,6 +91,42 @@ service cloud.firestore {
           || (isAdmin(gid) && hasRequest(gid, uid)));
         allow update: if uid == me() && onlyChanged(['doneCount', 'done']);
         allow delete: if signedIn() && (uid == me() || isAdmin(gid));
+      }
+
+      // Khatm partagé : le juz n (1 à 30). Absent = libre.
+      match /juz/{n} {
+        function juzOk(d) {
+          return d.keys().hasOnly(['owner', 'name', 'done', 'passed', 'passedBy', 'passedName', 'passedAt', 'alerted'])
+            && d.done is bool && d.passed is bool && d.name is string && d.name.size() <= 60;
+        }
+        function isOwnerMember(o) { return exists(/databases/$(database)/documents/groups/$(gid)/members/$(o)); }
+        function share() { return grp(gid).get('share', false) == true; }
+        function late() { return grp(gid).get('lateFrom', null) != null && request.time >= grp(gid).lateFrom; }
+        allow read: if isMember(gid);
+        // Prendre un juz libre (pour soi) ; l'administrateur peut aussi le confier à un membre.
+        allow create: if isMember(gid) && share() && grp(gid).completedOn == null
+          && n in ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30']
+          && juzOk(request.resource.data) && request.resource.data.done == false && request.resource.data.passed == false
+          && (request.resource.data.owner == me() || (isAdmin(gid) && isOwnerMember(request.resource.data.owner)));
+        allow update: if isMember(gid) && share() && juzOk(request.resource.data) && (
+          // Le mien : lu / pas lu.
+          (resource.data.owner == me() && onlyChanged(['done']))
+          // Le mien, pas encore lu : le passer au groupe, avec mon prénom.
+          || (resource.data.owner == me() && resource.data.done == false && request.resource.data.owner == null
+            && request.resource.data.passed == true && request.resource.data.passedBy == me() && request.resource.data.done == false
+            && onlyChanged(['owner', 'name', 'passed', 'passedBy', 'passedName', 'passedAt', 'alerted']))
+          // Reprendre un juz passé.
+          || (resource.data.passed == true && request.resource.data.owner == me() && request.resource.data.passed == false
+            && request.resource.data.done == false && onlyChanged(['owner', 'name', 'passed', 'alerted']))
+          // La veille de la fin : reprendre un juz pas encore lu.
+          || (resource.data.done == false && resource.data.passed == false && resource.data.owner != me() && late()
+            && request.resource.data.owner == me() && onlyChanged(['owner', 'name']))
+          // Juz passé depuis 2 jours : l'administrateur a été prévenu.
+          || (resource.data.passed == true && onlyChanged(['alerted']) && request.resource.data.alerted == true)
+          // L'administrateur : confier un juz à un membre, ou le passer pour un membre retiré.
+          || (isAdmin(gid) && (request.resource.data.owner == null || isOwnerMember(request.resource.data.owner))));
+        // Avant le début : rendre ses juz. L'administrateur : refaire un khatm (les juz repartent de zéro).
+        allow delete: if isMember(gid) && ((resource.data.owner == me() && grp(gid).startedOn == null && resource.data.done == false) || isAdmin(gid));
       }
 
       // Demandes pour rejoindre : pas de mixité en groupe classique, et une limite de membres.

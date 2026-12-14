@@ -70,7 +70,7 @@ export async function testPush(delay = 0) {
 }
 
 /** Message de groupe à un autre membre (vérifié par le programme d'envoi). */
-export async function pushGroupMessage(p: { idToken: string; target: string; type: 'request' | 'accepted' | 'refused' | 'removed'; groupId: string; from?: string }) {
+export async function pushGroupMessage(p: { idToken: string; target: string; type: 'request' | 'accepted' | 'refused' | 'removed' | 'passed' | 'taken' | 'complete' | 'unclaimed'; groupId: string; from?: string; juz?: number[] }) {
   await post('/notify', p);
 }
 
@@ -185,6 +185,20 @@ export function buildSchedule(s: State = getState()): Item[] {
     if (s.group) {
       const gDay = daysBetween(s.group.khatam.start, date) + 1;
       if (!(date >= rStart && date <= rEnd)) dayItems(s, 'group', date, gDay, items);
+    }
+  }
+  // Khatm partagé : rappels avant la fin, tant qu'il reste des juz à lire (7 jours avant, 3 jours avant, le dernier jour).
+  const sh = s.sgroup?.share;
+  if (sh?.deadline && sh.startedOn && !sh.completedOn && sh.unread.length) {
+    const list = sh.unread.length > 1 ? `les juz ${sh.unread.slice(0, -1).join(', ')} et ${sh.unread[sh.unread.length - 1]}` : `le juz ${sh.unread[0]}`;
+    const end = sh.deadline.split('-').reverse().join('/');
+    for (const [date, last] of [[addDays(sh.deadline, -6), false], [addDays(sh.deadline, -2), false], [sh.deadline, true]] as [string, boolean][]) {
+      if (date < today || date <= sh.startedOn || (date >= rStart && date <= rEnd)) continue;
+      items.push({
+        at: atTime(date, '10:00'), title: `${s.sgroup!.name} · ${last ? 'dernier jour' : 'vos juz'}`,
+        body: last ? `Dernier jour du khatm partagé : il vous reste ${list}. Courage !` : `Il vous reste ${list} à lire, avant le ${end}.`,
+        tag: `partage:${s.sgroup!.id}:${sh.round}:${date}`,
+      });
     }
   }
   // Khatm mis en pause : un seul message doux, 7 jours après (décidé le 10/12/2026).

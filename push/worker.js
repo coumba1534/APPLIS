@@ -4,7 +4,8 @@
 //   prochains rappels avec leur heure exacte (/schedule), à chaque changement (séance cochée, programme…).
 // - Le programme se réveille chaque minute (cron) et envoie les rappels dont l'heure est arrivée.
 // - Messages de groupe (/notify) : vérifiés avec la connexion Firebase de l'expéditeur
-//   (seul l'administrateur peut prévenir un membre ; seul un demandeur peut prévenir l'administrateur).
+//   (seul l'administrateur peut prévenir un membre ; seul un demandeur peut prévenir l'administrateur ;
+//   khatm partagé : un membre prévient le groupe d'un juz passé, repris, ou de la fin du khatm).
 //
 // Données gardées (base D1) : l'adresse de notification, un identifiant anonyme du téléphone,
 // l'identifiant Firebase anonyme pour les messages de groupe, et les rappels à venir (heure, titre, texte).
@@ -135,11 +136,51 @@ async function notify(env, b) {
       : b.type === 'refused'
         ? { title: name, body: `Votre demande pour rejoindre « ${name} » n'a pas été acceptée.`, tag: `groupe-${gid}` }
         : { title: name, body: `Vous ne faites plus partie du groupe « ${name} ». Votre khatm personnel continue.`, tag: `groupe-${gid}` };
+  } else if (['passed', 'taken', 'complete', 'unclaimed'].includes(b.type)) {
+    // Khatm partagé : l'expéditeur doit être membre du groupe, et ce qu'il annonce doit être vrai dans Firestore.
+    if (group.fields?.share?.booleanValue !== true || !(await doc(`groups/${gid}/members/${uid}`))) throw new Error('refusé');
+    const f = (group.fields?.gender?.stringValue || 'f') === 'f';
+    const juz = (Array.isArray(b.juz) ? b.juz : []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 30).slice(0, 30);
+    const juzDocs = await Promise.all(juz.map((n) => doc(`groups/${gid}/juz/${n}`)));
+    const list = juz.length > 1 ? `les juz ${juz.slice(0, -1).join(', ')} et ${juz[juz.length - 1]}` : `le juz ${juz[0]}`;
+    const who = clip(b.from, 30) || (f ? 'Une sœur' : 'Un frère');
+    if (b.type === 'passed') {
+      if (!juz.length || !juzDocs.every((d) => d && d.fields?.passed?.booleanValue === true && d.fields?.passedBy?.stringValue === uid)) throw new Error('refusé');
+      msg = { title: name, body: `${who} a passé ${list}. ${f ? 'La première' : 'Le premier'} qui ${juz.length > 1 ? 'les reprend les lit' : 'le reprend le lit'}.`, tag: `passe-${gid}-${juz.join('-')}` };
+      return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
+    }
+    if (b.type === 'complete') {
+      if (!group.fields?.completedOn?.stringValue) throw new Error('refusé');
+      msg = { title: `Machallah ! ${name}`, body: 'Les 30 juz sont lus : le khatm du groupe est terminé. Qu\'Allah l\'accepte de chacun.', tag: `fin-${gid}` };
+      return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
+    }
+    if (b.type === 'taken') {
+      // Reprendre un juz : il est maintenant à l'expéditeur (ou confié par l'administrateur) ; celui qui l'avait est membre.
+      if (juz.length !== 1 || !juzDocs[0] || (juzDocs[0].fields?.owner?.stringValue !== uid && uid !== adminUid)) throw new Error('refusé');
+      if (!(await doc(`groups/${gid}/members/${target}`))) throw new Error('refusé');
+      msg = { title: name, body: `${who} a repris ${list}. Qu'Allah vous facilite.`, tag: `repris-${gid}-${juz[0]}` };
+    } else {
+      // Juz passé depuis 2 jours sans être repris : on prévient l'administrateur.
+      if (target !== adminUid || !juz.length || !juzDocs.every((d) => d && d.fields?.passed?.booleanValue === true && !d.fields?.owner?.stringValue)) throw new Error('refusé');
+      msg = { title: name, body: `${list.charAt(0).toUpperCase() + list.slice(1)} ${juz.length > 1 ? 'attendent' : 'attend'} toujours depuis 2 jours. Vous pouvez ${juz.length > 1 ? 'les' : 'le'} confier à un membre.`, tag: `attente-${gid}` };
+    }
   } else throw new Error('type');
   const subs = await env.DB.prepare('SELECT * FROM subs WHERE uid = ?1').bind(target).all();
   let sent = 0;
   for (const s of subs.results || []) if (await deliver(env, s, msg)) sent++;
   return { ok: true, sent };
+}
+
+/** Khatm partagé : le même message à tous les membres du groupe, sauf l'expéditeur. */
+async function toMembers(env, doc, gid, from, msg) {
+  const list = await doc(`groups/${gid}/members?pageSize=100`);
+  const uids = (list?.documents || []).map((d) => d.name.split('/').pop()).filter((u) => u && u !== from).slice(0, 100);
+  let sent = 0;
+  for (const u of uids) {
+    const subs = await env.DB.prepare('SELECT * FROM subs WHERE uid = ?1').bind(u).all();
+    for (const s of subs.results || []) if (await deliver(env, s, msg)) sent++;
+  }
+  return sent;
 }
 
 /** Chaque minute : envoyer les rappels dont l'heure est arrivée. */
