@@ -136,6 +136,11 @@ async function notify(env, b) {
       : b.type === 'refused'
         ? { title: name, body: `Votre demande pour rejoindre « ${name} » n'a pas été acceptée.`, tag: `groupe-${gid}` }
         : { title: name, body: `Vous ne faites plus partie du groupe « ${name} ». Votre khatm personnel continue.`, tag: `groupe-${gid}` };
+  } else if (b.type === 'deleted') {
+    // L'administrateur supprime un khatm partagé : tous les membres sont prévenus (avant l'effacement du groupe).
+    if (uid !== adminUid || group.fields?.share?.booleanValue !== true) throw new Error('refusé');
+    msg = { title: name, body: `L'admin a supprimé le khatm partagé « ${name} ». Vos autres lectures continuent.`, tag: `supprime-${gid}` };
+    return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
   } else if (['passed', 'taken', 'complete', 'unclaimed'].includes(b.type)) {
     // Khatm partagé : l'expéditeur doit être membre du groupe, et ce qu'il annonce doit être vrai dans Firestore.
     if (group.fields?.share?.booleanValue !== true || !(await doc(`groups/${gid}/members/${uid}`))) throw new Error('refusé');

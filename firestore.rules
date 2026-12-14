@@ -62,7 +62,8 @@ service cloud.firestore {
           && onlyChanged(['startedOn', 'deadline', 'lateFrom']))
         || (isMember(gid) && resource.data.get('share', false) == true && resource.data.startedOn != null && resource.data.completedOn == null
           && onlyChanged(['completedOn']));
-      allow delete: if isAdmin(gid) && resource.data.memberCount <= 1;
+      // Supprimer le groupe : l'administrateur seul dans le groupe ; khatm partagé : l'administrateur, à tout moment.
+      allow delete: if isAdmin(gid) && (resource.data.memberCount <= 1 || resource.data.get('share', false) == true);
 
       match /members/{uid} {
         // Groupe classique : tout le groupe. Groupe encadré : sa section ; l'encadrant voit tout.

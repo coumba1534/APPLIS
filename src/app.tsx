@@ -151,6 +151,7 @@ export function App() {
           <div class={`card notice-card ${notice.type}`}>
             <p>{notice.type === 'accepted' ? `Bienvenue dans le groupe « ${notice.groupName} », bismillah !`
               : notice.type === 'refused' ? `Votre demande pour rejoindre « ${notice.groupName} » n'a pas été acceptée.`
+              : notice.type === 'deleted' ? `L'admin a supprimé le khatm partagé « ${notice.groupName} ». Vos autres lectures continuent.`
               : `Vous ne faites plus partie du groupe « ${notice.groupName} ». Votre khatm personnel continue.`}</p>
             <button class="ghost" style="justify-self:start" onClick={() => setNotice(null)}>Fermer</button>
           </div>

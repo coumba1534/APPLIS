@@ -25,7 +25,7 @@ const myName = () => getState().name || 'Sans prénom';
 /** Libre : pas de document, ou rendu sans être passé. */
 export const isFree = (j: Juz | undefined) => !j || (!j.owner && !j.passed && !j.done);
 
-async function send(type: 'passed' | 'taken' | 'complete' | 'unclaimed', p: { target?: string; juz?: number[] } = {}) {
+async function send(type: 'passed' | 'taken' | 'complete' | 'unclaimed' | 'deleted', p: { target?: string; juz?: number[] } = {}) {
   try {
     const { auth } = await fb();
     const g = getState().sgroup;
@@ -202,6 +202,30 @@ export async function relaunch(p: { days: number; intent: string }) {
     startedOn: null, deadline: null, lateFrom: null, completedOn: null,
   });
   await batch.commit();
+}
+
+/**
+ * L'admin supprime le khatm partagé, à tout moment (décidé le 14/12/2026) : chaque membre est prévenu
+ * (notification et message dans l'appli), puis la grille, les membres, le code et le groupe sont effacés.
+ */
+export async function deleteShared() {
+  const g = sg();
+  if (g.role !== 'admin') throw new Error('admin');
+  const { db, fs, uid } = await fb();
+  const members = (await fs.getDocs(fs.collection(db, 'groups', g.id, 'members'))).docs.map((d) => d.id);
+  const juz = (await fs.getDocs(fs.collection(db, 'groups', g.id, 'juz'))).docs.map((d) => d.id);
+  const requests = (await fs.getDocs(fs.collection(db, 'groups', g.id, 'requests'))).docs.map((d) => d.id);
+  // La notification d'abord : le programme d'envoi vérifie dans le groupe que c'est bien l'admin.
+  await send('deleted');
+  const batch = fs.writeBatch(db);
+  for (const m of members) if (m !== uid) batch.set(fs.doc(fs.collection(db, 'notices', m, 'items')), { type: 'deleted', groupId: g.id, groupName: g.name, at: fs.serverTimestamp() });
+  for (const n of juz) batch.delete(fs.doc(db, 'groups', g.id, 'juz', n));
+  for (const r of requests) batch.delete(fs.doc(db, 'groups', g.id, 'requests', r));
+  for (const m of members) { batch.delete(fs.doc(db, 'groups', g.id, 'members', m)); batch.delete(fs.doc(db, 'groups', g.id, 'stats', m)); }
+  batch.delete(fs.doc(db, 'codes', g.code));
+  batch.delete(fs.doc(db, 'groups', g.id));
+  await batch.commit();
+  update({ sgroup: null });
 }
 
 /** Le khatm terminé, gardé dans l'historique (ce n'est pas un khatm personnel : il ne compte pas dans « khatms terminés »). */

@@ -5,7 +5,7 @@ import { useLive, acceptRequest, refuseRequest, removeMember, leaveGroup, MAX_ME
 import type { Live, Member } from '../group';
 import {
   takeJuz, setMyCount, giveBackAll, launchNow, markRead, passJuz, takeOver, assignJuz, alertUnclaimed, checkComplete,
-  relaunch, keepInHistory, isFree, UNCLAIMED_DAYS,
+  relaunch, keepInHistory, isFree, UNCLAIMED_DAYS, deleteShared,
 } from '../shared';
 import { ramadanEnd, ramadanStart } from '../config';
 import { toast } from '../ui';
@@ -127,6 +127,7 @@ export function SharedView() {
         <p class="note">{isAdmin ? 'Vous recevrez une demande à accepter pour chaque personne.' : "L'administrateur accepte chaque nouvelle personne."} Groupe de {g.gender === 'm' ? 'frères' : 'sœurs'}, {MAX_MEMBERS.classic} membres au plus.</p>
       </div>
       <p class="note center">Un khatm partagé ne se quitte pas : c'est un engagement envers le groupe. En cas d'empêchement, passez vos juz.</p>
+      {isAdmin && <DeleteShared name={g.name} female={g.gender !== 'm'} />}
 
       {assign !== null && <AssignSheet n={assign} f={f} live={live} onClose={() => setAssign(null)} />}
       {menu && (
@@ -418,6 +419,7 @@ function SharedEnd() {
           <button class="ghost" onClick={() => setAgain(false)}>Annuler</button>
         </div>
       ))}
+      {isAdmin && <DeleteShared name={g.name} female={g.gender !== 'm'} />}
       {!closing ? <button class="link stop-link" onClick={() => setClosing(true)}>Ranger dans l'historique et quitter le groupe</button> : (
         <div class="confirm">
           <p>Le khatm sera gardé dans votre historique, et vous quitterez « {g.name} ».{isAdmin ? (live.members.length > 1 ? ' Le groupe sera confié au membre arrivé le plus tôt, qui pourra refaire un khatm.' : ' Vous êtes seul : le groupe sera supprimé.') : " Si l'admin refait un khatm, vous n'en ferez plus partie."}</p>
@@ -470,3 +472,23 @@ async function drawSharedCard(name: string, intent: string, readers: number): Pr
   return new Promise((ok) => cv.toBlob((b) => ok(b!), 'image/png'));
 }
 
+
+/** L'admin peut supprimer le khatm partagé à tout moment (décidé le 14/12/2026), avec confirmation. */
+function DeleteShared({ name, female }: { name: string; female: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!asking) return <button class="link stop-link" onClick={() => setAsking(true)}>Supprimer ce khatm partagé</button>;
+  return (
+    <div class="confirm">
+      <p>Supprimer « {name} » ? {female ? 'Toutes les membres seront prévenues' : 'Tous les membres seront prévenus'}, la grille et le groupe seront effacés. C'est définitif.</p>
+      <div class="actions-row">
+        <button class="btn danger-fill" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try { await deleteShared(); toast('Le khatm partagé a été supprimé'); }
+          catch { toast('Impossible pour le moment : vérifiez la connexion.'); setBusy(false); }
+        }}>Supprimer</button>
+        <button class="ghost" onClick={() => setAsking(false)}>Annuler</button>
+      </div>
+    </div>
+  );
+}

@@ -289,7 +289,7 @@ export function useLive(slot: GroupSlot): Live {
 }
 
 /** Message à afficher à l'ouverture (accepté, refusé, retiré). */
-export type Notice = { type: 'accepted' | 'refused' | 'removed'; groupName: string };
+export type Notice = { type: 'accepted' | 'refused' | 'removed' | 'deleted'; groupName: string };
 let onNotice: (n: Notice) => void = () => {};
 export const setNoticeHandler = (f: (n: Notice) => void) => { onNotice = f; };
 
@@ -430,6 +430,6 @@ async function handleNotice(n: Notice, groupId: string) {
   }
   if (n.type === 'refused' && reqSlot) update({ [requestKey(reqSlot)]: null } as Partial<State>);
   const memberSlot = SLOTS.find((sl) => s[sl]?.id === groupId);
-  if (n.type === 'removed' && memberSlot) update({ [memberSlot]: null } as Partial<State>);
+  if ((n.type === 'removed' || n.type === 'deleted') && memberSlot) update({ [memberSlot]: null } as Partial<State>);
   onNotice(n);
 }
