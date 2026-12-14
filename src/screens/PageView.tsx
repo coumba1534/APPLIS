@@ -149,6 +149,11 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
   );
 }
 
+/** Resserrement maximal d'une ligne trop longue (20 %) avant de rapetisser toute la page. */
+const SQUEEZE = 1.2;
+/** Espace minimal entre deux mots d'une ligne, en fraction de la taille du texte. */
+const MIN_GAP = 0.1;
+
 /** Hauteur d'une page en mode normal (hors focus) : le cadre des pages 1 et 2 la garde aussi en mode focus. */
 let normalHeight = 0;
 
@@ -167,15 +172,20 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
       // 1. Largeur : la ligne la plus longue de la page doit tenir.
       let size = el.clientWidth / 16.2;
       el.style.setProperty('--mfs', `${size}px`);
-      let over = 1;
+      const lines = [...el.querySelectorAll<HTMLElement>('.mline.text')];
+      lines.forEach((line) => { line.style.width = ''; line.style.transform = ''; });
       // Longueur réelle de chaque ligne (somme des mots + espaces) : une ligne centrée qui déborde ne se voit pas dans scrollWidth.
-      el.querySelectorAll<HTMLElement>('.mline.text').forEach((line) => {
+      const overOf = (line: HTMLElement) => {
         const kids = [...line.children] as HTMLElement[];
-        const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+        // Espace minimal entre deux mots (sinon les mots d'une ligne serrée se touchent).
+        const gap = parseFloat(getComputedStyle(line).columnGap) || size * MIN_GAP;
         const need = kids.reduce((w, k) => w + k.getBoundingClientRect().width, 0) + gap * Math.max(0, kids.length - 1);
-        over = Math.max(over, line.scrollWidth / line.clientWidth, need / line.clientWidth);
-      });
-      size /= over;
+        return Math.max(line.scrollWidth / line.clientWidth, need / line.clientWidth);
+      };
+      const over = Math.max(1, ...lines.map(overOf));
+      // Une ligne très serrée ne fait pas rapetisser toute la page : elle est resserrée seule (jusqu'à SQUEEZE),
+      // comme les lignes serrées du mushaf imprimé ; la page ne rapetisse que pour le surplus.
+      size /= Math.max(1, over / (special ? 1 : SQUEEZE)); // pages 1 et 2 : inchangées
       el.style.setProperty('--mfs', `${size}px`);
       // 2. Hauteur : la page entière doit tenir au-dessus du pied de page et de la barre de navigation.
       const top = el.getBoundingClientRect().top;
@@ -192,24 +202,33 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
         if (minH > 0) available = minH - footer - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) - 2;
       }
       if (el.scrollHeight > available && available > 200) size *= available / el.scrollHeight;
-      el.style.setProperty('--mfs', `${Math.max(13, size)}px`);
+      size = Math.max(13, size);
+      el.style.setProperty('--mfs', `${size}px`);
+      // Resserre les lignes qui dépassent encore la largeur (elles gardent la taille de la page).
+      const squeeze = () => lines.forEach((line) => {
+        line.style.width = ''; line.style.transform = '';
+        const o = overOf(line);
+        if (o > 1.005) { line.style.width = `${o * 100}%`; line.style.transform = `scaleX(${1 / o})`; }
+      });
       // 3. Toutes les pages ont la même hauteur (cadre et boutons ne bougent pas, même sur les pages 1 et 2) :
       // la page occupe toute la place disponible, le texte est centré dedans.
       if (!inFocus && !document.body.classList.contains('focus') && available > 200) normalHeight = Math.floor(available);
       if (!special) {
         if (available > 200) el.style.minHeight = `${Math.floor(available)}px`;
+        squeeze();
         return;
       }
       // 4. Pages 1 et 2 (cadre orné) : hauteur fixe, la même en mode normal et en mode focus ;
       // l'écriture rapetisse si le texte ne tient pas dans le cadre.
       const fh = normalHeight || Math.floor(available);
-      if (fh <= 200) return;
+      if (fh <= 200) { squeeze(); return; }
       el.style.minHeight = '';
       el.style.height = `${fh}px`;
       for (let k = 0; k < 3 && el.scrollHeight > fh + 1; k++) {
         size *= fh / el.scrollHeight;
         el.style.setProperty('--mfs', `${size}px`);
       }
+      squeeze();
     };
     fit();
     const raf = requestAnimationFrame(fit); // après l'affichage ou le masquage des menus (mode focus)
