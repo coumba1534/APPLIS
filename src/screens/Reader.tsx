@@ -286,20 +286,31 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const placed = useRef('');
   /** Verset d'où l'on vient en passant au mode page : on y revient si l'on n'a pas tourné la page. */
   const fromVerse = useRef<number | null>(null);
+  /** Jusqu'à quand un placement est en cours (les pages dessinées ne suivent pas l'écran pendant ce temps). */
+  const placing = useRef(0);
 
   /** Place un verset (ou une en-tête) juste sous la barre, puis recommence une fois les polices chargées. */
   const placeAt = (el: Element, off = 0) => {
-    const go = () => { if (el.isConnected) window.scrollBy(0, el.getBoundingClientRect().top - barBottom() - off); };
+    // Le verset est recherché par son identifiant à chaque essai : s'il a été redessiné entre-temps, on le retrouve.
+    const id = el.id;
+    const go = () => {
+      const e = el.isConnected ? el : id ? document.getElementById(id) : null;
+      if (e) window.scrollBy(0, e.getBoundingClientRect().top - barBottom() - off);
+    };
+    // Pendant le placement, les pages dessinées restent autour du verset visé. Sur iPhone, le premier
+    // déplacement peut être ignoré quand la page vient de grandir d'un coup (passage du mode Page au Défilement) :
+    // sans cela, l'appli dessinait le début du Coran et l'on se retrouvait à Al-Fatiha.
+    placing.current = Date.now() + 1500;
     go();
     document.fonts?.ready.then(() => requestAnimationFrame(go));
     // Sur iPhone, le clavier qui se ferme (après « Aller à » une page) ou la barre de Safari qui bouge
     // déplacent l'écran juste après : on se replace encore un peu plus tard, sauf si le lecteur a touché l'écran.
     let touched = false;
-    const stop = () => { touched = true; };
+    const stop = () => { touched = true; placing.current = 0; };
     window.addEventListener('touchstart', stop, { once: true, passive: true });
     window.addEventListener('wheel', stop, { once: true, passive: true });
-    for (const ms of [250, 600, 1000]) window.setTimeout(() => { if (!touched) go(); }, ms);
-    window.setTimeout(() => { window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); }, 1100);
+    for (const ms of [60, 250, 600, 1000, 1400]) window.setTimeout(() => { if (!touched) go(); }, ms);
+    window.setTimeout(() => { window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); }, 1500);
   };
 
   // Défilement : se placer quand on arrive (reprise, marque-page, « Aller à », changement de mode).
@@ -410,7 +421,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
         const list = listRef.current;
         const blk = list && blockAt(list, window.innerHeight / 2);
         const pv = blk ? Number((blk as HTMLElement).dataset.p) : win.c;
-        if (Math.abs(pv - win.c) > 1) { setWin({ key: win.key, c: pv }); }
+        if (Math.abs(pv - win.c) > 1 && Date.now() > placing.current) { setWin({ key: win.key, c: pv }); }
         noteKeep();
         // Mesures faites en arrière-plan : appliquées quand le défilement s'arrête.
         window.clearTimeout(idleTm); idleTm = window.setTimeout(() => { if (dirty.current) { dirty.current = false; for (const [q, v] of sizes.h) sizes.shown.set(q, v); noteKeep(); redraw((x) => x + 1); } }, 400);
