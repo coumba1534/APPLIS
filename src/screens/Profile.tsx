@@ -27,7 +27,7 @@ export function GenderCard() {
 }
 
 /** Mon profil (onglet Réglages) : prénom, e-mail du compte et genre, dans une seule carte (16/12/2026). */
-export function ProfileCard(_: { inGroup?: boolean }) {
+export function ProfileCard() {
   const s = useStore();
   return (
     <div class="card profile-card">

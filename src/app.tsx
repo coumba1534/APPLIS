@@ -29,7 +29,7 @@ import { RamadanFinale } from './screens/RamadanFinale';
 import { NewKhatam } from './screens/NewKhatam';
 import type { Choice } from './screens/NewKhatam';
 import { startReminders } from './device';
-import { isDark, toggleTheme } from './theme';
+import { AccountPage } from './screens/AccountPage';
 
 type Tab = 'today' | 'read' | 'plan' | 'group' | 'bell';
 const TABS: [Tab, string][] = [['today', "Aujourd'hui"], ['read', 'Lire'], ['plan', 'Programme'], ['group', 'Groupe'], ['bell', 'Réglages']];
@@ -43,6 +43,7 @@ export function App() {
   const dayStartJuz = () => (s.khatam ? juzOf(portion(s.khatam, Math.min(Math.max(currentDay(s), 1), s.khatam.days))[0]) : 1);
   const [target, setTargetState] = useState<ReaderTarget>(() => s.readerTarget ?? { mode: 'juz', juz: dayStartJuz() });
   const [newOpen, setNewOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   /** Durée déjà choisie en ouvrant « Nouveau khatm » (rythme touché sur Aujourd'hui). */
   const [newChoice, setNewChoice] = useState<Choice | undefined>(undefined);
   const openNew = (c?: unknown) => { setNewChoice(typeof c === 'string' ? (c as Choice) : undefined); setNewOpen(true); };
@@ -115,7 +116,7 @@ export function App() {
     read: readerTitle,
     plan: ['Mon programme', 'Mon khatm, à mon rythme'],
     group: ['Mon groupe', 'On avance ensemble'],
-    bell: ['Réglages', 'Rappels, profil et code personnel'],
+    bell: ['Réglages', 'Rappels, apparence et à propos'],
   };
 
   /** Ouvre Lire : au verset demandé (début de la portion du jour), sinon au marque-page. */
@@ -139,10 +140,9 @@ export function App() {
         <div><b>{titles[tab][0]}</b><small>{titles[tab][1]}</small></div>
         <div class="top-right">
           {n > 0 && <span class="streak">🔥 {n} jour{n > 1 ? 's' : ''}</span>}
-          <button class="theme-btn" aria-label={isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'} onClick={toggleTheme}>
-            {isDark()
-              ? <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" /></svg>
-              : <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>}
+          {/* Mon compte (16/12/2026 : remplace le bouton du thème, passé dans Réglages › Apparence). */}
+          <button class={`theme-btn${s.accountEmail ? '' : ' dot'}`} aria-label="Mon compte" onClick={() => setAccountOpen(true)}>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.2c1.2-3.6 4.1-5.4 7.5-5.4s6.3 1.8 7.5 5.4" /></svg>
           </button>
         </div>
       </header>
@@ -173,6 +173,7 @@ export function App() {
         : <Finale khatam={k!} onClose={() => setFinaleSeen([...finaleSeen, k!.id])} />))}
       {s.onboarded && s.ramadan && !s.ramadan.welcomed && <RamadanWelcome />}
       {newOpen && <NewKhatam preselect={newChoice} onClose={() => setNewOpen(false)} onStarted={() => { setTab('today'); window.scrollTo(0, 0); }} />}
+      {accountOpen && <AccountPage onClose={() => setAccountOpen(false)} />}
       <Toast />
     </div>
   );

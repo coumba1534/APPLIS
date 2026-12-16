@@ -1,4 +1,4 @@
-import { ProfileCard } from './Profile';
+import { setTheme } from '../theme';
 import { pushActive, testPush } from '../push';
 import { useState, useEffect } from 'preact/hooks';
 import { useStore, update, currentDay, setReminderTime, activeTrackId, getTrack, simulateRamadan, setRamadanSetup, formatDate, addDays, todayISO } from '../store';
@@ -74,8 +74,16 @@ export function Reminders() {
         </div>
       </div>
       </>)}
-      <h2>Mon profil</h2>
-      <ProfileCard inGroup={!!(s.group || s.groupRequest || s.rgroup || s.rgroupRequest)} />
+      {/* Le thème quitte l'en-tête (remplacé par l'icône Mon compte) : choisi ici (16/12/2026). */}
+      <h2>Apparence</h2>
+      <div class="card">
+        <div class="tchoice" role="radiogroup" aria-label="Apparence">
+          {([['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']] as const).map(([t, label]) => (
+            <button role="radio" aria-checked={(s.theme ?? 'auto') === t} onClick={() => setTheme(t)}>{label}</button>
+          ))}
+        </div>
+        <p class="note">Automatique : comme le téléphone (clair le jour, sombre si le téléphone est en mode sombre).</p>
+      </div>
       <h2>À propos</h2>
       <div class="card about">
         <p><b>{APP_FULL_NAME}</b></p>

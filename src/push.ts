@@ -248,3 +248,13 @@ export function startPush() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastSent = ''; void sendSchedule(); } });
 }
 
+
+/** Déconnexion ou suppression du compte : ce téléphone ne reçoit plus rien (rappels, messages de groupe). */
+export async function disablePush() {
+  try {
+    await post('/unsubscribe', { id: deviceId() });
+    const reg = await navigator.serviceWorker?.ready;
+    await (await reg?.pushManager.getSubscription())?.unsubscribe();
+  } catch { /* hors connexion */ }
+  ls.set(ON_KEY, '');
+}

@@ -4,25 +4,29 @@
 // c'est le même compte, donc groupes et rôle d'admin restent attachés. La progression est rangée dans
 // Firestore accounts/{uid}, que seul ce compte peut lire et écrire (firestore.rules).
 // Sur un nouveau téléphone, « Me connecter » ramène ce compte, puis la progression.
-import { getState, update, subscribe } from './store';
-import { fb } from './group';
+import { getState, update, subscribe, requestKey } from './store';
+import type { GroupSlot } from './store';
+import { fb, lives, leaveGroup, cancelRequest } from './group';
+import { disablePush } from './push';
 
 const STATE_KEY = 'khatam-entre-soeurs';
 
 let last = '';
 let timer: number | undefined;
 
-async function save() {
+/** Envoie la progression ; vrai si elle est bien enregistrée en ligne (ou déjà à jour). */
+async function save(): Promise<boolean> {
   const s = getState();
-  if (!s.onboarded || !s.accountEmail) return;
+  if (!s.onboarded || !s.accountEmail) return false;
   try {
     const { db, fs, auth, uid } = await fb();
-    if (!auth.currentUser?.email) return; // pas encore de compte (sécurité)
+    if (!auth.currentUser?.email) return false; // pas encore de compte (sécurité)
     const payload = JSON.stringify(getState());
-    if (payload === last) return;
+    if (payload === last) return true;
     await fs.setDoc(fs.doc(db, 'accounts', uid), { state: payload, at: fs.serverTimestamp() });
     last = payload;
-  } catch { /* hors connexion : on réessaiera au prochain changement */ }
+    return true;
+  } catch { return false; /* hors connexion : on réessaiera au prochain changement */ }
 }
 
 /** Sauvegarde quelques secondes après chaque série de changements. */
@@ -126,4 +130,91 @@ export async function resendVerification(): Promise<boolean> {
     await a.sendEmailVerification(auth.currentUser!);
     return true;
   } catch { return false; }
+}
+
+// ---- Déconnexion et suppression du compte (16/12/2026) ----
+
+/** Efface tout ce que l'appli garde sur ce téléphone (sauf les réglages des tests), puis rouvre l'accueil. */
+function wipeAndReload() {
+  try {
+    const keep = ['khatm-navigateur', 'khatm-emulateur'].map((k) => [k, localStorage.getItem(k)] as const);
+    localStorage.clear();
+    for (const [k, v] of keep) if (v !== null) localStorage.setItem(k, v);
+  } catch { /* ignoré */ }
+  location.reload();
+}
+
+/**
+ * « Se déconnecter » : dernière sauvegarde, puis la progression quitte ce téléphone (on la retrouve avec « Me connecter »).
+ * 'hors-ligne' : la dernière sauvegarde n'a pas pu partir (on demande confirmation, sauf `force`).
+ */
+export async function logOut(force = false): Promise<'hors-ligne' | 'ok'> {
+  window.clearTimeout(timer);
+  if (!(await save()) && !force) return 'hors-ligne';
+  await disablePush();
+  try { const { auth } = await fb(); await auth.signOut(); } catch { /* hors connexion */ }
+  wipeAndReload();
+  return 'ok';
+}
+
+const SLOTS: GroupSlot[] = ['group', 'rgroup', 'sgroup'];
+
+/**
+ * Suppression bloquée pour l'admin d'un groupe qui a d'autres membres (décidé le 16/12/2026) :
+ * renvoie le nom du groupe, ou '?' si les membres ne sont pas encore chargés (pas de connexion).
+ */
+export function adminBlock(): string | null {
+  const s = getState();
+  for (const slot of SLOTS) {
+    const g = s[slot];
+    if (!g || g.role !== 'admin') continue;
+    const live = lives[slot];
+    if (!live.online || !live.members.length) return '?';
+    if (live.members.length > 1) return g.name;
+  }
+  return null;
+}
+
+/** Quitte proprement un groupe (khatm partagé : ses juz pas encore lus sont passés au groupe ou rendus). */
+async function leave(slot: GroupSlot) {
+  const g = getState()[slot];
+  if (!g) return;
+  if (slot === 'sgroup' && g.share && !g.share.completedOn) {
+    const sh = await import('./shared');
+    if (g.share.startedOn) { if (g.share.unread.length) await sh.passJuz(g.share.unread); }
+    else await sh.giveBackAll();
+  }
+  await leaveGroup(slot, lives[slot].members);
+}
+
+/** « Supprimer mon compte » : groupes quittés, sauvegarde, rappels et compte effacés, téléphone remis à zéro. */
+export async function deleteAccount(password: string): Promise<'admin' | 'wrong' | 'trop' | 'reseau' | 'ok'> {
+  if (adminBlock()) return 'admin';
+  try {
+    const { auth, db, fs } = await fb();
+    const a = await authMod();
+    const user = auth.currentUser!;
+    try { await a.reauthenticateWithCredential(user, a.EmailAuthProvider.credential(user.email!, password)); }
+    catch (e) { const r = toError(e); return r === 'trop' ? 'trop' : r === 'reseau' ? 'reseau' : 'wrong'; }
+    window.clearTimeout(timer);
+    const s = getState();
+    for (const slot of SLOTS) {
+      if (s[requestKey(slot)]) await cancelRequest(slot).catch(() => {});
+      await leave(slot);
+    }
+    await fs.deleteDoc(fs.doc(db, 'accounts', user.uid));
+    // Ancienne sauvegarde du temps du code personnel (avant le 16/12/2026), s'il y en avait une.
+    const code = (s as unknown as { backupCode?: string }).backupCode;
+    if (code) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`khatm-sauvegarde-id:${code}`));
+      const id = Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+      await fs.deleteDoc(fs.doc(db, 'backups', id)).catch(() => {});
+    }
+    await disablePush();
+    await a.deleteUser(user);
+    wipeAndReload();
+    return 'ok';
+  } catch {
+    return 'reseau';
+  }
 }
