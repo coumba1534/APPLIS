@@ -3,7 +3,8 @@ import { useStore, currentDay, update, syncRamadanStart, closeRamadanIfOver, ram
 import { loadConfig, useConfig } from './config';
 import { absOf, juzOf, pageOf } from './data/quran';
 import { portion } from './data/khatam';
-import { Toast, icons } from './ui';
+import { Toast, icons, toast } from './ui';
+import { keptReturn } from './screens/Profile';
 import { Today, streak } from './screens/Today';
 import { Reader, ReaderTarget } from './screens/Reader';
 import { Programme } from './screens/Programme';
@@ -62,6 +63,8 @@ export function App() {
   const [finaleSeen, setFinaleSeen] = useState<string[]>(finishedIds);
 
   useEffect(() => { const id = startReminders(); return () => clearInterval(id); }, []);
+  // Retour après « Enregistrer dans mon téléphone » : l'iPhone vient de proposer de garder le code.
+  useEffect(() => { if (keptReturn) window.setTimeout(() => toast('Si votre téléphone l\'a proposé, votre code est enregistré'), 600); }, []);
   useEffect(() => { setNoticeHandler(setNotice); startGroupSync(); startPush(); startBackup(); }, []);
   // Lien d'invitation ouvert alors que l'appli l'est déjà : on va sur l'onglet Groupe avec ce code.
   const [inviteKey, setInviteKey] = useState(0);

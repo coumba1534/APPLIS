@@ -179,6 +179,8 @@ export interface State {
   backupNoted: boolean;
   /** Rappel du code déjà refait une fois (après 7 jours de lecture ou en entrant dans un groupe). */
   backupReminded?: boolean;
+  /** « Enregistrer dans mon téléphone » a été touché (on ne sait pas si la personne a accepté). */
+  backupKept?: boolean;
   /** Le groupe de lecture dont on fait partie, et la demande en attente. */
   group: GroupState | null;
   groupRequest: GroupRequest | null;

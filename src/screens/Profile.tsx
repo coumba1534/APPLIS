@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { restore } from '../backup';
 import { useStore, update } from '../store';
 import type { Gender } from '../store';
@@ -47,7 +47,7 @@ export function ProfileCard(_: { inGroup?: boolean }) {
 // ---- Code personnel (sauvegarde) ----
 
 /** Envoie le code à soi-même (WhatsApp, Notes…) ou le copie. */
-async function sendCode(code: string) {
+export async function sendCode(code: string) {
   const text = `Mon code personnel Khatm : ${code}\nIl permet de retrouver ma progression sur un nouveau téléphone (Mon profil > Retrouver ma progression).`;
   try {
     if (navigator.share) { await navigator.share({ text }); return; }
@@ -58,33 +58,53 @@ async function sendCode(code: string) {
 /**
  * « Enregistrer dans mon téléphone » : le code est présenté comme un mot de passe,
  * pour que l'iPhone (Trousseau iCloud) ou Android (Google) propose de le garder,
- * puis le propose tout seul dans « Retrouver ma progression » (essai du 16/12/2026).
- * Rien n'est envoyé hors du téléphone : le formulaire n'est jamais réellement envoyé.
+ * puis le propose tout seul dans « Retrouver ma progression ».
+ * Le formulaire est vraiment envoyé (sinon l'iPhone ne propose rien, essai du 16/12/2026),
+ * mais à une adresse que le service worker arrête : rien ne quitte le téléphone, l'appli se rouvre.
  */
-export function KeepCode({ code, onSaved }: { code: string; onSaved?: () => void }) {
+export function KeepCode({ code, name, before, after }: { code: string; name?: string; before?: () => void; after?: () => void }) {
   const s = useStore();
-  const [saved, setSaved] = useState(false);
-  const user = s.name ? `${s.name} · Khatm` : 'Khatm';
-  const submit = async (e: Event) => {
-    e.preventDefault();
+  const who = (name ?? s.name).trim();
+  const user = who ? `${who} · Khatm` : 'Khatm';
+  // Le service worker qui arrête l'envoi est-il là ? (sinon l'envoi partirait sur internet)
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!navigator.serviceWorker?.controller) return;
+    fetch('./garder-le-code').then((r) => r.text()).then((t) => setReady(t === 'ok')).catch(() => {});
+  }, []);
+  const submit = (e: Event) => {
+    // Enregistré juste après le départ de l'envoi : si l'écran changeait avant, le navigateur l'annulerait.
+    const save = () => { before?.(); update({ backupNoted: true, backupKept: true }); };
     // Android (Chrome) : on peut demander directement à enregistrer.
-    try {
-      const PC = (window as unknown as { PasswordCredential?: new (d: object) => Credential }).PasswordCredential;
-      if (PC) await navigator.credentials.store(new PC({ id: user, password: code, name: 'Khatm' }));
-    } catch { /* refusé ou non pris en charge */ }
-    // iPhone : le formulaire qui disparaît après l'envoi déclenche « Enregistrer le mot de passe ? ».
-    setSaved(true);
-    onSaved?.();
+    const PC = (window as unknown as { PasswordCredential?: new (d: object) => Credential }).PasswordCredential;
+    if (PC) {
+      e.preventDefault();
+      save();
+      navigator.credentials.store(new PC({ id: user, password: code, name: 'Khatm' })).then(() => toast('Code enregistré')).catch(() => {});
+      after?.();
+      return;
+    }
+    if (ready) { window.setTimeout(save, 0); return; } // iPhone : envoi réel du formulaire, l'appli se rouvre aussitôt.
+    e.preventDefault();
+    save();
+    toast('Utilisez « Me l\'envoyer » pour garder votre code');
+    after?.();
   };
-  if (saved) return <p class="note keep-done">Si votre téléphone a proposé d'enregistrer le mot de passe, acceptez : il vous proposera ce code tout seul sur un nouveau téléphone.</p>;
   return (
-    <form class="keep-code" method="post" action="#" onSubmit={submit}>
+    <form class="keep-code" method="post" action="./garder-le-code" onSubmit={submit}>
       <input class="kc-field" type="text" name="username" autocomplete="username" value={user} tabIndex={-1} aria-hidden="true" onInput={() => {}} />
       <input class="kc-field" type="password" name="password" autocomplete="new-password" value={code} tabIndex={-1} aria-hidden="true" onInput={() => {}} />
       <button class="btn teal" type="submit">Enregistrer dans mon téléphone</button>
     </form>
   );
 }
+
+/** Retour après « Enregistrer dans mon téléphone » (l'appli s'est rouverte). */
+export const keptReturn = (() => {
+  if (!location.search.includes('code-garde')) return false;
+  history.replaceState(null, '', location.pathname);
+  return true;
+})();
 
 /** Le code personnel, dans « Mon profil ». */
 export function BackupCard() {
@@ -111,7 +131,7 @@ export function BackupNoteCard() {
   const s = useStore();
   if (!s.onboarded || !s.backupCode) return null;
   const inGroup = !!(s.group || s.rgroup || s.sgroup);
-  const reminder = s.backupNoted && !s.backupReminded && (inGroup || (s.readDays ?? []).length >= 7);
+  const reminder = s.backupNoted && !s.backupReminded && !s.backupKept && (inGroup || (s.readDays ?? []).length >= 7);
   if (s.backupNoted && !reminder) return null;
   const close = () => update(reminder ? { backupReminded: true } : { backupNoted: true });
   return (

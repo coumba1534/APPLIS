@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { update, getState, newId, todayISO, addDays, formatDate } from '../store';
 import type { Gender } from '../store';
-import { GenderChoice, RestoreForm } from './Profile';
+import { GenderChoice, RestoreForm, KeepCode, sendCode } from './Profile';
+import { newCode } from '../backup';
 import { ramadanStart } from '../config';
 import { APP_NAME } from '../brand';
 import { allProgrammes, sessionsFor } from '../data/programmes';
@@ -15,6 +16,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState(init.name);
   const [gender, setGender] = useState<Gender | null>(init.gender ?? null);
   const [restoring, setRestoring] = useState(false);
+  // Code personnel donné dès l'accueil, pour que chacun puisse le garder dans son téléphone (16/12/2026).
+  const [bcode] = useState(() => init.backupCode || newCode());
   const [prog, setProg] = useState(init.programmeId);
   const [code, setCode] = useState(init.groupCode);
   const [dur, setDur] = useState<'ramadan' | '30' | '60' | '90' | 'custom'>('30');
@@ -31,14 +34,17 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const chosen = progs.find((p) => p.id === prog) ?? progs[0];
   const sample = portion(days, 1);
 
-  const finish = async (askNotif: boolean) => {
+  const commit = () => {
     update({
-      onboarded: true, name: name.trim(), gender, programmeId: prog, groupCode: code.trim().toUpperCase(),
+      onboarded: true, backupCode: bcode, name: name.trim(), gender, programmeId: prog, groupCode: code.trim().toUpperCase(),
       khatam: { id: newId(), kind: dur === 'ramadan' ? 'ramadan' : 'custom', name: khatamName(dur, days), days, start: dur === 'ramadan' ? ramadanStart() : start, ...(dur === 'ramadan' ? { followsConfig: true } : {}) },
       done: [], sessions: {}, catchPlan: null, askUpTo: ongoing && start < today,
     });
-    if (askNotif && notificationsSupported()) await askNotifications();
-    onDone();
+  };
+  const finish = () => { commit(); onDone(); };
+  const allowReminders = async () => {
+    if (notificationsSupported()) await askNotifications();
+    setStep(5);
   };
 
   const bodies = [
@@ -105,20 +111,30 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <div>{sessionsFor(chosen, sample).map((x) => <div class="setting"><div>{x.label}<small>{pagesLabel(x.pages)}</small></div><b>{x.defaultTime}</b></div>)}</div>
       <p style="font-size:13px">Vous pourrez changer les heures dans l'onglet Réglages.</p>
     </>,
+    <>
+      <h1>Votre code personnel</h1>
+      <p>Il fait revenir toute votre progression si vous changez de téléphone ou réinstallez l'appli : khatm, réglages et groupe.</p>
+      <div class="bcode">{bcode}</div>
+      <KeepCode code={bcode} name={name} before={commit} after={onDone} />
+      <button class="ghost" onClick={() => sendCode(bcode)}>Me l'envoyer (WhatsApp, Notes…)</button>
+      <p class="note">Votre téléphone le gardera avec vos mots de passe et vous le proposera tout seul. Vous le retrouverez aussi dans « Mon profil » (onglet Réglages).</p>
+    </>,
   ];
 
   return (
     <div class="overlay">
       <div class="inner">
-        <div class="steps">{[0, 1, 2, 3, 4].map((i) => <i class={i <= step ? 'on' : ''} />)}</div>
+        <div class="steps">{[0, 1, 2, 3, 4, 5].map((i) => <i class={i <= step ? 'on' : ''} />)}</div>
         <div class="grow">{bodies[step]}</div>
         <div class="actions">
           {step > 0
             ? <button class="link" onClick={() => setStep(step - 1)}>Retour</button>
-            : <button class="link" onClick={() => finish(false)}>Passer</button>}
+            : <button class="link" onClick={finish}>Passer</button>}
           {step < 4
             ? <button class="btn teal" disabled={step === 0 && !gender} onClick={() => setStep(step + 1)}>Continuer</button>
-            : <button class="btn teal" onClick={() => finish(true)}>Autoriser les rappels</button>}
+            : step === 4
+              ? <button class="btn teal" onClick={allowReminders}>Autoriser les rappels</button>
+              : <button class="ghost" onClick={finish}>Plus tard</button>}
         </div>
       </div>
     </div>

@@ -922,5 +922,5 @@ body.gesture-on .rfloat { z-index: 9 }
 /* Code personnel gardé par le téléphone (Trousseau iCloud / Google) : champs présents mais invisibles. */
 .keep-code { display: grid; position: relative; }
 .restore { position: relative; }
-.kc-field { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; margin: 0; clip-path: inset(50%); pointer-events: none; }
+.kc-field.kc-field { position: absolute; left: 0; top: 0; width: 1px !important; height: 1px !important; min-width: 0; min-height: 0; opacity: 0.02; border: 0; padding: 0; margin: 0; box-shadow: none; pointer-events: none; }
 .keep-done { color: var(--teal); }
