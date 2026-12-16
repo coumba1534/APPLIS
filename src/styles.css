@@ -929,3 +929,7 @@ body.gesture-on .rfloat { z-index: 9 }
 .account-card { border-color: var(--teal); }
 .account-info { color: var(--teal); }
 .account-msgs { display: grid; gap: 8px; } .account-msgs:empty { display: none; }
+
+/* Mon profil : valeurs non modifiables (e-mail, genre) */
+.readonly { padding: 12px 14px; border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 16px; word-break: break-all; }
+.profile-card { display: grid; gap: 14px; }

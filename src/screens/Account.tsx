@@ -93,36 +93,47 @@ export function AccountCard() {
   );
 }
 
-/** Dans Réglages › Mon profil. */
-export function AccountProfile() {
+/**
+ * Dans Réglages › Mon profil (même carte que le prénom et le genre, 16/12/2026) : l'e-mail du compte.
+ * Sans compte : le formulaire pour le créer.
+ */
+export function AccountEmailField() {
   const s = useStore();
   const [verified, setVerified] = useState<boolean | null>(null);
   const [sent, setSent] = useState('');
   useEffect(() => { if (s.accountEmail) void emailVerified().then(setVerified); }, [s.accountEmail]);
   if (!s.accountEmail) {
     return (
-      <div class="card account-card">
-        <h3>Mon compte</h3>
+      <div class="field">E-mail
         <p class="note">Pas encore de compte : créez-le pour retrouver votre progression sur un nouveau téléphone.</p>
         <AccountForm replaceWarning female={s.gender !== 'm'} />
       </div>
     );
   }
   return (
-    <div class="card account-card">
-      <h3>Mon compte</h3>
-      <div class="setting"><div>E-mail<small>{s.accountEmail}</small></div></div>
+    <div class="field">E-mail
+      <div class="readonly">{s.accountEmail}</div>
       {verified === false && (
         <p class="note">Adresse pas encore vérifiée : ouvrez le lien de l'e-mail reçu (regardez aussi dans les indésirables). {' '}
           <button class="link" onClick={async () => setSent((await resendVerification()) ? 'E-mail renvoyé.' : 'Pas de connexion, réessayez.')}>Renvoyer l'e-mail</button> {sent}
         </p>
       )}
       {verified === true && <p class="note">Adresse vérifiée ✓</p>}
-      <p class="note">Sur un nouveau téléphone : à la première ouverture, « J'ai déjà un compte : me connecter ». Votre progression est sauvegardée toute seule.</p>
+    </div>
+  );
+}
+
+/** Bas de la carte Mon profil : mot de passe et nouveau téléphone (seulement avec un compte). */
+export function AccountFooter() {
+  const s = useStore();
+  if (!s.accountEmail) return null;
+  return (
+    <>
       <button class="link" style="justify-self:start" onClick={async () => {
         const r = await resetPassword(s.accountEmail!);
         toast(r === 'ok' ? 'E-mail envoyé pour changer le mot de passe' : ACCOUNT_ERRORS[r]);
       }}>Changer mon mot de passe</button>
-    </div>
+      <p class="note">Votre progression est sauvegardée toute seule. Sur un nouveau téléphone : à la première ouverture, « Me connecter ».</p>
+    </>
   );
 }

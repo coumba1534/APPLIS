@@ -1,5 +1,4 @@
 import { ProfileCard } from './Profile';
-import { AccountProfile } from './Account';
 import { pushActive, testPush } from '../push';
 import { useState, useEffect } from 'preact/hooks';
 import { useStore, update, currentDay, setReminderTime, activeTrackId, getTrack, simulateRamadan, setRamadanSetup, formatDate, addDays, todayISO } from '../store';
@@ -77,7 +76,6 @@ export function Reminders() {
       </>)}
       <h2>Mon profil</h2>
       <ProfileCard inGroup={!!(s.group || s.groupRequest || s.rgroup || s.rgroupRequest)} />
-      <AccountProfile />
       <h2>À propos</h2>
       <div class="card about">
         <p><b>{APP_FULL_NAME}</b></p>
