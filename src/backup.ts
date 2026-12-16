@@ -1,54 +1,26 @@
-// Sauvegarde automatique et « code personnel » : sur un nouveau téléphone (ou après une réinstallation),
-// le code fait tout revenir : progression, réglages, groupe (on retrouve le même compte anonyme).
+// Compte Khatm (e-mail + mot de passe, décidé le 16/12/2026, remplace le code personnel) et sauvegarde automatique.
 //
-// La sauvegarde est chiffrée sur le téléphone avec une clé tirée du code, puis rangée dans Firestore
-// (backups/{empreinte du code}). Sans le code, elle est illisible et introuvable.
+// L'appli crée d'abord un compte Firebase anonyme ; « Créer mon compte » lui ajoute l'e-mail et le mot de passe :
+// c'est le même compte, donc groupes et rôle d'admin restent attachés. La progression est rangée dans
+// Firestore accounts/{uid}, que seul ce compte peut lire et écrire (firestore.rules).
+// Sur un nouveau téléphone, « Me connecter » ramène ce compte, puis la progression.
 import { getState, update, subscribe } from './store';
-import { fb, firebaseConfig } from './group';
+import { fb } from './group';
 
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const STATE_KEY = 'khatam-entre-soeurs';
-const AUTH_KEY = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
-
-const enc = new TextEncoder();
-const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
-const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b)));
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-
-export const newCode = () => {
-  const c = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => ALPHABET[b % ALPHABET.length]).join('');
-  return `KHTM-${c.slice(0, 4)}-${c.slice(4)}`;
-};
-/** Code tapé par la personne, remis en forme (minuscules, espaces, tirets oubliés…). */
-export function cleanCode(input: string) {
-  const c = input.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^KHTM/, '');
-  return c.length === 8 ? `KHTM-${c.slice(0, 4)}-${c.slice(4)}` : '';
-}
-
-/** Identifiant de la sauvegarde et clé de chiffrement, tirés du code. */
-async function keysOf(code: string) {
-  const id = hex(await crypto.subtle.digest('SHA-256', enc.encode(`khatm-sauvegarde-id:${code}`)));
-  const raw = await crypto.subtle.digest('SHA-256', enc.encode(`khatm-sauvegarde-cle:${code}`));
-  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
-  return { id, key };
-}
 
 let last = '';
 let timer: number | undefined;
 
 async function save() {
   const s = getState();
-  if (!s.onboarded) return;
-  let code = s.backupCode;
-  if (!code) { code = newCode(); update({ backupCode: code }); }
+  if (!s.onboarded || !s.accountEmail) return;
   try {
     const { db, fs, auth, uid } = await fb();
-    const payload = JSON.stringify({ v: 1, state: getState(), auth: auth.currentUser?.toJSON() ?? null });
+    if (!auth.currentUser?.email) return; // pas encore de compte (sécurité)
+    const payload = JSON.stringify(getState());
     if (payload === last) return;
-    const { id, key } = await keysOf(code);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(payload));
-    await fs.setDoc(fs.doc(db, 'backups', id), { owner: uid, iv: b64(iv), ct: b64(ct), at: fs.serverTimestamp() });
+    await fs.setDoc(fs.doc(db, 'accounts', uid), { state: payload, at: fs.serverTimestamp() });
     last = payload;
   } catch { /* hors connexion : on réessaiera au prochain changement */ }
 }
@@ -61,28 +33,97 @@ export function startBackup() {
   plan(4000);
 }
 
-/**
- * Retrouver une progression avec un code : remplace tout ce qui est sur ce téléphone,
- * reprend le même compte (groupe, rôle d'administratrice), puis recharge l'appli.
- */
-export async function restore(input: string): Promise<'ok' | 'code' | 'introuvable' | 'reseau'> {
-  const code = cleanCode(input);
-  if (!code) return 'code';
+const authMod = () => import('firebase/auth');
+const errCode = (e: unknown) => (e as { code?: string })?.code ?? '';
+
+export type AccountError = 'email' | 'weak' | 'used' | 'wrong' | 'trop' | 'off' | 'reseau';
+export const ACCOUNT_ERRORS: Record<AccountError, string> = {
+  email: 'Cette adresse e-mail ne semble pas correcte.',
+  weak: 'Le mot de passe doit avoir au moins 6 caractères.',
+  used: 'Cette adresse a déjà un compte Khatm : connectez-vous plutôt.',
+  wrong: 'E-mail ou mot de passe incorrect.',
+  trop: 'Trop d\'essais : réessayez dans quelques minutes.',
+  off: 'La création de compte n\'est pas encore ouverte. Réessayez plus tard.',
+  reseau: 'Pas de connexion internet. Réessayez dans un instant.',
+};
+function toError(e: unknown): AccountError {
+  const c = errCode(e);
+  if (c === 'auth/invalid-email' || c === 'auth/missing-email') return 'email';
+  if (c === 'auth/weak-password' || c === 'auth/missing-password') return 'weak';
+  if (c === 'auth/email-already-in-use' || c === 'auth/credential-already-in-use') return 'used';
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'wrong';
+  if (c === 'auth/too-many-requests') return 'trop';
+  if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'off';
+  return 'reseau';
+}
+
+/** « Créer mon compte » : l'e-mail et le mot de passe sont ajoutés au compte de ce téléphone. */
+export async function createAccount(email: string, password: string): Promise<'ok' | AccountError> {
+  email = email.trim().toLowerCase();
   try {
-    const { db, fs, auth } = await fb();
-    const { id, key } = await keysOf(code);
-    const snap = await fs.getDoc(fs.doc(db, 'backups', id));
-    if (!snap.exists()) return 'introuvable';
-    const d = snap.data();
-    const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(d.iv) }, key, unb64(d.ct))));
-    const state = { ...data.state, backupCode: code, backupNoted: true, backupReminded: true };
-    // Le compte de ce téléphone laisse la place à celui de la sauvegarde.
-    await auth.signOut();
+    const { auth } = await fb();
+    const a = await authMod();
+    auth.languageCode = 'fr';
+    const user = auth.currentUser!;
+    if (!user.email) await a.linkWithCredential(user, a.EmailAuthProvider.credential(email, password));
+    update({ accountEmail: auth.currentUser!.email ?? email });
+    void a.sendEmailVerification(auth.currentUser!).catch(() => {});
+    void save();
+    return 'ok';
+  } catch (e) {
+    return toError(e);
+  }
+}
+
+/**
+ * « Me connecter » (nouveau téléphone) : reprend le compte et sa progression, puis recharge l'appli.
+ * 'vide' : le compte existe mais n'a pas encore de progression enregistrée (on continue l'accueil).
+ */
+export async function logIn(email: string, password: string): Promise<'ok' | 'vide' | AccountError> {
+  email = email.trim().toLowerCase();
+  try {
+    const { auth, db, fs } = await fb();
+    const a = await authMod();
+    const cred = await a.signInWithEmailAndPassword(auth, email, password);
+    const snap = await fs.getDoc(fs.doc(db, 'accounts', cred.user.uid));
+    if (!snap.exists()) { update({ accountEmail: email }); return 'vide'; }
+    const state = { ...JSON.parse(snap.data().state as string), accountEmail: email };
     localStorage.setItem(STATE_KEY, JSON.stringify(state));
-    if (data.auth) localStorage.setItem(AUTH_KEY, JSON.stringify(data.auth));
     location.reload();
     return 'ok';
-  } catch {
-    return 'reseau';
+  } catch (e) {
+    return toError(e);
   }
+}
+
+/** « Mot de passe oublié » / « Changer mon mot de passe » : Firebase envoie un e-mail (en français). */
+export async function resetPassword(email: string): Promise<'ok' | AccountError> {
+  try {
+    const { auth } = await fb();
+    const a = await authMod();
+    auth.languageCode = 'fr';
+    await a.sendPasswordResetEmail(auth, email.trim().toLowerCase());
+    return 'ok';
+  } catch (e) {
+    return toError(e);
+  }
+}
+
+/** Adresse vérifiée ? (le lien de l'e-mail de vérification a été ouvert) */
+export async function emailVerified(): Promise<boolean | null> {
+  try {
+    const { auth } = await fb();
+    await auth.currentUser?.reload();
+    return auth.currentUser?.emailVerified ?? null;
+  } catch { return null; }
+}
+
+export async function resendVerification(): Promise<boolean> {
+  try {
+    const { auth } = await fb();
+    const a = await authMod();
+    auth.languageCode = 'fr';
+    await a.sendEmailVerification(auth.currentUser!);
+    return true;
+  } catch { return false; }
 }

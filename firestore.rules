@@ -144,6 +144,13 @@ service cloud.firestore {
 
     // Sauvegardes chiffrées (code personnel). On ne les trouve qu'avec leur identifiant, tiré du code :
     // pas de liste. Seul le propriétaire (le même compte, retrouvé grâce au code) peut les modifier.
+    // Compte Khatm (16/12/2026) : la progression de chaque compte, lisible et modifiable par ce compte seulement.
+    match /accounts/{uid} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['state', 'at'])
+        && request.resource.data.state is string && request.resource.data.state.size() < 900000;
+    }
     match /backups/{id} {
       allow get: if signedIn();
       allow create: if signedIn() && request.resource.data.owner == me()

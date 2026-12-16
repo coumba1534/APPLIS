@@ -1,5 +1,5 @@
 // Service worker : l'appli et le texte du Coran restent disponibles sans connexion.
-const VERSION = 'v83';
+const VERSION = 'v84';
 const CACHE = `khatam-${VERSION}`;
 // Chemins relatifs à l'emplacement du service worker (racine du site ou sous-dossier).
 const ROOT = new URL('./', self.location).href;
@@ -25,12 +25,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-  // « Enregistrer dans mon téléphone » (code personnel) : un vrai envoi de formulaire, pour que l'iPhone
-  // propose « Enregistrer le mot de passe ? ». Il s'arrête ici : rien ne quitte le téléphone, on revient à l'appli.
-  if (url.origin === self.location.origin && url.pathname.endsWith('/garder-le-code')) {
-    event.respondWith(req.method === 'POST' ? Response.redirect(ROOT + '?code-garde', 303) : new Response('ok'));
-    return;
-  }
   if (req.method !== 'GET') return;
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (url.origin !== self.location.origin && !isFont) return;

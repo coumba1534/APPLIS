@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { update, getState, newId, todayISO, addDays, formatDate } from '../store';
 import type { Gender } from '../store';
-import { GenderChoice, RestoreForm, KeepCode, sendCode } from './Profile';
-import { newCode } from '../backup';
+import { GenderChoice } from './Profile';
+import { AccountForm } from './Account';
 import { ramadanStart } from '../config';
 import { APP_NAME } from '../brand';
 import { allProgrammes, sessionsFor } from '../data/programmes';
@@ -16,8 +16,6 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState(init.name);
   const [gender, setGender] = useState<Gender | null>(init.gender ?? null);
   const [restoring, setRestoring] = useState(false);
-  // Code personnel donné dès l'accueil, pour que chacun puisse le garder dans son téléphone (16/12/2026).
-  const [bcode] = useState(() => init.backupCode || newCode());
   const [prog, setProg] = useState(init.programmeId);
   const [code, setCode] = useState(init.groupCode);
   const [dur, setDur] = useState<'ramadan' | '30' | '60' | '90' | 'custom'>('30');
@@ -36,7 +34,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
   const commit = () => {
     update({
-      onboarded: true, backupCode: bcode, name: name.trim(), gender, programmeId: prog, groupCode: code.trim().toUpperCase(),
+      onboarded: true, name: name.trim(), gender, programmeId: prog, groupCode: code.trim().toUpperCase(),
       khatam: { id: newId(), kind: dur === 'ramadan' ? 'ramadan' : 'custom', name: khatamName(dur, days), days, start: dur === 'ramadan' ? ramadanStart() : start, ...(dur === 'ramadan' ? { followsConfig: true } : {}) },
       done: [], sessions: {}, catchPlan: null, askUpTo: ongoing && start < today,
     });
@@ -54,8 +52,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <label class="field">Votre prénom<input type="text" value={name} placeholder="Ex. Aminata ou Moussa" autocomplete="given-name" onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label>
       <div class="field">Vous êtes<GenderChoice value={gender} onChange={setGender} /></div>
       {!restoring
-        ? <button class="link" style="justify-self:start" onClick={() => setRestoring(true)}>Vous avez déjà utilisé Khatm ? Retrouver ma progression</button>
-        : <RestoreForm onCancel={() => setRestoring(false)} />}
+        ? <button class="link" style="justify-self:start" onClick={() => setRestoring(true)}>Vous avez déjà un compte Khatm ? Me connecter</button>
+        : <div class="card"><AccountForm mode="login" female={gender !== 'm'} onCreated={() => setRestoring(false)} /></div>}
       <p class="note">Pour les groupes : ils ne sont pas mixtes. Un groupe de sœurs n'accueille que des sœurs, un groupe de frères que des frères. Ce choix ne pourra pas être modifié.</p>
     </>,
     <>
@@ -112,12 +110,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <p style="font-size:13px">Vous pourrez changer les heures dans l'onglet Réglages.</p>
     </>,
     <>
-      <h1>Votre code personnel</h1>
-      <p>Il fait revenir toute votre progression si vous changez de téléphone ou réinstallez l'appli : khatm, réglages et groupe.</p>
-      <div class="bcode">{bcode}</div>
-      <KeepCode code={bcode} name={name} before={commit} after={onDone} />
-      <button class="ghost" onClick={() => sendCode(bcode)}>Me l'envoyer (WhatsApp, Notes…)</button>
-      <p class="note">Votre téléphone le gardera avec vos mots de passe et vous le proposera tout seul. Vous le retrouverez aussi dans « Mon profil » (onglet Réglages).</p>
+      <h1>Votre compte Khatm</h1>
+      <p>Il garde toute votre progression : si vous changez de téléphone ou réinstallez l'appli, vous retrouvez tout (khatm, réglages, groupes) avec votre e-mail et votre mot de passe.</p>
+      {getState().accountEmail
+        ? <p class="note">Compte : {getState().accountEmail} ✓</p>
+        : <AccountForm female={gender !== 'm'} onCreated={finish} />}
+      <p class="note">Votre e-mail sert seulement à retrouver votre compte : pas de publicité, rien n'est partagé.</p>
     </>,
   ];
 
@@ -129,12 +127,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         <div class="actions">
           {step > 0
             ? <button class="link" onClick={() => setStep(step - 1)}>Retour</button>
-            : <button class="link" onClick={finish}>Passer</button>}
+            : <button class="link" onClick={() => setStep(5)}>Passer</button>}
           {step < 4
             ? <button class="btn teal" disabled={step === 0 && !gender} onClick={() => setStep(step + 1)}>Continuer</button>
             : step === 4
               ? <button class="btn teal" onClick={allowReminders}>Autoriser les rappels</button>
-              : <button class="ghost" onClick={finish}>Plus tard</button>}
+              : getState().accountEmail ? <button class="btn teal" onClick={finish}>Commencer</button> : null}
         </div>
       </div>
     </div>

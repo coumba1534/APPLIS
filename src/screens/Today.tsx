@@ -18,7 +18,8 @@ import { InstallCard } from './InstallCard';
 import { RecoverKhatam } from './Recover';
 import { RamadanBanner } from './RamadanBanner';
 import { Moon } from './RamadanArt';
-import { GenderCard, BackupNoteCard } from './Profile';
+import { GenderCard } from './Profile';
+import { AccountCard } from './Account';
 import { useLive } from '../group';
 import { sharedFacts, Alerts, MyJuz } from './Shared';
 import { juzVerses } from '../data/quran';
@@ -84,7 +85,7 @@ export function Today(props: Props) {
   return (
     <>
       <GenderCard />
-      <BackupNoteCard />
+      <AccountCard />
       {s.khatamEnded && <KhatamEnded onNewKhatam={props.onNewKhatam} />}
       {s.ramadanEnded && (
         <div class="card ramadan-end">
