@@ -177,6 +177,8 @@ export interface State {
   /** Code personnel de sauvegarde (KHTM-XXXX-XXXX), et s'il a été noté. */
   backupCode: string;
   backupNoted: boolean;
+  /** Rappel du code déjà refait une fois (après 7 jours de lecture ou en entrant dans un groupe). */
+  backupReminded?: boolean;
   /** Le groupe de lecture dont on fait partie, et la demande en attente. */
   group: GroupState | null;
   groupRequest: GroupRequest | null;

@@ -75,7 +75,7 @@ export async function restore(input: string): Promise<'ok' | 'code' | 'introuvab
     if (!snap.exists()) return 'introuvable';
     const d = snap.data();
     const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(d.iv) }, key, unb64(d.ct))));
-    const state = { ...data.state, backupCode: code, backupNoted: true };
+    const state = { ...data.state, backupCode: code, backupNoted: true, backupReminded: true };
     // Le compte de ce téléphone laisse la place à celui de la sauvegarde.
     await auth.signOut();
     localStorage.setItem(STATE_KEY, JSON.stringify(state));

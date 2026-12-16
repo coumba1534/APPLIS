@@ -918,3 +918,9 @@ body.gesture-on .rfloat { z-index: 9 }
 .today-shared .ts-line { font-size: 13.5px }
 .free-take { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px }
 .free-take h3 { font-size: 16px }
+
+/* Code personnel gardé par le téléphone (Trousseau iCloud / Google) : champs présents mais invisibles. */
+.keep-code { display: grid; position: relative; }
+.restore { position: relative; }
+.kc-field { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; margin: 0; clip-path: inset(50%); pointer-events: none; }
+.keep-done { color: var(--teal); }

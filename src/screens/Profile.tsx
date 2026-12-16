@@ -55,6 +55,37 @@ async function sendCode(code: string) {
   } catch { /* partage annulé */ }
 }
 
+/**
+ * « Enregistrer dans mon téléphone » : le code est présenté comme un mot de passe,
+ * pour que l'iPhone (Trousseau iCloud) ou Android (Google) propose de le garder,
+ * puis le propose tout seul dans « Retrouver ma progression » (essai du 16/12/2026).
+ * Rien n'est envoyé hors du téléphone : le formulaire n'est jamais réellement envoyé.
+ */
+export function KeepCode({ code, onSaved }: { code: string; onSaved?: () => void }) {
+  const s = useStore();
+  const [saved, setSaved] = useState(false);
+  const user = s.name ? `${s.name} · Khatm` : 'Khatm';
+  const submit = async (e: Event) => {
+    e.preventDefault();
+    // Android (Chrome) : on peut demander directement à enregistrer.
+    try {
+      const PC = (window as unknown as { PasswordCredential?: new (d: object) => Credential }).PasswordCredential;
+      if (PC) await navigator.credentials.store(new PC({ id: user, password: code, name: 'Khatm' }));
+    } catch { /* refusé ou non pris en charge */ }
+    // iPhone : le formulaire qui disparaît après l'envoi déclenche « Enregistrer le mot de passe ? ».
+    setSaved(true);
+    onSaved?.();
+  };
+  if (saved) return <p class="note keep-done">Si votre téléphone a proposé d'enregistrer le mot de passe, acceptez : il vous proposera ce code tout seul sur un nouveau téléphone.</p>;
+  return (
+    <form class="keep-code" method="post" action="#" onSubmit={submit}>
+      <input class="kc-field" type="text" name="username" autocomplete="username" value={user} tabIndex={-1} aria-hidden="true" onInput={() => {}} />
+      <input class="kc-field" type="password" name="password" autocomplete="new-password" value={code} tabIndex={-1} aria-hidden="true" onInput={() => {}} />
+      <button class="btn teal" type="submit">Enregistrer dans mon téléphone</button>
+    </form>
+  );
+}
+
 /** Le code personnel, dans « Mon profil ». */
 export function BackupCard() {
   const s = useStore();
@@ -64,25 +95,37 @@ export function BackupCard() {
       <h3>Mon code personnel</h3>
       <p class="note">Votre progression est sauvegardée toute seule. Sur un nouveau téléphone, ou si vous réinstallez l'appli, ce code fait tout revenir : khatm, réglages et groupe.</p>
       {s.backupCode ? <div class="bcode">{s.backupCode}</div> : <p class="note">Code en préparation… (il faut une connexion internet)</p>}
-      {s.backupCode && <button class="btn teal" onClick={() => sendCode(s.backupCode)}>Me l'envoyer</button>}
+      {s.backupCode && <KeepCode code={s.backupCode} />}
+      {s.backupCode && <button class="ghost" onClick={() => sendCode(s.backupCode)}>Me l'envoyer (WhatsApp, Notes…)</button>}
       <p class="note">Gardez-le pour vous, comme un mot de passe : sans lui, la progression ne peut pas être retrouvée.</p>
       {!restoring ? <button class="link" onClick={() => setRestoring(true)}>Retrouver une progression avec un code</button> : <RestoreForm onCancel={() => setRestoring(false)} replaceWarning />}
     </div>
   );
 }
 
-/** Une seule fois, sur l'écran Aujourd'hui : noter son code. */
+/**
+ * Sur l'écran Aujourd'hui : noter son code, une première fois, puis un rappel unique
+ * après 7 jours de lecture ou en entrant dans un groupe (« la progression compte »).
+ */
 export function BackupNoteCard() {
   const s = useStore();
-  if (!s.onboarded || !s.backupCode || s.backupNoted) return null;
+  if (!s.onboarded || !s.backupCode) return null;
+  const inGroup = !!(s.group || s.rgroup || s.sgroup);
+  const reminder = s.backupNoted && !s.backupReminded && (inGroup || (s.readDays ?? []).length >= 7);
+  if (s.backupNoted && !reminder) return null;
+  const close = () => update(reminder ? { backupReminded: true } : { backupNoted: true });
   return (
     <div class="card backup-card">
-      <h3>Notez votre code personnel</h3>
-      <p>Il permet de retrouver toute votre progression si vous changez de téléphone ou réinstallez l'appli.</p>
+      <h3>{reminder ? 'Votre progression compte' : 'Notez votre code personnel'}</h3>
+      <p>{reminder
+        ? (inGroup ? 'Vous lisez avec un groupe : gardez bien votre code. ' : 'Déjà plusieurs jours de lecture, machallah ! Gardez bien votre code. ')
+          + 'Il fait tout revenir si vous changez de téléphone ou réinstallez l\'appli.'
+        : 'Il permet de retrouver toute votre progression si vous changez de téléphone ou réinstallez l\'appli.'}</p>
       <div class="bcode">{s.backupCode}</div>
+      <KeepCode code={s.backupCode} />
       <div class="actions-row">
-        <button class="btn teal" onClick={() => sendCode(s.backupCode)}>Me l'envoyer</button>
-        <button class="ghost" onClick={() => update({ backupNoted: true })}>C'est noté</button>
+        <button class="ghost" onClick={() => sendCode(s.backupCode)}>Me l'envoyer</button>
+        <button class="ghost" onClick={close}>C'est noté</button>
       </div>
       <p class="note">Vous le retrouverez à tout moment dans « Mon profil » (onglet Réglages).</p>
     </div>
@@ -92,13 +135,17 @@ export function BackupNoteCard() {
 /** Saisir un code pour retrouver sa progression. */
 export function RestoreForm({ onCancel, replaceWarning = false }: { onCancel: () => void; replaceWarning?: boolean }) {
   const [code, setCode] = useState('');
+  const [show, setShow] = useState(false);
   const [state, setState] = useState<'' | 'busy' | 'code' | 'introuvable' | 'reseau'>('');
   return (
     <div class="restore">
+      {/* Champ « identifiant » discret : avec le champ mot de passe, l'iPhone propose le code enregistré. */}
+      <input class="kc-field" type="text" name="username" autocomplete="username" tabIndex={-1} aria-hidden="true" />
       <label class="field">Votre code personnel
-        <input type="text" value={code} placeholder="KHTM-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck={false}
+        <input type={show ? 'text' : 'password'} name="password" value={code} placeholder="KHTM-XXXX-XXXX" autocapitalize="characters" autocomplete="current-password" spellcheck={false}
           onInput={(e) => setCode((e.target as HTMLInputElement).value)} />
       </label>
+      <p class="note">Votre téléphone peut proposer le code s'il l'a enregistré : touchez le champ. <button class="link" type="button" onClick={() => setShow(!show)}>{show ? 'Masquer' : 'Afficher'} le code</button></p>
       {replaceWarning && <p class="note">Attention : la progression de ce téléphone sera remplacée par celle du code.</p>}
       {state === 'code' && <p class="block-msg">Ce code n'a pas le bon format : il ressemble à KHTM-7Q4F-2MZX.</p>}
       {state === 'introuvable' && <p class="block-msg">Aucune sauvegarde ne correspond à ce code. Vérifiez-le, lettre par lettre.</p>}
