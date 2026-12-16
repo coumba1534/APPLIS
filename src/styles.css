@@ -947,3 +947,25 @@ body.gesture-on .rfloat { z-index: 9 }
 .ghost.wide { width: 100%; }
 .del-account { justify-self: center; margin-top: 8px; }
 .del-card { display: grid; gap: 10px; }
+
+/* Page des liens d'e-mail du compte (vérification, nouveau mot de passe) : ActionPage.tsx */
+.ap-hero { padding-bottom: 70px }
+.ap-hero .ip-in { justify-items: center }
+.ap main { margin-top: -48px; padding-bottom: 40px; position: relative }
+.ap-card { background: var(--pp); border: 1px solid var(--ln); border-radius: 20px; padding: 24px 20px; display: grid; gap: 12px; box-shadow: 0 14px 34px rgba(12,42,37,.12) }
+.ap-card h1 { font-size: 27px; color: var(--ik) }
+.ap-card p { margin: 0; color: var(--ik) }
+.ap-card .ap-note { color: var(--gr); font-weight: 700 }
+.ap-wait { color: var(--mu) }
+.ap-ok { width: 54px; height: 54px; border-radius: 50%; background: var(--gr); display: grid; place-items: center }
+.ap-ok svg { width: 30px; height: 30px; fill: none; stroke: var(--sd); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.ap-form { display: grid; gap: 8px; margin-top: 4px }
+.ap-form label { display: grid; gap: 6px; font-weight: 700; font-size: 15px }
+.ap-form .pwd-wrap input { width: 100%; font-size: 16px; padding: 12px 46px 12px 12px; border: 1.5px solid var(--ln); border-radius: 12px; background: #fff; color: var(--ik) }
+.ap-form .pwd-wrap input:focus { outline: 2px solid var(--gr); outline-offset: 1px }
+.ap-hint { font-size: 13.5px; color: var(--mu) !important }
+.ap-msg { min-height: 0; color: #A23A2A; font-size: 14.5px }
+.ap-msg:empty { display: none }
+.ap-btn { font: 700 17px "Atkinson Hyperlegible", system-ui, sans-serif; border: 0; border-radius: 14px; padding: 14px 18px; background: var(--gr); color: var(--sd); cursor: pointer; text-align: center; text-decoration: none; display: block; min-height: 48px }
+.ap-btn:disabled { opacity: .6 }
+.ap-btn.ghost { background: transparent; color: var(--gr); border: 1.5px solid var(--gr) }
