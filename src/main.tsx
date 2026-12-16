@@ -5,6 +5,7 @@ import { ActionPage, actionParams } from './screens/ActionPage';
 import { isStandalone } from './device';
 import './styles.css';
 import './nozoom';
+import './keyboard';
 import { applyTheme } from './theme';
 
 applyTheme();
