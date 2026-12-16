@@ -1,0 +1,146 @@
+<title>Vérifications avant le lancement</title>
+<meta name="claude:search" content="Liste à cocher des vérifications à faire avant l'ouverture au public de l'appli Khatm al-Qur'an : textes religieux, Ramadan, essais sur iPhone, nom de domaine et stores. Chaque point se coche et une barre montre l'avancement. Ressemble à une checklist de lancement.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Atkinson+Hyperlegible:wght@400;700&family=Amiri&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4EEE2,#0E1A17);--card:light-dark(#FFFCF6,#15241F);--ink:light-dark(#163A33,#E6EFEA);--muted:light-dark(#5F6F69,#9DB1AA);--line:light-dark(#E3D8C3,#263B34);--green:light-dark(#1F5C52,#6FC1AE);--gold:light-dark(#B57A1E,#E2AE5A);--hero:#1F5C52;--heroink:#F6EEDD}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--hero);color:var(--heroink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.4rem);padding-bottom:2rem}
+.in{max-width:760px;margin:0 auto}
+h1{font:700 clamp(30px,6vw,44px)/1.05 Fraunces,Georgia,serif;margin:0 0 10px}
+header p{margin:0;opacity:.88;max-width:60ch}
+.prog{margin-top:22px;display:grid;gap:8px}
+.bar{height:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#E2AE5A;border-radius:99px;transition:width .4s}
+.prog b{font-size:15px}
+main{padding-block:26px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 8px;margin-bottom:18px}
+h2{font:700 21px/1.2 Fraunces,Georgia,serif;margin:0 0 4px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+h2 small{font:700 13px "Atkinson Hyperlegible",sans-serif;color:var(--muted);white-space:nowrap}
+.lead{color:var(--muted);font-size:14.5px;margin:0 0 8px}
+label{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;min-height:44px}
+label:first-of-type{border-top:0}
+input[type=checkbox]{appearance:none;width:24px;height:24px;border:2px solid var(--green);border-radius:7px;margin:1px 0 0;display:grid;place-content:center;cursor:pointer;background:transparent}
+input[type=checkbox]:checked{background:var(--green)}
+input[type=checkbox]:checked::after{content:"";width:11px;height:6px;border:solid var(--card);border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.t b{display:block}
+.t span{display:block;color:var(--muted);font-size:14.5px}
+.ar{font:20px/1.7 Amiri,serif;direction:rtl;display:block;color:var(--ink)}
+label:has(input:checked) .t b{text-decoration:line-through;text-decoration-color:var(--gold);opacity:.65}
+.who{display:inline-block;font-size:12px;font-weight:700;color:var(--gold);margin-left:6px}
+.save{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+.save.on{opacity:.92}
+@media(prefers-reduced-motion:reduce){.bar i,.save{transition:none}}
+</style>
+
+<header class="band"><div class="in">
+  <h1>Vérifications avant le lancement</h1>
+  <p>Tout ce qui reste à vérifier pour Khatm al-Qur'an avant de l'ouvrir au public. Cochez au fur et à mesure : vos coches sont gardées dans cette page.</p>
+  <div class="prog"><b id="count">0 sur 0</b><div class="bar"><i id="fill"></i></div></div>
+</div></header>
+
+<main class="band"><div class="in" id="list"></div></main>
+<div class="save" id="save" role="status"></div>
+
+<script type="application/json" id="data">
+[
+ {"t":"1. Les « Rabb » écrits en noir","l":"Dans ces versets, rabb désigne un homme ou un astre, pas Allah : il n'est donc pas en rouge. À confirmer, par exemple avec une oustaza ou un oustaz. Ouvrez aussi chaque page dans Lire pour voir le rendu.","i":[
+  ["r6-76","6:76 · l'étoile","Ibrahim face à l'étoile","هَٰذَا رَبِّي"],
+  ["r6-77","6:77 · la lune","1re occurrence seulement ; la 2e (celui qui guide) reste en rouge","هَٰذَا رَبِّي"],
+  ["r6-78","6:78 · le soleil","","هَٰذَا رَبِّي"],
+  ["r12-23","12:23 · son maître","","إِنَّهُۥ رَبِّيٓ أَحۡسَنَ مَثۡوَايَ"],
+  ["r12-41","12:41 · son maître, le roi","","فَيَسۡقِي رَبَّهُۥ خَمۡرٗا"],
+  ["r12-42","12:42 · le roi (deux fois)","","ٱذۡكُرۡنِي عِندَ رَبِّكَ … ذِكۡرَ رَبِّهِۦ"],
+  ["r12-50","12:50 · le roi","1re occurrence seulement ; la 2e (إِنَّ رَبِّي) reste en rouge","ٱرۡجِعۡ إِلَىٰ رَبِّكَ"],
+  ["r79-24","79:24 · parole de Pharaon","","أَنَا۠ رَبُّكُمُ ٱلۡأَعۡلَىٰ"]
+ ]},
+ {"t":"2. Les versets du jour","l":"Affichés sur Aujourd'hui quand on n'a pas de khatm en cours, ou quand il est en pause. Le texte vient de sources vérifiées : seul le choix du verset est à juger.","i":[
+  ["d54-17","54:17 · Al-Qamar",""],["d17-9","17:9 · Al-Isra",""],["d38-29","38:29 · Sad",""],
+  ["d2-152","2:152 · Al-Baqara",""],["d94-5","94:5 · Ash-Sharh",""],["d96-1","96:1 · Al-Alaq",""],
+  ["d10-57","10:57 · Yunus",""],["d47-24","47:24 · Muhammad",""],["d29-69","29:69 · Al-Ankabut",""],
+  ["d33-41","33:41 · Al-Ahzab",""],["d2-45","2:45 · Al-Baqara",""],["d39-53","39:53 · Az-Zumar",""],
+  ["d2-186","2:186 · Al-Baqara",""]
+ ]},
+ {"t":"3. Les autres textes","l":"","i":[
+  ["f-accepte","Les « Qu'Allah l'accepte »","En fin de khatm, de groupe, de khatm partagé et de Ramadan"],
+  ["f-voeux","Les deux vœux de fin du Ramadan","Écran « Machallah, prénom »"],
+  ["f-2-127","Le verset 2:127 de l'écran de fin du Ramadan",""],
+  ["f-juz","Débuts des juz 4 (3:93) et 11 (9:93)","Placés comme sur votre mushaf papier, sur la marque ۞"]
+ ]},
+ {"t":"4. Ramadan","l":"","i":[
+  ["ram-date","Date du 1er jour","Pour l'instant le 8 février 2027 (estimation). À corriger à l'annonce de la lune : il suffit de me la donner."],
+  ["ram-mosq","Programme des mosquées","Les 29 points de départ, si vous le trouvez : je l'ajoute."]
+ ]},
+ {"t":"5. Avant l'ouverture au public","l":"","i":[
+  ["p-essai","Essai complet sur iPhone avec un compte de test","Accueil, création du compte, khatm, rappels, groupe, déconnexion, suppression du compte"],
+  ["p-partage","Retour de votre sœur sur le khatm partagé",""],
+  ["p-logo","Le logo apparaît sur l'écran d'accueil après réinstallation",""],
+  ["p-test","Retirer les outils de test dans Réglages","À me demander : je le fais"]
+ ]},
+ {"t":"6. Le jour du domaine","l":"","i":[
+  ["n-achat","Acheter khatmalquran.app sur Cloudflare","Vous"],
+  ["n-msg","M'envoyer un message pour les réglages Cloudflare et GitHub","Vous, je vous guide"],
+  ["n-fb","Autoriser le domaine dans Firebase","Vous : Authentication › Paramètres › Domaines autorisés"],
+  ["n-moi","Notifications, liens de l'appli, Confidentialité et kit","Moi"],
+  ["n-reinst","Réinstaller l'appli depuis khatmalquran.app, puis « Me connecter »","Vous, après le changement"]
+ ]},
+ {"t":"7. Plus tard : les stores","l":"","i":[
+  ["s-nom","Choisir le nom affiché sur la fiche Apple","Le vôtre ou celui d'une structure"],
+  ["s-apple","Créer le compte Apple Developer",""]
+ ]}
+]
+</script>
+<script>
+{
+const S = JSON.parse(document.getElementById('data').textContent);
+let done = {};
+const list = document.getElementById('list'), saveEl = document.getElementById('save');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw() {
+  list.innerHTML = S.map((sec, k) => {
+    const n = sec.i.filter((x) => done[x[0]]).length;
+    return `<section><h2>${esc(sec.t)}<small id="s${k}">${n}/${sec.i.length}</small></h2>${sec.l ? `<p class="lead">${esc(sec.l)}</p>` : ''}${sec.i.map(([id, b, d, ar]) => `<label><input type="checkbox" id="${id}" ${done[id] ? 'checked' : ''}><span class="t"><b>${esc(b)}</b>${ar ? `<span class="ar">${esc(ar)}</span>` : ''}${d ? `<span dir="auto">${esc(d)}</span>` : ''}</span></label>`).join('')}</section>`;
+  }).join('');
+  totals();
+}
+function totals() {
+  const all = S.flatMap((s) => s.i), n = all.filter((x) => done[x[0]]).length;
+  document.getElementById('count').textContent = `${n} sur ${all.length} vérifié${n > 1 ? 's' : ''}`;
+  document.getElementById('fill').style.width = (100 * n / all.length) + '%';
+  S.forEach((sec, k) => { const e = document.getElementById('s' + k); if (e) e.textContent = sec.i.filter((x) => done[x[0]]).length + '/' + sec.i.length; });
+}
+function flash(t) { saveEl.textContent = t; saveEl.classList.add('on'); clearTimeout(flash.h); flash.h = setTimeout(() => saveEl.classList.remove('on'), 2200); }
+let art = null, readOnly = false, timer = null;
+try { const l = JSON.parse(localStorage.getItem('khatm-verifs') || 'null'); if (l) done = l; } catch {}
+async function boot() {
+  try {
+    const r = await fetch('etat.json', { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') { done = j; draw(); } }
+  } catch {}
+}
+list.addEventListener('change', (e) => {
+  const c = e.target; if (!c.matches('input[type=checkbox]')) return;
+  if (c.checked) done[c.id] = 1; else delete done[c.id];
+  totals();
+  try { localStorage.setItem('khatm-verifs', JSON.stringify(done)); } catch {}
+  clearTimeout(timer); timer = setTimeout(save, 1500);
+});
+async function save() {
+  if (readOnly) return;
+  if (!art) { flash('Gardé sur cet appareil'); return; }
+  try { await art.publish({ 'etat.json': JSON.stringify(done) }); flash('Enregistré ✓'); }
+  catch (err) {
+    if (err?.code === 'not_writer' || err?.code === 'not_granted' || err?.code === 'capability_disabled') { readOnly = true; flash('Gardé sur cet appareil seulement'); }
+    else if (err?.code !== 'conflict') flash('Pas enregistré, réessayez');
+  }
+}
+draw(); boot();
+window.claude?.use?.('artifact').then((a) => { art = a; }).catch(() => {});
+}
+</script>
