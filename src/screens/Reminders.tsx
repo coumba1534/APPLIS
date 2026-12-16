@@ -44,7 +44,7 @@ export function Reminders() {
             )}
           </>
         ) : perm === 'denied' ? (
-          <p>Les notifications sont bloquées. Autorisez-les dans les réglages du téléphone pour cette appli.</p>
+          <p>Les rappels sont bloqués sur ce téléphone. Pour les activer : {isIOS() ? 'Réglages de l\'iPhone › Notifications › Khatm › Autoriser les notifications' : 'réglages du téléphone › Applications › Khatm › Notifications'}.</p>
         ) : (
           <button class="btn teal" onClick={() => askNotifications().then((p) => { setPerm(p); toast(p === 'granted' ? 'Rappels autorisés' : 'Rappels non autorisés'); })}>Autoriser les rappels</button>
         )}

@@ -933,3 +933,4 @@ body.gesture-on .rfloat { z-index: 9 }
 /* Mon profil : valeurs non modifiables (e-mail, genre) */
 .readonly { padding: 12px 14px; border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 16px; word-break: break-all; }
 .profile-card { display: grid; gap: 14px; }
+.notif-card { border-color: var(--teal); }
