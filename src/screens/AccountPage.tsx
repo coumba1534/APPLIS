@@ -4,18 +4,18 @@ import { useState } from 'preact/hooks';
 import { useStore } from '../store';
 import { ProfileCard } from './Profile';
 import { logOut, deleteAccount, adminBlock } from '../backup';
+import { BigSheet } from './BigSheet';
 
 export function AccountPage({ onClose }: { onClose: () => void }) {
   const s = useStore();
   return (
-    <div class="overlay account-page" role="dialog" aria-label="Mon compte">
-      <div class="inner">
-        <div class="row"><h1>Mon compte</h1><button class="close" aria-label="Fermer" onClick={onClose}>✕</button></div>
+    <BigSheet title="Mon compte" onClose={onClose}>
+      <div class="account-page">
         <ProfileCard />
         {s.accountEmail && <LogOut />}
         {s.accountEmail && <DeleteAccount />}
       </div>
-    </div>
+    </BigSheet>
   );
 }
 

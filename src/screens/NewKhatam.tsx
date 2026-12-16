@@ -4,6 +4,7 @@ import { ramadanStart, useConfig } from '../config';
 import { portion, dayLabel, clampDays, MAX_DAYS, MIN_DAYS } from '../data/khatam';
 import { refText } from '../data/quran';
 import { toast } from '../ui';
+import { BigSheet } from './BigSheet';
 
 type Choice = 'ramadan' | '30' | '60' | '90' | 'custom';
 
@@ -56,9 +57,8 @@ export function NewKhatam({ onClose, onStarted, preselect }: { onClose: () => vo
   };
 
   return (
-    <div class="overlay" role="dialog" aria-label="Nouveau khatm">
-      <div class="inner">
-        <div class="row"><h1>Nouveau khatm</h1><button class="close" aria-label="Fermer" onClick={onClose}>✕</button></div>
+    <BigSheet title="Nouveau khatm" okLabel="Annuler" onClose={onClose}>
+      <div class="bs-stack">
         <p>Choisissez la durée. Le Coran est découpé en parts égales, en unités traditionnelles (juz, hizb, ½ hizb).</p>
 
         <div class="choices" role="group" aria-label="Durée">
@@ -97,10 +97,9 @@ export function NewKhatam({ onClose, onStarted, preselect }: { onClose: () => vo
         {inProgress && <p class="note warn">Votre khatm en cours ({s.done.length}/{s.khatam?.days} jours lus) sera gardé dans l'historique comme interrompu.</p>}
 
         <div class="actions">
-          <button class="link" onClick={onClose}>Annuler</button>
           <button class="btn teal" onClick={go}>Commencer ce khatm</button>
         </div>
       </div>
-    </div>
+    </BigSheet>
   );
 }
