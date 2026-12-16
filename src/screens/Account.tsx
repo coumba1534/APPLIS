@@ -50,13 +50,19 @@ export function AccountForm({ mode: initial = 'create', onCreated, replaceWarnin
           placeholder="exemple@gmail.com" onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
       </label>
       <label class="field">{create ? 'Choisissez un mot de passe' : 'Mot de passe'}
-        <input type={show ? 'text' : 'password'} name="password" value={pwd} autocomplete={create ? 'new-password' : 'current-password'} autocapitalize="off" spellcheck={false}
-          onInput={(e) => setPwd((e.target as HTMLInputElement).value)} />
+        <span class="pwd-wrap">
+          <input type={show ? 'text' : 'password'} name="password" value={pwd} autocomplete={create ? 'new-password' : 'current-password'} autocapitalize="off" spellcheck={false}
+            onInput={(e) => setPwd((e.target as HTMLInputElement).value)} />
+          <button class="pwd-eye" type="button" aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={show}
+            onClick={(e) => { e.preventDefault(); setShow(!show); }}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+              {show && <path d="M4 4l16 16" />}
+            </svg>
+          </button>
+        </span>
       </label>
-      <div class="pwd-row">
-        {create && <span class="note">6 caractères au moins</span>}
-        <button class="link" type="button" onClick={() => setShow(!show)}>{show ? 'Masquer' : 'Afficher'} le mot de passe</button>
-      </div>
+      {create && <p class="note pwd-hint">6 caractères au moins</p>}
       {/* Place fixe pour les messages : sinon l'écran réutiliserait un bouton à la place d'un autre. */}
       <div class="account-msgs">
         {replaceWarning && !create && <p class="note">Attention : la progression de ce téléphone sera remplacée par celle du compte.</p>}

@@ -89,6 +89,8 @@ Idée qu'on lui a proposée (fréquente dans les groupes WhatsApp) : les 30 juz 
 
 ## Page d'installation et invitation par code (décidées le 26/11, **mises en place le 30/11/2026 à sa demande**, avant le domaine)
 
+- Bouton (16/12/2026, à sa demande, « Installer » seul prêtait à confusion) : « Installer Khatm al-Qur'an sur votre écran d'accueil ». Logo absent de l'écran d'accueil à sa réinstallation du 16/12 : fichiers en ligne corrects ; adresse des icônes passée à `?v=c2` (+ `sizes="180x180"`) pour forcer l'iPhone à les recharger.
+
 - `src/screens/InstallPage.tsx` (styles `.ip-*`), choisie dans `src/main.tsx` : hors appli installée (`isStandalone`), seulement cette page (choix A), sans écran d'ouverture. `localStorage['khatm-navigateur']='1'` permet d'utiliser l'appli dans le navigateur (tests Playwright : à mettre dans les scripts). Bandeau Ramadan seulement pendant l'annonce (`ramadanVisible`). Android : bouton « Installer Khatm » direct quand Chrome le permet. Ordinateur : phrase pour Chrome/Edge/Safari.
 - Invitations (`shareInvite` dans `Group.tsx`) : texte + lien de l'appli (sans `#CODE`) + « Groupe › Rejoindre un groupe › code ».
 
@@ -116,6 +118,7 @@ Idée qu'on lui a proposée (fréquente dans les groupes WhatsApp) : les 30 juz 
 - Tests : règles `accounts/{uid}` sur l'émulateur (`scratchpad/emu/acc-rules.mjs`) ; parcours `scratchpad/acc/e2e.mjs` (accueil + création, connexion sur un 2e téléphone avec groupe retrouvé en admin, mauvais mot de passe, oublié, ancien utilisateur, adresse déjà prise). Anciennes sauvegardes `backups/{…}` (code) laissées dans Firestore, plus utilisées.
 - Plus tard, avec l'App Store : « Se connecter avec Apple ». Confidentialité mise à jour (e-mail).
 - Avant le changement de logo (réinstallation) : vérifier que le compte est créé, puis « Me connecter » après réinstallation.
+- 16/12/2026 : elle a activé E-mail/Mot de passe et publié les règles ; connexion vérifiée par elle sur iPhone. Œil dans le champ mot de passe (`.pwd-eye`, à sa demande). « Se connecter avec Google » discuté : peu fiable dans une appli web installée sur iPhone ; recommandé avec l'App Store (Apple oblige alors « Se connecter avec Apple » aussi) ; essai possible plus tard via les Outils de test. Page d'installation : « sans compte » remplacé par « sans abonnement » ; **le kit de communication (visuels, vidéos) dit encore « Sans compte » : à refaire si elle le veut**.
 
 ## Communication (01/12/2026)
 

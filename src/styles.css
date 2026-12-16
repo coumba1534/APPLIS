@@ -922,8 +922,10 @@ body.gesture-on .rfloat { z-index: 9 }
 /* Compte Khatm (e-mail + mot de passe) */
 .account-form { display: grid; gap: 10px; }
 .account-form .link { justify-self: start; }
-.pwd-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: -4px; }
-.pwd-row .link { margin-left: auto; font-size: 13px; }
+.pwd-wrap { position: relative; display: block; }
+.pwd-wrap input { width: 100%; padding-right: 48px; }
+.pwd-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; background: none; border: 0; color: var(--muted, #5b6b66); padding: 0; cursor: pointer; }
+.pwd-hint { margin-top: -6px; }
 .account-card { border-color: var(--teal); }
 .account-info { color: var(--teal); }
 .account-msgs { display: grid; gap: 8px; } .account-msgs:empty { display: none; }

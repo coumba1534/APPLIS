@@ -61,8 +61,8 @@ export function InstallPage() {
             {Array.from({ length: 30 }, (_, i) => <span style={{ animationDelay: `${(i * 0.035).toFixed(2)}s` }}><Lune f={Math.min(1, (i + 1) / 15)} lit={i < 6 ? '#D9A441' : 'rgba(241,217,166,.28)'} dark="rgba(244,234,214,.08)" /></span>)}
             <div class="ip-lbl">Une lune de plus à chaque jour lu, jusqu'au khatm</div>
           </div>
-          <a class="ip-cta" href="#installer" onClick={toSteps}>Installer Khatm<small>gratuit · 3 gestes · 30 secondes</small></a>
-          <div class="ip-free">Sans publicité · sans compte · marche sans internet</div>
+          <a class="ip-cta" href="#installer" onClick={toSteps}>Installer Khatm al-Qur'an sur votre écran d'accueil<small>gratuit · 3 gestes · 30 secondes</small></a>
+          <div class="ip-free">Sans publicité · sans abonnement · marche sans internet</div>
         </div>
       </section>
 
@@ -126,7 +126,7 @@ export function InstallPage() {
               <ol class="ip-steps">
                 {canPromptInstall() && (
                   <li><div class="ip-st"><span>Touchez simplement ce bouton :</span>
-                    <button class="ip-cta small" onClick={() => void promptInstall()}>Installer Khatm</button></div></li>
+                    <button class="ip-cta small" onClick={() => void promptInstall()}>Installer Khatm al-Qur'an sur votre écran d'accueil</button></div></li>
                 )}
                 <li><div class="ip-st"><span>Dans <b>Chrome</b>, touchez le menu <b>⋮</b> en haut à droite.</span>
                   <div class="ip-shot"><span class="ip-ui hl">⋮</span></div>
@@ -145,7 +145,7 @@ export function InstallPage() {
           {!appleMobile && !/android/i.test(navigator.userAgent) && (
             <p class="ip-desk">Sur ordinateur : dans Chrome ou Edge, touchez l'icône d'installation à droite de la barre d'adresse. Sur Mac avec Safari : Fichier › Ajouter au Dock.</p>
           )}
-          <div class="ip-trust"><span>Gratuit</span><span>Sans publicité</span><span>Sans compte</span><span>Hors connexion</span><span>Se met à jour toute seule</span></div>
+          <div class="ip-trust"><span>Gratuit</span><span>Sans publicité</span><span>Sans abonnement</span><span>Hors connexion</span><span>Se met à jour toute seule</span></div>
         </div>
       </section>
 
@@ -154,13 +154,13 @@ export function InstallPage() {
           <details><summary>Et pendant le Ramadan ?</summary><p>À l'approche du Ramadan, l'appli vous propose le khatm du Ramadan : le Coran en entier en 29 nuits, seul ou en groupe. Votre khatm habituel se met en pause pendant le mois, puis reprend tout seul après l'Aïd.</p></details>
           <details><summary>Comment l'avoir sur mon téléphone ?</summary><p>Khatm s'installe depuis cette page, sur l'écran d'accueil, en 3 gestes. Elle s'ouvre et fonctionne comme une appli, et se met à jour toute seule.</p></details>
           <details><summary>Ça marche sans internet ?</summary><p>Oui. Après la première ouverture, le Coran, la traduction et votre programme restent sur le téléphone. Internet sert seulement aux groupes, à la sauvegarde et aux rappels.</p></details>
-          <details><summary>C'est vraiment gratuit ?</summary><p>Oui, entièrement : pas de publicité, pas d'abonnement, pas de compte à créer.</p></details>
+          <details><summary>C'est vraiment gratuit ?</summary><p>Oui, entièrement : pas de publicité, pas d'abonnement. Un simple compte (votre e-mail) garde votre progression si vous changez de téléphone.</p></details>
           <details><summary>Et mes données ?</summary><p>Votre progression reste sur votre téléphone. Seul ce qui sert aux groupes et à la sauvegarde (chiffrée) est envoyé. <a href="confidentialite.html">Tout est expliqué ici.</a></p></details>
           <p class="ip-foot">Une question ? khatmalquran@gmail.com</p>
         </div>
       </section>
 
-      <div class={`ip-sticky ${away ? 'away' : ''}`}><a class="ip-cta" href="#installer" onClick={toSteps}>Installer Khatm · gratuit</a></div>
+      <div class={`ip-sticky ${away ? 'away' : ''}`}><a class="ip-cta" href="#installer" onClick={toSteps}>Installer Khatm al-Qur'an sur votre écran d'accueil</a></div>
     </div>
   );
 }
