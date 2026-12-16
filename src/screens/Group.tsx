@@ -72,34 +72,50 @@ export function Group() {
   if (mode?.form === 'join') return <JoinForm onCancel={() => { setPendingCode(''); setMode(null); }} onSent={(slot) => { setPendingCode(''); setMode(null); setView(slot); }} />;
 
   const hasShared = !!(s.sgroup || s.sgroupRequest);
+  const hasReading = !!(s.group || s.groupRequest);
   const reading = s.group
     ? <><GroupView slot="group" />{!hasShared && !inRamadanMonth() && <SharedOffer onMode={setMode} />}</>
     : s.groupRequest ? <Pending slot="group" /> : <ReadingHome onMode={setMode} />;
   const shared = s.sgroup ? <SharedView /> : <Pending slot="sgroup" />;
-  // Plusieurs groupes : un onglet par groupe (Ramadan, groupe de lecture, khatm partagé).
+  // Annonce du Ramadan (ou demande en attente) tant qu'on n'est pas dans un groupe du Ramadan.
+  const ramadanBlock = !s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />);
+  const offerReading = !hasReading && !inRamadanMonth() && <ReadingOffer onMode={setMode} />;
+  // Un onglet par groupe, seulement quand on est dans plusieurs groupes (16/12/2026) :
+  // avec un seul groupe, il s'affiche directement, avec en bas de quoi rejoindre l'autre type.
   const tabs: [GroupSlot, string][] = [];
   if (s.rgroup) tabs.push(['rgroup', '🌙 Ramadan']);
-  tabs.push(['group', s.group ? 'Groupe de lecture' : 'Lecture']);
+  if (hasReading) tabs.push(['group', 'Groupe de lecture']);
   if (hasShared) tabs.push(['sgroup', 'Khatm partagé']);
-  const cur = tabs.some(([t]) => t === view) ? view : tabs[0][0];
   if (tabs.length > 1) {
+    const cur = tabs.some(([t]) => t === view) ? view : tabs[0][0];
     return (
       <>
         <div class="seg slot-tabs" role="tablist">
           {tabs.map(([t, label]) => <button aria-pressed={cur === t} onClick={() => setView(t)}>{label}</button>)}
         </div>
-        {cur === 'rgroup' ? <GroupView slot="rgroup" /> : cur === 'sgroup' ? shared : <>
-          {!s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />)}
-          {reading}
-        </>}
+        {cur === 'rgroup' ? <><GroupView slot="rgroup" />{offerReading}</>
+          : cur === 'sgroup' ? <>{!hasReading && ramadanBlock}{shared}{offerReading}</>
+          : <>{ramadanBlock}{reading}</>}
       </>
     );
   }
+  if (s.rgroup) return <><GroupView slot="rgroup" />{offerReading}</>;
+  if (hasShared) return <>{ramadanBlock}{shared}{offerReading}</>;
+  return <>{ramadanBlock}{reading}</>;
+}
+
+/** Dans un khatm partagé (ou un groupe du Ramadan) sans groupe de lecture : on peut aussi en rejoindre un. */
+function ReadingOffer({ onMode }: { onMode: (m: Mode) => void }) {
+  const s = useStore();
   return (
-    <>
-      {s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />}
-      {reading}
-    </>
+    <div class="card shared-offer">
+      <h3>Groupe de lecture</h3>
+      <p class="note">{s.gender === 'f' ? 'Chacune' : 'Chacun'} lit tout le Coran, ensemble, au même rythme. En plus de votre {s.sgroup || s.sgroupRequest ? 'khatm partagé' : 'groupe du Ramadan'}.</p>
+      <div class="actions-row">
+        <button class="ghost" onClick={() => onMode({ form: 'create', purpose: 'reading', share: false })}>Créer</button>
+        <button class="ghost" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre</button>
+      </div>
+    </div>
   );
 }
 
