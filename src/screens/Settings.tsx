@@ -185,7 +185,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div class="st" role="dialog" aria-label={titles[view]} {...handlers}>
+    <div class="st st-soft" role="dialog" aria-label={titles[view]} {...handlers}>
       <div class="st-in" key={view} ref={inner}>
         <div class="st-bar">
           <button class="st-back" aria-label="Retour" onClick={back}><BackIcon /></button>
