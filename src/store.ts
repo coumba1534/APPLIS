@@ -23,7 +23,7 @@ import { ramadanStart, ramadanName, ramadanEnd, ramadanTest, setRamadanTest, day
 export type CatchPlan = SpreadPlan;
 /** Clé spéciale dans `sessions` : « J'ai lu jusqu'à… » arrêté au milieu d'une séance (numéro absolu du dernier verset lu). */
 export const UPTO_KEY = 'u';
-export interface ReaderPrefs { script: string; size: number; spacing: number | null; paper: boolean; french: boolean; layout?: 'scroll' | 'page' }
+export interface ReaderPrefs { script: string; size: number; spacing: number | null; paper: boolean; french: boolean; layout?: 'scroll' | 'page'; frSize?: number }
 
 /** 'shared' : khatm partagé d'un groupe (les 30 juz répartis), gardé seulement dans l'historique : ce n'est pas un khatm personnel. */
 export type KhatamKind = 'ramadan' | 'custom' | 'group' | 'shared';

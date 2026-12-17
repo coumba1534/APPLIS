@@ -224,7 +224,7 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .verse { width: 100%; min-width: 0; border: 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); background: transparent; text-align: right; padding: 10px 8px; border-radius: 12px; display: grid; gap: 6px }
 .verse .ar { font-family: var(--qf, var(--quran)); font-size: var(--qs); line-height: var(--lh, 2.1); direction: rtl }
 .verse .num { font-family: var(--arabic); color: var(--saffron); white-space: nowrap }
-.verse .fr { direction: ltr; text-align: left; color: var(--muted); font-size: 14px }
+.verse .fr { direction: ltr; text-align: left; color: var(--muted); font-size: var(--fs, 14px) }
 .verse .fr b { color: var(--saffron); font-size: 12px; margin-right: 4px }
 .verse.marked { background: var(--saffron-soft) }
 .verse { scroll-margin-top: calc(var(--top-h, 64px) + 104px) }
@@ -480,12 +480,6 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .ibtn svg { width: 20px; height: 20px }
 .ibtn.on { background: var(--saffron-soft); color: var(--saffron); border-color: transparent }
 .immersive .rbar { padding-bottom: 10px }
-.rfloat { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 4px; background: var(--teal); border-radius: 999px; padding: 5px; box-shadow: 0 8px 22px -6px rgba(10, 40, 30, .5); transition: transform .25s ease, opacity .25s ease }
-.rfloat.hide { transform: translate(-50%, 140%); opacity: 0; pointer-events: none }
-.rfloat button { border: 0; border-radius: 999px; background: transparent; color: var(--on-teal); font: 700 13px var(--display); padding: 8px 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; opacity: .85 }
-.rfloat button[aria-pressed="true"] { background: var(--saffron-soft); color: var(--saffron); opacity: 1 }
-.rfloat svg { width: 16px; height: 16px }
-.focus .rfloat { display: none }
 .verse { cursor: pointer; text-align: right }
 .verse .vh { display: flex; align-items: center; gap: 8px; direction: ltr }
 .verse .ref { font: 700 11.5px var(--body); color: var(--teal); background: var(--teal-soft); border-radius: 999px; padding: 2px 9px; font-variant-numeric: tabular-nums }
@@ -848,7 +842,6 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 
 /* Pouce des gestes du mode Page (11/12/2026, choix A) : une seule fois, au premier passage en mode Page. */
 .gesture-hint { position: fixed; inset: 0; z-index: 8; background: rgba(8, 22, 19, .78); opacity: 0; transition: opacity .35s ease; touch-action: none }
-body.gesture-on .rfloat { z-index: 9 }
 .gesture-hint.show { opacity: 1 }
 .gh-cap { position: absolute; left: 8%; right: 8%; top: 24%; text-align: center; color: #fff; font-size: 22px; font-weight: 700; line-height: 1.25; opacity: 0; transition: opacity .3s; text-shadow: 0 1px 8px rgba(0, 0, 0, .5) }
 .gh-cap.show { opacity: 1 }
@@ -987,3 +980,42 @@ body.gesture-on .rfloat { z-index: 9 }
 .bs-body p { margin: 0; color: var(--muted) }
 .bs-stack { display: flex; flex-direction: column; gap: 16px }
 @media (prefers-reduced-motion: reduce) { .bs, .bs-backdrop { animation: none } }
+
+/* Fenêtre « Aa » de Lire (17/12/2026, maquette https://claude.ai/artifact/4ThSAy4djDuxt3ZNu5Sq9H) */
+.bs.compact { top: auto; max-height: calc(100% - env(safe-area-inset-top, 0px) - 70px) }
+.bs-backdrop.compact { background: rgba(8, 20, 17, .22) }
+.aa { display: grid; gap: 18px }
+.aa-lbl { font: 600 13px var(--body); color: var(--muted); margin: 0 0 8px; letter-spacing: 0; text-transform: none }
+.aa-prev { background: var(--bg); border-radius: 16px; padding: 14px 12px; text-align: center; display: grid; gap: 4px; justify-items: center; min-height: 72px; align-content: center }
+.aa-prev.paper { background: var(--paper); color: var(--paper-ink) }
+.aa-prev .ar { font-family: var(--qf); font-size: var(--qs); line-height: var(--lh); direction: rtl }
+.aa-prev .fr { font-size: var(--fs, 14px); color: var(--muted); line-height: 1.4 }
+.aa-prev small { font-size: 12px; color: var(--muted) }
+.aa-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.aa-tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.aa-tile { border: 1.5px solid var(--line); background: none; border-radius: 14px; padding: 8px 6px; display: grid; gap: 6px; justify-items: center; color: var(--ink); font: 600 13px var(--body); min-height: 44px; cursor: pointer }
+.aa-tile[aria-pressed="true"] { border: 2px solid var(--teal); background: var(--teal-soft); padding: 7.5px 5.5px }
+.aa-mini { width: 100%; height: 58px; border-radius: 9px; background: var(--bg); display: grid; align-content: center; gap: 6px; padding: 0 10px }
+.aa-mini i { display: block; height: 4px; border-radius: 3px; background: var(--muted); opacity: .45 }
+.aa-mini.pg { background: #F6EEDC; border: 2px solid #C9A86A; gap: 3px; padding: 6px 14px }
+.aa-mini.pg i { height: 2.5px; background: #2B2416; opacity: .55 }
+.aa-mini.pg.big { width: 46%; height: 92px }
+.aa-word { font-size: 24px; line-height: 1.5; direction: rtl }
+.aa-th { width: 100%; height: 40px; border-radius: 9px; display: grid; place-items: center; font: 18px "KFGQPC Hafs", serif; border: 1px solid rgba(0, 0, 0, .08) }
+.aa-th.clair { background: #FBFCFA; color: #14302B }
+.aa-th.papier { background: #F6EEDC; color: #2B2416 }
+.aa-th.sombre { background: #0B1513; color: #E4EEEA; border-color: rgba(255, 255, 255, .1) }
+.aa-range { display: flex; align-items: center; gap: 12px }
+.aa-range span { color: var(--muted); opacity: .75; width: 20px; text-align: center; font-family: "KFGQPC Hafs", serif }
+.aa-range .s { font-size: 15px } .aa-range .l { font-size: 24px }
+.aa-range .fr { font-family: var(--body) } .aa-range .s.fr { font-size: 13px } .aa-range .l.fr { font-size: 20px }
+.aa-range input { flex: 1; -webkit-appearance: none; appearance: none; height: 32px; background: none; margin: 0; cursor: pointer; --v: 50% }
+.aa-range input::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--saffron) var(--v), var(--line) var(--v)) }
+.aa-range input::-moz-range-track { height: 2px; border-radius: 2px; background: var(--line) }
+.aa-range input::-moz-range-progress { height: 2px; background: var(--saffron) }
+.aa-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -9px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--saffron); box-shadow: 0 1px 3px rgba(0, 0, 0, .18) }
+.aa-range input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--saffron) }
+.aa-range input:focus-visible { outline: 2px solid var(--saffron); outline-offset: 4px; border-radius: 4px }
+.aa-grp { display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 10px }
+.aa-tg { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; font: 600 15px var(--body); cursor: pointer }
+.aa-link { border: 0; background: none; color: var(--muted); font: 14px var(--body); text-decoration: underline; padding: 8px; justify-self: center; cursor: pointer }

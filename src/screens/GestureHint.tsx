@@ -3,19 +3,19 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 /**
  * Pouce qui montre les gestes du mode Page (choix A de la maquette, 11/12/2026) :
  * écran assombri, glisser vers la droite (page suivante), vers la gauche (page précédente),
- * vers le haut (barre d'options), puis toucher la page (mode focus, point doré animé). Affiché une fois, au premier passage en mode Page ;
+ * puis toucher la page (mode focus, point doré animé). Affiché une fois, au premier passage en mode Page ;
  * « Revoir les gestes » (réglages Aa) le rejoue ; toucher l'écran le ferme.
+ * Le glissement vers le haut (barre flottante) a été retiré avec la barre le 17/12/2026.
  */
-type Props = { onUpSwipe: () => void; onDone: () => void };
+type Props = { onDone: () => void };
 
 const CAPTIONS = [
   ['Glissez pour tourner la page', 'vers la droite : page suivante'],
   ['Glissez pour tourner la page', 'vers la gauche : page précédente'],
-  ['Glissez vers le haut', 'pour afficher les options'],
   ['Touchez la page', 'pour le mode focus · encore pour revenir'],
 ] as const;
 
-export function GestureHint({ onUpSwipe, onDone }: Props) {
+export function GestureHint({ onDone }: Props) {
   const hand = useRef<SVGSVGElement>(null);
   const ring = useRef<SVGCircleElement>(null);
   const trail = useRef<HTMLDivElement>(null);
@@ -77,16 +77,8 @@ export function GestureHint({ onUpSwipe, onDone }: Props) {
       setStep(1);
       if (!await swipe(W * 0.72, y, W * 0.25, y)) return;
       setStep(-1);
-      if (!await wait(300)) return;
-      setStep(2);
-      for (let k = 0; k < 2; k++) {
-        if (!await swipe(W * 0.5, H * 0.74, W * 0.5, H * 0.48)) return;
-        onUpSwipe();
-        if (!await wait(k === 0 ? 500 : 0)) return;
-      }
-      setStep(-1);
       if (!await wait(500)) return;
-      setStep(3);
+      setStep(2);
       if (!await tap()) return;
       setStep(-1); setShown(false);
       if (!await wait(350)) return;

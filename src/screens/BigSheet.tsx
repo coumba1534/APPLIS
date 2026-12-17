@@ -2,12 +2,14 @@
 // de « Mon compte » et « Nouveau khatm ») : petite barre grise, titre et « OK » en haut ; on ferme en la faisant
 // glisser vers le bas (depuis le haut, ou depuis le contenu quand il est tout en haut), en touchant l'écran
 // visible au-dessus, ou avec « OK ».
+// `compact` (fenêtre « Aa » de Lire, 17/12/2026) : sans titre ni bouton, hauteur selon le contenu, voile léger
+// pour voir le texte changer derrière.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function BigSheet({ title, label, okLabel = 'OK', onClose, children }: { title: string; label?: string; okLabel?: string; onClose: () => void; children: ComponentChildren }) {
+export function BigSheet({ title, label, okLabel = 'OK', compact, onClose, children }: { title?: string; label?: string; okLabel?: string; compact?: boolean; onClose: () => void; children: ComponentChildren }) {
   const panel = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const drag = useRef<{ y0: number; t0: number; dy: number; on: boolean; fromTop: boolean } | null>(null);
@@ -61,12 +63,12 @@ export function BigSheet({ title, label, okLabel = 'OK', onClose, children }: { 
   };
 
   return (
-    <div class={'bs-backdrop' + (closing ? ' out' : '')} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div class="bs" role="dialog" aria-modal="true" aria-label={label ?? title} ref={panel}
+    <div class={'bs-backdrop' + (compact ? ' compact' : '') + (closing ? ' out' : '')} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div class={'bs' + (compact ? ' compact' : '')} role="dialog" aria-modal="true" aria-label={label ?? title} ref={panel}
         onTouchStart={start} onTouchMove={move} onTouchEnd={end} onTouchCancel={end}>
         <div class="bs-top">
           <span class="bs-grab" aria-hidden="true" />
-          <div class="bs-head"><h1>{title}</h1><button class="bs-ok" onClick={close}>{okLabel}</button></div>
+          {title && <div class="bs-head"><h1>{title}</h1><button class="bs-ok" onClick={close}>{okLabel}</button></div>}
         </div>
         <div class="bs-body">{children}</div>
       </div>

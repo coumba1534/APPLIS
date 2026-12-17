@@ -9,17 +9,20 @@ import { toast, useSwipeClose } from '../ui';
 import { PageView } from './PageView';
 import { GestureHint } from './GestureHint';
 import { ColoredAyah } from './QuranText';
-import { setTheme } from '../theme';
+import { setTheme, isDark } from '../theme';
+import { BigSheet } from './BigSheet';
 import { Unwan } from './Unwan';
 
 export const SCRIPTS = [
-  { id: 'medine', font: '"KFGQPC Hafs"', name: 'Mushaf de Médine', desc: 'Écriture officielle du Complexe Roi Fahd', text: 'ar-hafs' as const, size: 2 },
-  { id: 'classique', font: '"Scheherazade New"', name: 'Classique', desc: 'Proche du mushaf de Médine' },
-  { id: 'moderne', font: '"Noto Naskh Arabic"', name: 'Moderne posée', desc: 'Lettres nettes, très lisible', spacing: 2.4, size: -2 },
+  { id: 'medine', font: '"KFGQPC Hafs"', name: 'Mushaf de Médine', short: 'Médine', desc: 'Écriture officielle du Complexe Roi Fahd', text: 'ar-hafs' as const, size: 2 },
+  { id: 'classique', font: '"Scheherazade New"', name: 'Classique', short: 'Classique', desc: 'Proche du mushaf de Médine' },
+  { id: 'moderne', font: '"Noto Naskh Arabic"', name: 'Moderne posée', short: 'Moderne', desc: 'Lettres nettes, très lisible', spacing: 2.4, size: -2 },
 ];
 
 /** Tailles du texte proposées en mode défilement (en pixels). */
 const SIZES = [18, 20, 23, 26, 29, 32, 36, 40, 44];
+/** Tailles du français (17/12/2026 : réglable à part, curseur de la fenêtre « Aa »). */
+const FR_SIZES = [12, 14, 16, 18, 20];
 const nearestLevel = (size: number) => SIZES.reduce((best, v, i) => (Math.abs(v - size) < Math.abs(SIZES[best] - size) ? i : best), 0);
 
 export type ReaderTarget = { mode: 'juz'; juz: number } | { mode: 'sura'; sura: number } | { mode: 'page'; page: number };
@@ -164,7 +167,7 @@ export function Reader({ target, setTarget, onTitle, start = 'resume' }: {
   const center = useRef(win.c);
   center.current = win.c;
   /** Mesures des pages pour l'affichage en cours (écriture, taille, espacement, traduction, largeur). */
-  const hKey = `${prefs.paper ? 1 : 0}|${textKind}|${prefs.size + (script.size ?? 0)}|${prefs.spacing ?? script.spacing ?? 2.1}|${prefs.french && fr ? 1 : 0}|${typeof window !== 'undefined' ? window.innerWidth : 0}`;
+  const hKey = `${prefs.paper ? 1 : 0}|${textKind}|${prefs.size + (script.size ?? 0)}|${prefs.spacing ?? script.spacing ?? 2.1}|${prefs.french && fr ? prefs.frSize ?? 14 : 0}|${typeof window !== 'undefined' ? window.innerWidth : 0}`;
   const sizes = sizesFor(hKey);
   /** Mesures faites en arrière-plan, appliquées quand on ne défile pas (pour ne pas gêner le défilement). */
   const dirty = useRef(false);
@@ -231,20 +234,8 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
 /** Fenêtre « Aller à » ouverte, et menu ⋯ d'un verset (numéro absolu). */
   const [goto, setGoto] = useState(false);
   const [verseMenu, setVerseMenu] = useState<number | null>(null);
-  /** Barre flottante du bas : masquée quand on descend dans la lecture, visible quand on remonte. */
-  const [floatHidden, setFloatHidden] = useState(false);
-  // Barre flottante (décidé le 11/12/2026) : elle ne reste jamais affichée longtemps.
-  // Mode Page : page fixe ; la barre se montre 3 s à l'ouverture, revient 2 s en glissant vers le haut, part en glissant vers le bas.
-  // Défilement : elle revient quand on remonte, part quand on descend, et s'efface seule 2 s après le dernier mouvement vers le haut.
-  // À l'ouverture du mode Page, quand elle s'efface, une bulle explique le mode focus (2 s, à chaque passage en mode Page, jusqu'au premier usage du mode focus).
-  const floatTimer = useRef(0);
-  const showFloat = useRef((ms: number, then?: () => void) => {
-    setFloatHidden(false);
-    window.clearTimeout(floatTimer.current);
-    floatTimer.current = window.setTimeout(() => { setFloatHidden(true); then?.(); }, ms);
-  }).current;
-  const hideFloat = useRef(() => { window.clearTimeout(floatTimer.current); setFloatHidden(true); }).current;
-  useEffect(() => () => window.clearTimeout(floatTimer.current), []);
+  // La barre flottante du bas (Défilement / Page / FR) a été retirée le 17/12/2026 : tout se règle dans « Aa ».
+  // À l'ouverture du mode Page, une bulle explique le mode focus (2 s, à chaque passage en mode Page, jusqu'au premier usage du mode focus).
   const [focusTip, setFocusTip] = useState(false);
   useEffect(() => {
     if (!focusTip) return;
@@ -264,17 +255,17 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   }, [gesture]);
   const focusTipAfter = () => { if (!getState().focusHintSeen) setFocusTip(true); };
   useEffect(() => {
-    if (!pageMode) { setGesture(false); showFloat(3000); return; }
-    if (!getState().gestureHintSeen) { hideFloat(); setGesture(true); return; }
+    if (!pageMode) { setGesture(false); return; }
+    if (!getState().gestureHintSeen) { setGesture(true); return; }
     // La bulle ne s'affiche plus une fois le mode focus utilisé (focusHintSeen : mis à vrai au premier passage en focus).
-    showFloat(3000, focusTipAfter);
+    const t = window.setTimeout(focusTipAfter, 1200);
+    return () => clearTimeout(t);
   }, [pageMode]);
   const gestureDone = () => {
     update({ gestureHintSeen: true });
-    setGesture(false);
-    showFloat(1700); // le pouce a déjà montré le mode focus : pas de bulle juste après
+    setGesture(false); // le pouce a déjà montré le mode focus : pas de bulle juste après
   };
-  useEffect(() => { if (focusMode) { hideFloat(); setFocusTip(false); } }, [focusMode]);
+  useEffect(() => { if (focusMode) setFocusTip(false); }, [focusMode]);
 
   /** Bas de la barre d'outils : c'est là que commence la zone de lecture. */
   const barBottom = () => (document.querySelector('.tools')?.getBoundingClientRect().bottom ?? 0);
@@ -407,7 +398,6 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     /** Dernier verset en haut de l'écran pas encore enregistré. */
     let pending: number | null = null;
     const flush = () => { window.clearTimeout(saveTimer); if (pending !== null) { update({ readerAbs: pending }); pending = null; } };
-    let lastY = window.scrollY;
     let idleTm = 0;
     const onScroll = () => {
       if (queued) return;
@@ -415,7 +405,6 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
       requestAnimationFrame(() => {
         queued = false;
         const y = window.scrollY;
-        if (Math.abs(y - lastY) > 12) { if (y > lastY) hideFloat(); else showFloat(2000); lastY = y; }
         // Dessiner les pages autour de celle qui est à l'écran.
         lastScroll.current = Date.now();
         const list = listRef.current;
@@ -463,10 +452,11 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     '--qf': `${script.font}, "Scheherazade New", serif`,
     '--qs': `${prefs.size + (script.size ?? 0)}px`,
     '--lh': String(prefs.spacing ?? script.spacing ?? 2.1),
+    '--fs': `${prefs.frSize ?? 14}px`,
   };
   const setPrefs = (p: Partial<typeof prefs>) => {
     // Changement d'affichage en défilement : on retiendra le verset en haut de l'écran pour y revenir exactement.
-    if (!pageMode && anchor.current && ('french' in p || 'size' in p || 'spacing' in p || 'script' in p)) restore.current = { ...anchor.current };
+    if (!pageMode && anchor.current && ('french' in p || 'size' in p || 'spacing' in p || 'script' in p || 'frSize' in p)) restore.current = { ...anchor.current };
     update({ reader: { ...prefs, ...p } });
   };
   const level = nearestLevel(prefs.size);
@@ -487,7 +477,6 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   }, [focusMode]);
 
   // Fenêtres du bas (réglages, menu d'un verset) : on peut les fermer en les faisant glisser vers le bas.
-  const settingsSwipe = useSwipeClose(() => setPanel(false));
   const verseSwipe = useSwipeClose(() => setVerseMenu(null));
 
 
@@ -617,22 +606,13 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
 
       {!pageMode && <ScrollMark page={curPage} juz={curJuz} onJump={jumpToPage} />}
 
-      {gesture && pageMode && <GestureHint onUpSwipe={() => showFloat(900)} onDone={gestureDone} />}
+      {gesture && pageMode && <GestureHint onDone={gestureDone} />}
       {focusTip && pageMode && (
         <div class="focus-tip" aria-live="polite">
           <span class="ft-tap" aria-hidden="true"><i /></span>
           <span>Touchez la page<br />pour passer en <b>mode focus</b></span>
         </div>
       )}
-      <div class={`rfloat ${floatHidden ? 'hide' : ''}`} role="group" aria-label="Affichage">
-        <button aria-pressed={!pageMode} onClick={() => setLayout('scroll')}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14" /></svg>Défilement
-        </button>
-        <button aria-pressed={pageMode} onClick={() => setLayout('page')}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2" /></svg>Page
-        </button>
-        {!pageMode && <button aria-pressed={prefs.french} aria-label="Traduction française" onClick={() => setPrefs({ french: !prefs.french })}>FR</button>}
-      </div>
 
       {goto && <GoTo cur={{ sura: curSura, juz: curJuz, page: curPage }} bookmark={s.bookmark}
         onClose={() => setGoto(false)}
@@ -668,68 +648,81 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
         );
       })()}
 
-      {panel && (
-        <div class="sheet-backdrop" onClick={() => setPanel(false)}>
-          <div class="sheet" role="dialog" aria-label="Réglages de lecture" onClick={(e) => e.stopPropagation()} {...settingsSwipe}>
-            <div class="sheet-head">
-              <b>Réglages de lecture</b>
-              <button class="close" aria-label="Fermer" onClick={() => setPanel(false)}>✕</button>
-            </div>
-            <div class="prow"><span>Mode de lecture</span><div class="seg">
-              <button aria-pressed={!pageMode} onClick={() => setLayout('scroll')}>Défilement</button>
-              <button aria-pressed={pageMode} onClick={() => setLayout('page')}>Page</button>
-            </div></div>
-            {pageMode ? (
-              <p class="note">En mode page, le Coran s'affiche exactement comme le mushaf de Médine imprimé : 15 lignes par page, dans l'écriture du Complexe Roi Fahd. Glissez vers la droite pour la page suivante.</p>
-            ) : (
-              <>
-                <b style="font-size:14px">Écriture</b>
-                <div class="scripts">
-                  {SCRIPTS.map((x) => (
-                    <button class="script" aria-pressed={x.id === script.id} onClick={() => setPrefs({ script: x.id, spacing: null })}>
-                      <span class="smp" style={{ fontFamily: x.font }}><ColoredAyah text={BISMILLAH} s={1} n={1} /></span><b>{x.name}</b><small>{x.desc}</small>
-                    </button>
-                  ))}
-                </div>
-                <div class="size-box">
-                  <div class="prow"><span>Taille du texte</span>
-                    <div class="size-ctl">
-                      <button class="ghost" aria-label="Texte plus petit" disabled={level === 0} onClick={() => setPrefs({ size: SIZES[level - 1] })}>A−</button>
-                      <span class="size-val" aria-live="polite">{level + 1} / {SIZES.length}</span>
-                      <button class="ghost" aria-label="Texte plus grand" disabled={level === SIZES.length - 1} onClick={() => setPrefs({ size: SIZES[level + 1] })}>A+</button>
-                    </div>
+      {panel && (() => {
+        // Fenêtre « Aa » (maquette https://claude.ai/artifact/4ThSAy4djDuxt3ZNu5Sq9H, validée le 17/12/2026) :
+        // aperçu en direct (94:5), vignettes, curseurs fins, un seul choix de thème ; se ferme en glissant vers le bas.
+        const theme = prefs.paper ? 'papier' : isDark() ? 'sombre' : 'clair';
+        const setLook = (t: 'clair' | 'papier' | 'sombre') => { setTheme(t === 'sombre' ? 'dark' : 'light'); setPrefs({ paper: t === 'papier' }); };
+        const spacing = prefs.spacing ?? script.spacing ?? 2.1;
+        const frLevel = FR_SIZES.indexOf(prefs.frSize ?? 14);
+        const pct = (v: number, max: number) => ({ '--v': `${(v / max) * 100}%` });
+        const prevAr = ar && ar.kind === textKind ? ar.data[93][4] : null;
+        return (
+          <BigSheet compact label="Réglages de lecture" onClose={() => setPanel(false)}>
+            <div class="aa">
+              <div class={`aa-prev ${prefs.paper ? 'paper' : ''}`} style={style}>
+                {pageMode ? (
+                  <><span class="aa-mini pg big" aria-hidden="true">{Array.from({ length: 15 }, () => <i />)}</span>
+                    <small>Mushaf de Médine · 15 lignes, comme le papier</small></>
+                ) : (
+                  <>{prevAr && <div class="ar">{prevAr}</div>}
+                    {prefs.french && fr && <div class="fr">{fr[93][4]}</div>}</>
+                )}
+              </div>
+
+              <div><h3 class="aa-lbl">Mode de lecture</h3><div class="aa-tiles">
+                <button class="aa-tile" aria-pressed={!pageMode} onClick={() => setLayout('scroll')}>
+                  <span class="aa-mini" aria-hidden="true"><i /><i style="width:78%;margin-left:auto" /><i /></span>Défilement</button>
+                <button class="aa-tile" aria-pressed={pageMode} onClick={() => { if (!pageMode && !getState().gestureHintSeen) setPanel(false); setLayout('page'); }}>
+                  <span class="aa-mini pg" aria-hidden="true">{Array.from({ length: 8 }, () => <i />)}</span>Page</button>
+              </div></div>
+
+              {!pageMode && (
+                <>
+                  <div><h3 class="aa-lbl">Écriture</h3><div class="aa-tiles three">
+                    {SCRIPTS.map((x) => (
+                      <button class="aa-tile" aria-pressed={x.id === script.id} onClick={() => setPrefs({ script: x.id, spacing: null })}>
+                        <span class="aa-word" style={{ fontFamily: `${x.font}, serif` }}>يُسۡرًا</span>{x.short}</button>
+                    ))}
+                  </div></div>
+                  <div><h3 class="aa-lbl">Taille de l'arabe</h3><div class="aa-range">
+                    <span class="s" aria-hidden="true">ع</span>
+                    <input type="range" min={0} max={SIZES.length - 1} value={level} style={pct(level, SIZES.length - 1)} aria-label="Taille de l'arabe"
+                      onInput={(e) => setPrefs({ size: SIZES[Number((e.target as HTMLInputElement).value)] })} />
+                    <span class="l" aria-hidden="true">ع</span>
+                  </div></div>
+                  <div class="aa-grp">
+                    <label class="aa-tg">Traduction française
+                      <input type="checkbox" class="switch" checked={prefs.french} onChange={() => setPrefs({ french: !prefs.french })} /></label>
+                    {prefs.french && (
+                      <div class="aa-range">
+                        <span class="s fr" aria-hidden="true">A</span>
+                        <input type="range" min={0} max={FR_SIZES.length - 1} value={frLevel} style={pct(frLevel, FR_SIZES.length - 1)} aria-label="Taille du français"
+                          onInput={(e) => setPrefs({ frSize: FR_SIZES[Number((e.target as HTMLInputElement).value)] })} />
+                        <span class="l fr" aria-hidden="true">A</span>
+                      </div>
+                    )}
+                    <label class="aa-tg">Lignes aérées
+                      <input type="checkbox" class="switch" checked={spacing >= 2.5} onChange={() => setPrefs({ spacing: spacing >= 2.5 ? 2.1 : 2.6 })} /></label>
                   </div>
-                  <div class="size-dots" aria-hidden="true">{SIZES.map((_, i) => <i class={i <= level ? 'on' : ''} />)}</div>
-                  <div class="size-preview" style={{ fontFamily: `${script.font}, "Scheherazade New", serif`, fontSize: `${prefs.size + (script.size ?? 0)}px` }}>{BISMILLAH}</div>
-                </div>
-                <div class="prow"><span>Espacement des lignes</span><div class="seg">
-                  <button aria-pressed={(prefs.spacing ?? script.spacing ?? 2.1) < 2.5} onClick={() => setPrefs({ spacing: 2.1 })}>Normal</button>
-                  <button aria-pressed={(prefs.spacing ?? script.spacing ?? 2.1) >= 2.5} onClick={() => setPrefs({ spacing: 2.6 })}>Aéré</button>
-                </div></div>
-                <div class="prow"><span>Traduction française</span><div class="seg">
-                  <button aria-pressed={!prefs.french} onClick={() => setPrefs({ french: false })}>Non</button>
-                  <button aria-pressed={prefs.french} onClick={() => setPrefs({ french: true })}>Oui</button>
-                </div></div>
-              </>
-            )}
-            <div class="prow"><span>Apparence</span><div class="seg">
-              <button aria-pressed={(s.theme ?? 'auto') === 'light'} onClick={() => setTheme('light')}>Clair</button>
-              <button aria-pressed={s.theme === 'dark'} onClick={() => setTheme('dark')}>Sombre</button>
-              <button aria-pressed={(s.theme ?? 'auto') === 'auto'} onClick={() => setTheme('auto')}>Auto</button>
-            </div></div>
-            <div class="prow"><span>Fond de page</span><div class="seg">
-              <button aria-pressed={!prefs.paper} onClick={() => setPrefs({ paper: false })}>Clair</button>
-              <button aria-pressed={prefs.paper} onClick={() => setPrefs({ paper: true })}>Papier</button>
-            </div></div>
-            <button class="gh-replay" onClick={() => { setPanel(false); if (!pageMode) setLayout('page'); setGesture(true); }}>Revoir les gestes du mode Page</button>
-            <button class="btn teal" onClick={() => setPanel(false)}>Terminé</button>
-            <p class="credit">Mushaf de Médine et écriture officielle : Complexe du Roi Fahd (KFGQPC) · Autres écritures : The Noble Qur'an Encyclopedia · Traduction : Muhammad Hamidullah (tanzil.net) · Noms des sourates calligraphiés : police de quran.com (licence MIT)</p>
-          </div>
-        </div>
-      )}
+                </>
+              )}
+
+              <div><h3 class="aa-lbl">Thème</h3><div class="aa-tiles three">
+                {([['clair', 'Clair'], ['papier', 'Papier'], ['sombre', 'Sombre']] as const).map(([id, name]) => (
+                  <button class="aa-tile" aria-pressed={theme === id} onClick={() => setLook(id)}>
+                    <span class={`aa-th ${id}`} aria-hidden="true">بِسۡمِ</span>{name}</button>
+                ))}
+              </div></div>
+
+              {pageMode && <button class="aa-link" onClick={() => { setPanel(false); setGesture(true); }}>Revoir les gestes du mode Page</button>}
+            </div>
+          </BigSheet>
+        );
+      })()}
 
       {pageMode ? (
-        <PageView page={page} onSwipeUp={() => showFloat(2000)} onSwipeDown={hideFloat} onPage={(p) => go({ mode: 'page', page: p })} markAbs={markAbs} onMark={mark} paper={prefs.paper}
+        <PageView page={page} onPage={(p) => go({ mode: 'page', page: p })} markAbs={markAbs} onMark={mark} paper={prefs.paper}
           focus={focusMode} onToggleFocus={toggleFocus} />
       ) : (
         <>
