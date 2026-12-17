@@ -51,12 +51,16 @@ main { flex: 1; padding: 18px max(18px, env(safe-area-inset-right, 0px)) calc(96
 h2 { font-family: var(--display); font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 4px 0 -6px; font-weight: 500 }
 .note { font-size: 13px; color: var(--muted); margin: 0 }
 
-nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 4; background: var(--surface); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(5, 1fr); max-width: 560px; margin: 0 auto;
-  padding: 8px max(6px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)) }
-nav.tabs button { border: 0; background: transparent; color: var(--muted); font: 700 11px var(--body); display: grid; justify-items: center; gap: 3px; padding: 6px 0; border-radius: 10px }
+/* Barre des onglets flottante claire (17/12/2026, choisie sur la maquette https://claude.ai/artifact/AVcScf2wZYA4WR72dzd4gy) :
+   pilule posée au-dessus du bas, fond légèrement transparent et flouté, ombre douce, onglet choisi sur une pastille. */
+nav.tabs { position: fixed; z-index: 4; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: repeat(5, 1fr); max-width: 520px; margin: 0 auto; padding: 6px; border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--surface) 80%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 12px 32px -10px rgba(10, 40, 30, .35), 0 2px 6px rgba(10, 40, 30, .08) }
+nav.tabs button { border: 0; background: transparent; color: var(--muted); font: 700 11px var(--body); display: grid; justify-items: center; gap: 3px; padding: 7px 0; border-radius: 22px; min-width: 0 }
 nav.tabs svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
-nav.tabs button[aria-current="page"] { color: var(--teal) }
+nav.tabs button[aria-current="page"] { color: var(--teal); background: var(--teal-soft) }
 
 .btn { border: 0; border-radius: 14px; padding: 13px 16px; font-weight: 700; background: var(--saffron); color: var(--on-saffron) }
 .btn.teal { background: var(--teal); color: var(--on-teal) }
@@ -739,7 +743,7 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .flash-word { background: color-mix(in srgb, var(--saffron) 35%, transparent); border-radius: 4px; transition: background .6s }
 
 /* Repère de lecture (mode défilement) : position dans le Coran entier, entre la barre du haut et celle du bas. */
-.rscroll { position: fixed; z-index: 4; right: 3px; width: 4px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); opacity: 0; transition: opacity .5s ease; pointer-events: none }
+.rscroll { position: fixed; z-index: 4; right: 3px; width: 4px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); opacity: 0; transition: opacity .5s ease; pointer-events: none }
 .rscroll.show { opacity: 1; transition: opacity .15s ease }
 .rscroll i { position: absolute; left: 0; width: 4px; height: 36px; margin-top: -18px; border-radius: 4px; background: var(--teal) }
 .rscroll span { position: absolute; right: 12px; transform: translateY(-50%); white-space: nowrap; font: 700 12px var(--display); color: var(--on-teal); background: var(--teal); border-radius: 999px; padding: 5px 10px; box-shadow: 0 6px 16px -6px rgba(10, 40, 30, .5) }
@@ -747,7 +751,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .rscroll.drag i { width: 6px; left: -1px; background: var(--saffron) }
 .rscroll.drag span { font-size: 14px; padding: 7px 12px }
 /* Zone où l'on pose le doigt pour faire glisser le repère : seulement quand il est visible. */
-.rscroll-grab { position: fixed; z-index: 4; right: 0; width: 34px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); pointer-events: none; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+.rscroll-grab { position: fixed; z-index: 4; right: 0; width: 34px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); pointer-events: none; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
 .rscroll-grab.on { pointer-events: auto }
 
 /* Khatm arrivé à son terme : prolonger ou terminer ici (10/12/2026). */
@@ -825,7 +829,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .pz-acq b { display: block; font: 800 22px/1.1 var(--display); color: var(--teal) }
 .pz-acq span { font-size: 12.5px; color: var(--muted); line-height: 1.2; display: block }
 /* Mode Page : la page est fixe, pas de réserve pour la barre flottante (11/12/2026) */
-.immersive.pagemode main { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) }
+.immersive.pagemode main { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) }
 .immersive.pagemode.focus main { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) }
 /* Bulle d'aide du mode focus (à chaque passage en mode Page, 2 s, jusqu'au premier usage du mode focus) */
 .focus-tip { position: fixed; z-index: 6; left: 50%; top: 30%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px;

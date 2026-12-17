@@ -189,7 +189,9 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
       el.style.setProperty('--mfs', `${size}px`);
       // 2. Hauteur : la page entière doit tenir au-dessus du pied de page et de la barre de navigation.
       const top = el.getBoundingClientRect().top;
-      const nav = document.querySelector('nav.tabs')?.getBoundingClientRect().height ?? 80;
+      // Barre des onglets flottante (17/12/2026) : on compte toute la place sous son bord haut (barre, marge, zone de l'iPhone).
+      const navBox = document.querySelector('nav.tabs')?.getBoundingClientRect();
+      const nav = !navBox ? 80 : navBox.height > 0 ? window.innerHeight - navBox.top : 0;
       const footer = el.closest('.mushaf')?.querySelector('.mfoot')?.getBoundingClientRect().height ?? 48;
       const mu = el.closest('.mushaf') as HTMLElement | null;
       const inFocus = !!mu?.classList.contains('focus');
