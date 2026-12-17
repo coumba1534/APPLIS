@@ -12,7 +12,6 @@ import { ColoredAyah } from './QuranText';
 import { setTheme, isDark } from '../theme';
 import { BigSheet } from './BigSheet';
 import { Unwan } from './Unwan';
-import { todayPart } from '../data/todayPart';
 
 export const SCRIPTS = [
   { id: 'medine', font: '"KFGQPC Hafs"', name: 'Mushaf de Médine', short: 'Médine', desc: 'Écriture officielle du Complexe Roi Fahd', text: 'ar-hafs' as const, size: 2 },
@@ -455,6 +454,16 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     '--lh': String(prefs.spacing ?? script.spacing ?? 2.1),
     '--fs': `${prefs.frSize ?? 14}px`,
   };
+  /**
+   * Curseurs de taille de la fenêtre « Aa » (17/12/2026) : pendant le glissement, seul l'aperçu change
+   * (redessiner tout le Coran à chaque cran rendait le curseur saccadé) ; la lecture change en lâchant.
+   */
+  const [draft, setDraft] = useState<{ size?: number; frSize?: number }>({});
+  const commitDraft = () => {
+    if (draft.size === undefined && draft.frSize === undefined) return;
+    setPrefs({ ...(draft.size !== undefined ? { size: draft.size } : {}), ...(draft.frSize !== undefined ? { frSize: draft.frSize } : {}) });
+    setDraft({});
+  };
   const setPrefs = (p: Partial<typeof prefs>) => {
     // Changement d'affichage en défilement : on retiendra le verset en haut de l'écran pour y revenir exactement.
     if (!pageMode && anchor.current && ('french' in p || 'size' in p || 'spacing' in p || 'script' in p || 'frSize' in p)) restore.current = { ...anchor.current };
@@ -517,7 +526,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     if (!s.bookmark) { toast(pageMode ? 'Pas encore de marque-page : appui long sur un verset pour en poser un' : 'Pas encore de marque-page : touchez un verset pour en poser un'); return; }
     openAt(absOf(s.bookmark.s, s.bookmark.n));
   };
-  /** Ouvrir un verset précis, dans le mode de lecture en cours (marque-page, part du jour). */
+  /** Ouvrir un verset précis, dans le mode de lecture en cours (marque-page). */
   const openAt = (v: number) => {
     if (pageMode) { go({ mode: 'page', page: pageOf(v) }); return; }
     setFocus(v);
@@ -572,8 +581,6 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
   const curSura = pageMode ? posOf(a).s : posOf(reading).s;
   const curPage = pageMode ? page : pageOf(reading);
   const curHizb = hizbOf(pageMode ? a : reading);
-  /** Ce qu'il reste à lire aujourd'hui : fil « Part du jour » sous l'en-tête (17/12/2026). */
-  const part = todayPart(s);
   useEffect(() => {
     if (pageMode) return;
     const j = juzOf(reading), { s: rs } = posOf(reading);
@@ -595,17 +602,17 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     <>
       <div class="tools rbar">
         <button class="where" aria-label="Aller à une sourate, un juz ou une page" onClick={() => setGoto(true)}>
+          <span class="medal">{curSura}</span>
           <span class="wtxt">
             <b>{SURAHS[curSura - 1][1]}<span class="war">{SURAHS[curSura - 1][0]}</span></b>
-            <small>Page {curPage} · Juz {curJuz} · Hizb {curHizb}
-              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg></small>
+            <small>Page {curPage} · Juz {curJuz} · Hizb {curHizb}</small>
           </span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
         </button>
         <button class={`ibtn ${s.bookmark ? 'on' : ''}`} aria-label={s.bookmark ? 'Aller au marque-page' : 'Marque-page'} onClick={goBookmark}>
           <svg viewBox="0 0 24 24" fill={s.bookmark ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
         </button>
         <button class="ibtn aa" aria-label="Réglages de lecture" aria-expanded={panel} onClick={() => setPanel(true)}>Aa</button>
-        {part && <PartLine part={part} page={curPage} onGo={() => openAt(part.from)} />}
       </div>
 
       {!pageMode && <ScrollMark page={curPage} juz={curJuz} onJump={jumpToPage} />}
@@ -618,9 +625,8 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
         </div>
       )}
 
-      {goto && <GoTo cur={{ sura: curSura, juz: curJuz, page: curPage }} bookmark={s.bookmark} part={part}
+      {goto && <GoTo cur={{ sura: curSura, juz: curJuz, page: curPage }} bookmark={s.bookmark}
         onClose={() => setGoto(false)}
-        onPart={() => { setGoto(false); if (part) openAt(part.from); }}
         onBookmark={() => { setGoto(false); goBookmark(); }}
         onGo={(t) => {
           // Fermer le clavier tout de suite (numéro de page tapé), avant de se placer.
@@ -660,12 +666,16 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
         const setLook = (t: 'clair' | 'papier' | 'sombre') => { setTheme(t === 'sombre' ? 'dark' : 'light'); setPrefs({ paper: t === 'papier' }); };
         const spacing = prefs.spacing ?? script.spacing ?? 2.1;
         const frLevel = FR_SIZES.indexOf(prefs.frSize ?? 14);
+        const dLevel = draft.size !== undefined ? nearestLevel(draft.size) : level;
+        const dFrLevel = draft.frSize !== undefined ? FR_SIZES.indexOf(draft.frSize) : frLevel;
         const pct = (v: number, max: number) => ({ '--v': `${(v / max) * 100}%` });
         const prevAr = ar && ar.kind === textKind ? ar.data[93][4] : null;
         return (
-          <BigSheet compact label="Réglages de lecture" onClose={() => setPanel(false)}>
+          <BigSheet compact label="Réglages de lecture" onClose={() => { commitDraft(); setPanel(false); }}>
             <div class="aa">
-              <div class={`aa-prev ${prefs.paper ? 'paper' : ''}`} style={style}>
+              <div class={`aa-prev ${prefs.paper ? 'paper' : ''}`} style={{ ...style,
+                ...(draft.size !== undefined ? { '--qs': `${draft.size + (script.size ?? 0)}px` } : {}),
+                ...(draft.frSize !== undefined ? { '--fs': `${draft.frSize}px` } : {}) }}>
                 {pageMode ? (
                   <><span class="aa-mini pg big" aria-hidden="true">{Array.from({ length: 15 }, () => <i />)}</span>
                     <small>Mushaf de Médine · 15 lignes, comme le papier</small></>
@@ -692,8 +702,9 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
                   </div></div>
                   <div><h3 class="aa-lbl">Taille de l'arabe</h3><div class="aa-range">
                     <span class="s" aria-hidden="true">ع</span>
-                    <input type="range" min={0} max={SIZES.length - 1} value={level} style={pct(level, SIZES.length - 1)} aria-label="Taille de l'arabe"
-                      onInput={(e) => setPrefs({ size: SIZES[Number((e.target as HTMLInputElement).value)] })} />
+                    <input type="range" min={0} max={SIZES.length - 1} value={dLevel} style={pct(dLevel, SIZES.length - 1)} aria-label="Taille de l'arabe"
+                      onInput={(e) => setDraft({ ...draft, size: SIZES[Number((e.target as HTMLInputElement).value)] })}
+                      onChange={(e) => { setPrefs({ size: SIZES[Number((e.target as HTMLInputElement).value)] }); setDraft(({ size: _, ...d }) => d); }} />
                     <span class="l" aria-hidden="true">ع</span>
                   </div></div>
                   <div class="aa-grp">
@@ -702,8 +713,9 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
                     {prefs.french && (
                       <div class="aa-range">
                         <span class="s fr" aria-hidden="true">A</span>
-                        <input type="range" min={0} max={FR_SIZES.length - 1} value={frLevel} style={pct(frLevel, FR_SIZES.length - 1)} aria-label="Taille du français"
-                          onInput={(e) => setPrefs({ frSize: FR_SIZES[Number((e.target as HTMLInputElement).value)] })} />
+                        <input type="range" min={0} max={FR_SIZES.length - 1} value={dFrLevel} style={pct(dFrLevel, FR_SIZES.length - 1)} aria-label="Taille du français"
+                          onInput={(e) => setDraft({ ...draft, frSize: FR_SIZES[Number((e.target as HTMLInputElement).value)] })}
+                          onChange={(e) => { setPrefs({ frSize: FR_SIZES[Number((e.target as HTMLInputElement).value)] }); setDraft(({ frSize: _, ...d }) => d); }} />
                         <span class="l fr" aria-hidden="true">A</span>
                       </div>
                     )}
@@ -744,11 +756,10 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
 }
 
 /** Fenêtre « Aller à » : une sourate (avec recherche), un juz ou une page, et le marque-page. */
-function GoTo({ cur, bookmark, part, onClose, onGo, onBookmark, onPart }: {
+function GoTo({ cur, bookmark, onClose, onGo, onBookmark }: {
   cur: { sura: number; juz: number; page: number };
   bookmark: { s: number; n: number } | null;
-  part: { from: number; to: number } | null;
-  onClose: () => void; onGo: (t: ReaderTarget) => void; onBookmark: () => void; onPart: () => void;
+  onClose: () => void; onGo: (t: ReaderTarget) => void; onBookmark: () => void;
 }) {
   const [tab, setTab] = useState<'sura' | 'juz' | 'page'>('sura');
   const [q, setQ] = useState('');
@@ -767,34 +778,31 @@ function GoTo({ cur, bookmark, part, onClose, onGo, onBookmark, onPart }: {
   return (
     <div class="sheet-backdrop" onClick={onClose}>
       <div class="sheet goto" role="dialog" aria-label="Aller à" onClick={(e) => e.stopPropagation()} {...swipe}>
-        {tab !== 'page' && <input class="gosearch" type="search" value={q} placeholder={tab === 'sura' ? 'Chercher une sourate (nom ou numéro)' : 'Chercher un juz (numéro)'} aria-label={tab === 'sura' ? 'Chercher une sourate' : 'Chercher un juz'}
-          onInput={(e) => setQ((e.target as HTMLInputElement).value)} />}
-        <div class="goseg" role="tablist">
-          <button role="tab" aria-pressed={tab === 'sura'} onClick={() => { setTab('sura'); setQ(''); }}>Sourates</button>
-          <button role="tab" aria-pressed={tab === 'juz'} onClick={() => { setTab('juz'); setQ(''); }}>Juz</button>
-          <button role="tab" aria-pressed={tab === 'page'} onClick={() => { setTab('page'); setQ(''); }}>Page</button>
+        <div class="sheet-head"><b>Aller à</b><button class="close" aria-label="Fermer" onClick={onClose}>✕</button></div>
+        <div class="seg goseg" role="tablist">
+          <button role="tab" aria-pressed={tab === 'sura'} onClick={() => setTab('sura')}>Sourate</button>
+          <button role="tab" aria-pressed={tab === 'juz'} onClick={() => setTab('juz')}>Juz</button>
+          <button role="tab" aria-pressed={tab === 'page'} onClick={() => setTab('page')}>Page</button>
         </div>
-        {(part || bookmark) && !q && (
-          <div class="goresume">
-            {part && <button class="gr-part" onClick={onPart}><small>Ma part du jour</small><b>Page {pageOf(part.from)}</b><span>jusqu'à la page {pageOf(part.to)}</span></button>}
-            {bookmark && <button class="gr-mark" onClick={onBookmark}><small>Mon marque-page</small><b>{bookmark.s}:{bookmark.n}</b><span>{SURAHS[bookmark.s - 1][1]} · p. {pageOf(absOf(bookmark.s, bookmark.n))}</span></button>}
-          </div>
+        {bookmark && (
+          <button class="gomark" onClick={onBookmark}>Reprendre au marque-page · {SURAHS[bookmark.s - 1][1]} {bookmark.n}</button>
         )}
+        {tab === 'sura' && <input class="gosearch" type="search" value={q} placeholder="Chercher une sourate (nom ou numéro)" aria-label="Chercher une sourate"
+          onInput={(e) => setQ((e.target as HTMLInputElement).value)} />}
         <div class="golist" ref={list}>
           {tab === 'sura' && suras.map(({ x, n }) => (
             <button class={`gorow ${n === cur.sura ? 'cur' : ''}`} onClick={() => onGo({ mode: 'sura', sura: n })}>
-              <Star n={n} />
+              <span class="gono">{n}</span>
               <span class="gotxt"><b>{x[1]}</b><small>{x[2]} · {x[3]} versets · p. {pageOf(surahVerses(n)[0])}</small></span>
               <span class="goar">{x[0]}</span>
             </button>
           ))}
           {tab === 'sura' && suras.length === 0 && <p class="note">Aucune sourate ne correspond à « {q} ».</p>}
           {tab === 'juz' && JUZ_NAMES.map((name, i) => {
-            if (q.trim() && String(i + 1) !== q.trim().replace(/^juz\s*/i, '') && !name.includes(q.trim())) return null;
             const [ja] = juzVerses(i + 1), { s: js, n: jn } = posOf(ja);
             return (
               <button class={`gorow ${i + 1 === cur.juz ? 'cur' : ''}`} onClick={() => onGo({ mode: 'juz', juz: i + 1 })}>
-                <Star n={i + 1} />
+                <span class="gono">{i + 1}</span>
                 <span class="gotxt"><b>Juz {i + 1}</b><small>{SURAHS[js - 1][1]} {js}:{jn} · p. {pageOf(ja)}</small></span>
                 <span class="goar">{name}</span>
               </button>
@@ -893,32 +901,3 @@ function ScrollMark({ page, juz, onJump }: { page: number; juz: number; onJump: 
   );
 }
 
-/** Numéro dans une étoile à 8 branches dorée (liste « Aller à »). */
-function Star({ n }: { n: number }) {
-  return (
-    <span class="gono">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="8" width="24" height="24" rx="2" /><rect x="8" y="8" width="24" height="24" rx="2" transform="rotate(45 20 20)" /></g></svg>
-      <span>{n}</span>
-    </span>
-  );
-}
-
-/** Fil « Part du jour » sous l'en-tête (17/12/2026) : où l'on en est dans la lecture d'aujourd'hui, ou « Y aller » si l'on lit ailleurs. */
-function PartLine({ part, page, onGo }: { part: { from: number; to: number }; page: number; onGo: () => void }) {
-  const p0 = pageOf(part.from), p1 = pageOf(part.to), n = p1 - p0 + 1;
-  if (page < p0 || page > p1) {
-    return (
-      <button class="rpart out" onClick={onGo}>
-        <span><b>Part du jour</b> · p. {p0} → {p1}</span>
-        <span class="rp-go">Y aller ›</span>
-      </button>
-    );
-  }
-  return (
-    <div class="rpart" aria-label={`Part du jour, page ${page - p0 + 1} sur ${n}`}>
-      <span><b>Part du jour</b> · p. {p0} → {p1}</span>
-      <span class="rp-bar"><i style={{ width: `${Math.round(((page - p0 + 1) / n) * 100)}%` }} /></span>
-      <span class="rp-n">{page - p0 + 1}/{n}</span>
-    </div>
-  );
-}

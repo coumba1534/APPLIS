@@ -12,16 +12,16 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function BigSheet({ title, label, okLabel = 'OK', compact, onClose, children }: { title?: string; label?: string; okLabel?: string; compact?: boolean; onClose: () => void; children: ComponentChildren }) {
   const panel = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
-  const drag = useRef<{ y0: number; t0: number; dy: number; on: boolean; fromTop: boolean } | null>(null);
+  const drag = useRef<{ x0: number; y0: number; t0: number; dy: number; on: boolean; fromTop: boolean } | null>(null);
 
   const close = () => {
     if (closing) return;
     setClosing(true);
     const p = panel.current;
     if (!p || reduced()) { onClose(); return; }
-    p.style.transition = 'transform .24s ease-in';
+    p.style.transition = 'transform .18s ease-in';
     p.style.transform = 'translateY(100%)';
-    window.setTimeout(onClose, 230);
+    window.setTimeout(onClose, 170);
   };
 
   useEffect(() => {
@@ -36,14 +36,17 @@ export function BigSheet({ title, label, okLabel = 'OK', compact, onClose, child
   const start = (e: TouchEvent) => {
     const p = panel.current!;
     const fromTop = !!(e.target as HTMLElement).closest('.bs-top');
-    drag.current = { y0: e.touches[0].clientY, t0: Date.now(), dy: 0, on: false, fromTop };
+    // Un curseur (taille de l'écriture) se glisse de côté : il ne ferme jamais la feuille (17/12/2026).
+    if ((e.target as HTMLElement).closest('input[type="range"]')) { drag.current = null; return; }
+    drag.current = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: Date.now(), dy: 0, on: false, fromTop };
     // Contenu déjà défilé : le geste fait défiler, il ne ferme pas.
     if (!fromTop && p.scrollTop > 0) drag.current = null;
   };
   const move = (e: TouchEvent) => {
     const d = drag.current; if (!d) return;
-    const dy = e.touches[0].clientY - d.y0;
+    const dy = e.touches[0].clientY - d.y0, dx = e.touches[0].clientX - d.x0;
     if (!d.on) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { drag.current = null; return; }
       if (dy < 6) { if (dy < -6 && !d.fromTop) drag.current = null; return; }
       d.on = true;
     }
@@ -57,9 +60,10 @@ export function BigSheet({ title, label, okLabel = 'OK', compact, onClose, child
     const d = drag.current; drag.current = null;
     if (!d || !d.on) return;
     const p = panel.current!;
-    const fast = d.dy / Math.max(1, Date.now() - d.t0) > 0.6;
-    if (d.dy > 120 || (fast && d.dy > 40)) close();
-    else { p.style.transition = 'transform .2s ease-out'; p.style.transform = ''; }
+    // Fermer plus facilement (17/12/2026 : « le swipe down est lent ») : 90 px, ou un geste vif de 30 px.
+    const fast = d.dy / Math.max(1, Date.now() - d.t0) > 0.4;
+    if (d.dy > 90 || (fast && d.dy > 30)) close();
+    else { p.style.transition = 'transform .18s ease-out'; p.style.transform = ''; }
   };
 
   return (

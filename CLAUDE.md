@@ -58,14 +58,12 @@ PWA (Vite + Preact + TypeScript), hors connexion grâce au service worker (`publ
 
 - Mêmes couleurs qu'Aujourd'hui (touche de beige en clair : classe `soft` sur `.app` pour Aujourd'hui et Programme). En-tête « Mon khatm » + nom du khatm. `Programme.tsx` : `Hero` (Jour X sur N, anneau % du Coran, frise début → fin avec aujourd'hui, jours lus, pages, retard ou « Fin dans N jours ») ; `Calendar` en 60 pastilles (10 par ligne), toucher un jour = date (jours à venir), juz, pages, « Lire p. X » (`openReader` passé par `app.tsx`) ; « Mon rythme » : rythme choisi + séances et heures, « Changer de rythme » déplie les 5 rythmes (barres des séances) ; Gérer : lignes « Mettre en pause » / « Arrêter » (confirmations inchangées) ; historique en lignes. Styles `.pg-*`. Test : `scratchpad/pg/act.mjs`.
 
-## Lire épuré (17/12/2026, maquette https://claude.ai/artifact/5DGkUt7mMi17xBUhWb22TA, « Coder Lire », en ligne v108)
+## Lire épuré (17/12/2026, maquette https://claude.ai/artifact/5DGkUt7mMi17xBUhWb22TA, v108 puis retouches v109)
 
-- En-tête sans boîtes (`.rbar`) : nom de la sourate + arabe en or, « Page · Juz · Hizb ⌄ » (touché = Aller à), marque-page et « Aa » en simples icônes, plus de trait dessous.
-- **Fil « Part du jour »** sous l'en-tête (`PartLine` dans `Reader.tsx`, calcul `todayPart` dans `src/data/todayPart.ts`, même file que l'écran Aujourd'hui, rattrapage compris) : « Part du jour · p. X → Y » + barre + « n/N » quand on lit dans la part ; ailleurs « Y aller › » (il reste affiché pour que le texte ne saute pas) ; disparaît quand la part du jour est lue, sans khatm ou en pause.
-- Défilement : versets sans cartes, trait fin, ⋯ discret à gauche, numéro en or devant la traduction, ruban doré à droite du verset du marque-page (plus d'étiquette « 18:1 » ni « Marque-page »).
-- Mode Page : plus de cadre autour de la page (sauf Papier), « Suivante / Précédente » remplacés par deux flèches (`.marr`, aria « Page suivante / précédente »).
-- Aller à : sans titre ni croix, recherche en haut (sourates, juz), pastilles Sourates / Juz / Page, raccourcis « Ma part du jour » et « Mon marque-page », numéros dans une étoile à 8 branches (`Star`).
-- Test : `scratchpad/lire/t.mjs` (+ `aa/t/test.mjs` repassé).
+- Gardé : marque-page et « Aa » en simples icônes, plus de trait sous l'en-tête ; Défilement : versets sans cartes, trait fin, ⋯ discret, numéro en or devant la traduction, ruban doré à droite du verset du marque-page ; mode Page : sans cadre (sauf Papier), deux flèches (`.marr`) au lieu de « Suivante / Précédente ».
+- **Refusé par elle (v109)** : le fil « Part du jour » sous l'en-tête (retiré, avec `todayPart`) ; le nouvel « Aller à » (ancienne fenêtre remise) ; l'en-tête sans pastille (flèche trop discrète : **pastille verte avec médaille et ⌄ remise**, on doit voir que c'est là qu'on change de sourate).
+- « Aa » (v109) : curseurs de taille fluides (pendant le glissement seul l'aperçu change, `draft` ; la lecture change en lâchant), un curseur ne ferme plus la feuille, et `BigSheet` se ferme plus facilement (90 px ou geste vif de 30 px, animation 0,18 s) — vaut pour toutes les grandes feuilles.
+- Tests : `scratchpad/lire/t2.mjs`, `aa/t/test.mjs`.
 
 ## Programme : confirmations en feuille (17/12/2026, à sa demande, v108)
 

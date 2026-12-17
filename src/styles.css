@@ -1425,22 +1425,11 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .st-soft .card { background: var(--td-card, var(--surface)) }
 
 /* ---- Lire épuré (17/12/2026, maquette https://claude.ai/artifact/5DGkUt7mMi17xBUhWb22TA) ---- */
-.tools.rbar { border-bottom: 0; flex-wrap: wrap; row-gap: 4px; padding-bottom: 8px }
-.rbar .where { background: none; padding: 2px 2px; gap: 0; border-radius: 12px }
-.rbar .where b { font-size: 19px; letter-spacing: -.01em }
-.rbar .where .war { font-size: 18px; margin-left: 8px }
-.rbar .where small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; margin-top: 1px }
-.rbar .where small .chev { width: 14px; height: 14px; margin: 0; color: var(--muted) }
+.tools.rbar { border-bottom: 0 }
 .rbar .ibtn { border: 0; background: none; width: 40px; height: 40px; border-radius: 50% }
 .rbar .ibtn.on { background: none; color: var(--saffron) }
 .rbar .ibtn svg { width: 22px; height: 22px }
 .rbar .ibtn.aa { font-size: 17px }
-.rpart { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; font: 12px var(--body); color: var(--muted); border: 0; background: none; padding: 2px 2px 0; text-align: left; min-height: 22px }
-.rpart b { color: var(--teal) }
-.rpart .rp-bar { flex: 1; height: 4px; border-radius: 9px; background: var(--line); overflow: hidden }
-.rpart .rp-bar i { display: block; height: 100%; background: #D39A35; border-radius: 9px; transition: width .3s }
-.rpart .rp-n { font-variant-numeric: tabular-nums }
-.rpart.out .rp-go { margin-left: auto; color: var(--teal); font-weight: 700 }
 /* Versets : sans cartes, un trait fin entre eux, numéro en or devant la traduction, ruban doré pour le marque-page. */
 .verse { position: relative; border-radius: 0; padding: 12px 12px 12px 2px; gap: 4px; border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent) }
 .verse .vh { height: 18px }
@@ -1456,21 +1445,6 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .mfoot .marr svg { width: 22px; height: 22px }
 .mfoot .marr:disabled { opacity: .3 }
 .focus .mfoot .marr { display: none }
-/* Aller à : sans titre, recherche en haut, pastilles, deux raccourcis, numéros dans une étoile à 8 branches. */
-.goto::before { align-self: center; flex: none; margin-bottom: 4px }
-.goto .gosearch { border: 0; background: color-mix(in srgb, var(--teal-soft) 55%, var(--surface)); border-radius: 14px; padding: 11px 14px }
-.goseg { display: flex; gap: 8px; border: 0; overflow: visible }
-.goseg button { flex: none; border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 7px 14px; font: 700 13px var(--body) }
-.goseg button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--on-teal) }
-.goresume { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px }
-.goresume button { border: 0; border-radius: 16px; padding: 11px 13px; text-align: left; display: grid; gap: 1px; font: 12px/1.35 var(--body) }
-.goresume small { font-size: 11.5px; opacity: .8 }
-.goresume b { font: 700 15px var(--display) }
-.goresume .gr-part { background: var(--teal); color: var(--on-teal) }
-.goresume .gr-mark { background: var(--saffron-soft); color: var(--saffron) }
-.gono { position: relative; width: 36px; height: 36px; border: 0; border-radius: 0; color: var(--saffron) }
-.gono svg { position: absolute; inset: 0; width: 100%; height: 100% }
-.gono span { position: relative; font: 700 11.5px var(--display) }
 /* Confirmation dans une feuille qui monte du bas (17/12/2026) */
 .cfs { display: grid; gap: 12px; padding: 4px 2px 6px }
 .cfs h3 { margin: 0; font: 700 19px/1.25 var(--display); color: var(--ink) }
@@ -1482,3 +1456,6 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .crow input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; width: 100%; text-align: center; padding-inline: 6px; overflow: hidden }
 .crow input[type="time"]::-webkit-date-and-time-value { text-align: center; min-width: 0 }
 .crow select { min-width: 0; text-overflow: ellipsis }
+/* « Aa » (17/12/2026) : curseurs qui ne font pas défiler ni fermer la feuille, feuille plus légère à glisser. */
+.aa-range input[type="range"] { touch-action: none }
+.bs { will-change: transform }
