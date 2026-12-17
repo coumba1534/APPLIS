@@ -1,7 +1,8 @@
 // Réglages (17/12/2026, maquette https://claude.ai/artifact/PHf1FP1DZMGj6TmT948ysR, version 2) :
 // ouverts par la roue dentée en haut à droite (l'onglet Réglages disparaît de la barre du bas).
 // Bandeau vert et or (profil + chiffres) qui ouvre Mon compte, cartes « Ma lecture au quotidien », « Apparence », « À propos ».
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { useEdgeBack, BackIcon } from './EdgeBack';
 import type { ComponentChildren } from 'preact';
 import { useStore, update, currentDay, setReminderTime, activeTrackId, getTrack } from '../store';
 import { setTheme } from '../theme';
@@ -165,39 +166,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   useEffect(() => { document.querySelector('.st')?.scrollTo(0, 0); }, [view]);
 
   // Glisser depuis le bord gauche pour revenir, comme sur iPhone (sur cette page seulement, pas sur toute l'appli).
-  const inner = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; t: number; on: boolean } | null>(null);
-  const onStart = (e: TouchEvent) => {
-    const p = e.touches[0];
-    drag.current = p.clientX < 30 ? { x: p.clientX, y: p.clientY, t: Date.now(), on: false } : null;
-  };
-  const onMove = (e: TouchEvent) => {
-    const d = drag.current, el = inner.current;
-    if (!d || !el) return;
-    const p = e.touches[0], dx = p.clientX - d.x, dy = p.clientY - d.y;
-    if (!d.on) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag.current = null; return; }
-      if (dx < 8) return;
-      d.on = true;
-    }
-    e.preventDefault();
-    el.style.transition = 'none';
-    el.style.transform = `translateX(${Math.max(0, dx)}px)`;
-  };
-  const onEnd = (e: TouchEvent) => {
-    const d = drag.current, el = inner.current;
-    drag.current = null;
-    if (!d?.on || !el) return;
-    const dx = e.changedTouches[0].clientX - d.x;
-    const fast = dx > 40 && dx / Math.max(1, Date.now() - d.t) > 0.5;
-    el.style.transition = 'transform .22s ease';
-    if (dx > window.innerWidth * 0.33 || fast) {
-      el.style.transform = 'translateX(100%)';
-      setTimeout(() => { el.style.transition = ''; el.style.transform = ''; back(); }, 200);
-    } else {
-      el.style.transform = '';
-    }
-  };
+  const { inner, handlers } = useEdgeBack(back);
   const titles: Record<View, string> = { main: 'Réglages', account: 'Mon compte', times: 'Heures des séances', sources: 'Sources du texte', privacy: 'Confidentialité' };
 
   let reminders: ComponentChildren;
@@ -216,12 +185,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div class="st" role="dialog" aria-label={titles[view]} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd} onTouchCancel={onEnd}>
+    <div class="st" role="dialog" aria-label={titles[view]} {...handlers}>
       <div class="st-in" key={view} ref={inner}>
         <div class="st-bar">
-          <button class="st-back" aria-label="Retour" onClick={back}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          </button>
+          <button class="st-back" aria-label="Retour" onClick={back}><BackIcon /></button>
           <h2>{titles[view]}</h2>
           <span />
         </div>

@@ -1,3 +1,4 @@
+import { BackPage } from './EdgeBack';
 import { useEffect, useState } from 'preact/hooks';
 import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, requestKey, groupCrossesRamadan, groupEnd } from '../store';
 import type { Gender, GroupSlot } from '../store';
@@ -200,9 +201,10 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
       toast("Le groupe n'a pas pu être créé. Vérifiez la connexion et réessayez.");
     } finally { setBusy(false); }
   };
+  const title = isR ? (kind === 'guided' ? 'Groupe du Ramadan encadré' : 'Créer un groupe du Ramadan') : kind === 'guided' ? 'Créer un groupe encadré' : forced ? 'Créer un khatm partagé' : 'Créer un groupe';
   return (
+    <BackPage title={title} onBack={onCancel}>
     <div class="card">
-      <h3>{isR ? (kind === 'guided' ? 'Groupe du Ramadan encadré' : 'Créer un groupe du Ramadan') : kind === 'guided' ? 'Créer un groupe encadré' : forced ? 'Créer un khatm partagé' : 'Créer un groupe'}</h3>
       <p class="note">{kind === 'guided'
         ? `Vous en serez l'encadrant. Une section Sœurs et une section Frères : chaque auditeur est placé dans la sienne. ${MAX_MEMBERS.guided} membres au plus.`
         : `Vous en serez l'administrat${s.gender === 'f' ? 'rice' : 'eur'}. Groupe de ${sectionWord(s.gender!)}, ${MAX_MEMBERS.classic} membres au plus.`}</p>
@@ -256,8 +258,8 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
       )}
       </>)}
       <button class="btn" disabled={!valid || busy} onClick={submit}>{busy ? 'Création…' : kind === 'guided' ? 'Créer le groupe encadré' : 'Créer le groupe'}</button>
-      <button class="link" onClick={onCancel}>Annuler</button>
     </div>
+    </BackPage>
   );
 }
 
@@ -278,8 +280,8 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
   useEffect(() => { if (cleanCode(pendingCode).length === 6) void search(pendingCode); }, []);
   const block = info ? joinBlock(info, s.gender) : null;
   return (
+    <BackPage title="Rejoindre un groupe" onBack={onCancel}>
     <div class="card">
-      <h3>Rejoindre un groupe</h3>
       <label class="field">Code du groupe
         <input type="text" value={code} placeholder="Ex. K7M4QX" autocapitalize="characters" autocomplete="off" maxLength={8}
           onInput={(e) => setCode(cleanCode((e.target as HTMLInputElement).value))} />
@@ -312,8 +314,8 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
           )}
         </div>
       )}
-      <button class="link" onClick={onCancel}>Annuler</button>
     </div>
+    </BackPage>
   );
 }
 

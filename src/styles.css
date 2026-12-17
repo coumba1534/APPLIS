@@ -1420,3 +1420,6 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .app.soft .legend i.lt { background: var(--td-card, var(--surface)); border: 1.5px solid var(--td-line, var(--line)) }
 .app.soft .req-actions .ghost:not(.danger) { background: var(--teal); color: var(--on-teal); border-color: var(--teal) }
 .app.soft .req-actions .ghost.danger { border-color: transparent; background: none; text-decoration: underline; font-weight: 400; color: var(--muted) }
+/* Pages Créer / Rejoindre un groupe (17/12/2026) : même page que Réglages, fond beige de l'onglet. */
+.st.st-soft { background: var(--td-bg, var(--bg)) }
+.st-soft .card { background: var(--td-card, var(--surface)) }
