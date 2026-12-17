@@ -1459,3 +1459,5 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 /* « Aa » (17/12/2026) : curseurs qui ne font pas défiler ni fermer la feuille, feuille plus légère à glisser. */
 .aa-range input[type="range"] { touch-action: none }
 .bs { will-change: transform }
+/* Feuilles placées dans <body> (Se déconnecter, Supprimer mon compte) : au-dessus de la page Réglages. */
+body > .bs-backdrop { z-index: 20 }

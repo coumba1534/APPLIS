@@ -18,7 +18,7 @@ import { TestTools } from './Reminders';
 import { GenderChoice } from './Profile';
 import { AccountForm } from './Account';
 import { emailVerified, resendVerification, resetPassword, ACCOUNT_ERRORS } from '../backup';
-import { LogOut, DeleteAccount } from './AccountPage';
+import { LogOutSheet, DeleteAccountSheet } from './AccountPage';
 import { streak, pagesRead } from './Today';
 
 type View = 'main' | 'account' | 'times' | 'sources' | 'privacy';
@@ -112,11 +112,11 @@ function AccountView() {
           <div class="st-box">
             <Row icon="key" title="Changer mon mot de passe" sub="Un lien vous est envoyé par e-mail" end={<Chev />}
               onClick={async () => { const r = await resetPassword(s.accountEmail!); toast(r === 'ok' ? 'E-mail envoyé pour changer le mot de passe' : ACCOUNT_ERRORS[r]); }} />
-            <Row icon="out" tone="o" title="Se déconnecter" sub="Votre progression reste dans votre compte" onClick={() => setAsk(ask === 'out' ? '' : 'out')} end={<Chev />} />
-            <Row icon="trash" tone="red" title="Supprimer mon compte" onClick={() => setAsk(ask === 'del' ? '' : 'del')} end={<Chev />} />
+            <Row icon="out" tone="o" title="Se déconnecter" sub="Votre progression reste dans votre compte" onClick={() => setAsk('out')} end={<Chev />} />
+            <Row icon="trash" tone="red" title="Supprimer mon compte" onClick={() => setAsk('del')} end={<Chev />} />
           </div>
-          {ask === 'out' && <div class="st-confirm"><LogOut onCancel={() => setAsk('')} /></div>}
-          {ask === 'del' && <div class="st-confirm"><DeleteAccount onCancel={() => setAsk('')} /></div>}
+          {ask === 'out' && <LogOutSheet onClose={() => setAsk('')} />}
+          {ask === 'del' && <DeleteAccountSheet onClose={() => setAsk('')} />}
         </>
       )}
     </>

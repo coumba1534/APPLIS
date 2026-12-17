@@ -68,6 +68,7 @@ PWA (Vite + Preact + TypeScript), hors connexion grâce au service worker (`publ
 ## Programme : confirmations en feuille (17/12/2026, à sa demande, v108)
 
 - « Mettre en pause », « Arrêter ce khatm », « Supprimer » (historique) et « Quitter le khatm du Ramadan » : confirmation dans une feuille qui monte du bas (`src/screens/ConfirmSheet.tsx`, `BigSheet compact`, styles `.cfs`), les boutons restent en place derrière (avant, la confirmation les remplaçait dans la carte). « Mes séances » : colonne de l'heure fixée à 104 px et champ heure sans largeur minimale (sur iPhone l'heure passait sous la croix). Test : `scratchpad/pg2/t.mjs`.
+- **Se déconnecter / Supprimer mon compte (Réglages › Mon compte) : même feuille qui monte du bas** (17/12/2026, à sa demande, v110 ; `LogOutSheet`, `DeleteAccountSheet` dans `AccountPage.tsx`, placées dans `<body>` par `createPortal` car la page Réglages bouge, `body > .bs-backdrop { z-index: 20 }` pour passer au-dessus). Test : `scratchpad/st/t2.mjs`.
 
 ## Groupe épuré (17/12/2026, maquette https://claude.ai/artifact/8AojdPD5ducMMzNYwbVf1a validée, en ligne v105)
 
