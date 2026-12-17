@@ -49,6 +49,11 @@ PWA (Vite + Preact + TypeScript), hors connexion grâce au service worker (`publ
 - **Mode clair par défaut** (`theme: 'light'` dans `store.ts`) pour les nouveaux ; les utilisateurs existants gardent leur réglage (Réglages › Apparence).
 - Test : `scratchpad/onb/test.mjs` (+ `dark`), émulateur Firebase. Les anciens scripts qui passaient par l'accueil (`acc/e2e.mjs`…) sont à adapter.
 
+## Aujourd'hui épuré (17/12/2026, maquette https://claude.ai/artifact/7XLs7JgfHvaiLMDDfNKj1c, en ligne v99)
+
+- **Garder les couleurs actuelles de l'appli** (vert sauge, vert foncé, or ; celles de Lire) : le beige de la maquette a été refusé (« on s'éloigne de nos couleurs »). Le beige reste réservé à l'accueil.
+- `Today.tsx` (`TrackCard`, styles `.dc-*`) : en-tête date en or + salam en grand, série = flamme + chiffre ; une carte de la part du jour (jour, anneau `Ring`, sourate FR/arabe, séances sur une ligne pointillée avec l'heure, file repliée sur la prochaine journée + « N séances à la suite », bouton « Lire · page X », « Jour terminé » / « Je me suis arrêtée à… ») ; retard : boîte dorée + choix en onglets (`.dc-seg`) ; part lue : carte vert foncé `DoneCard` (médaille, 13:28 tiré des fichiers, « Demain · p. … », annuler) ; stats en une carte avec barre Al-Fatiha → An-Nas. Ramadan inchangé. Classe `tab-<onglet>` sur `.app`. Tests : `scratchpad/td/act.mjs`, `scratchpad/spread-dc.mjs`.
+
 ## Parcours d'accueil du Ramadan (intégré)
 
 Maquette : https://claude.ai/artifact/N2red9a8keoGj6YJorP27n. Après « Rejoindre », `src/screens/RamadanWelcome.tsx` : accueil festif, le défi (29 lunes), le rythme du Ramadan (`RAMADAN_PROGRAMMES` + rythme personnalisé, indépendants du programme habituel), les rappels (encouragement du soir, veille des 10 dernières nuits), l'intention (affichée chaque jour sur la carte), « Bismillah, je commence » (pluie d'étoiles). Carte du Ramadan « nuit et or » avec la lune qui grandit. Fin : `RamadanFinale.tsx`, écran épuré « Machallah, prénom » avec 2:127 (texte vérifié) et deux vœux en français, bouton pour continuer ou recommencer, et **carte de validation** à partager (Machallah, prénom, « a terminé son khatam du Ramadan 1448 », sans vœux, sans mention de l'Aïd, sans l'intention).
