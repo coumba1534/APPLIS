@@ -1176,3 +1176,28 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .st-test { margin-top: 22px }
 .st-ver { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 12.5px; margin: 26px 0 0 }
 .st-ver img { width: 22px; height: 22px; border-radius: 6px }
+.st-medal.big { width: 84px; height: 84px }
+.st-medal.big b { font-size: 32px }
+.st-me { display: grid; justify-items: center; text-align: center; gap: 4px; margin: 4px 0 6px }
+.st-me > b { font: 800 24px var(--display); color: var(--ink); margin-top: 6px }
+.st-me small { color: var(--muted); font-size: 13.5px }
+.st-tile.red { background: var(--late-soft); color: var(--late) }
+.st-row:has(.st-tile.red) .st-tx b { color: var(--late) }
+.st-inline { flex: 0 1 50%; min-width: 0; border: 0; border-radius: 12px; background: var(--bg); padding: 9px 12px; font: 700 16px var(--body); color: var(--ink); text-align: right }
+.st-inline:focus { outline: 2px solid var(--teal); outline-offset: 0 }
+.st-row .st-tx small > span { display: block }
+.st-mail { color: var(--ink); overflow-wrap: anywhere }
+.st-ok { color: var(--teal) }
+.st-link { border: 0; background: none; padding: 0; color: var(--teal); font: 700 13.5px var(--body); text-decoration: underline }
+.st-row.col { display: grid; gap: 10px }
+.st-q { font: 700 16px var(--body); color: var(--ink) }
+.st-confirm { margin-top: 12px }
+.st-confirm .card { margin: 0; border-radius: 22px }
+.st-p { margin: 0; color: var(--muted); font-size: 14px }
+.st-form .account-form { display: grid; gap: 12px }
+.st-form .account-form input { width: 100%; border: 1.5px solid var(--line); background: var(--bg); border-radius: 14px; padding: 13px 14px; font-size: 16px; color: var(--ink) }
+.st-form .account-form .pwd-wrap input { padding-right: 50px }
+.st-form .account-form .btn.teal { border-radius: 16px; min-height: 50px }
+.st-form .account-form .link { justify-self: center; color: var(--teal); text-decoration: none }
+.st .privacy { font-size: 14px }
+.st .privacy h2:first-child { margin-top: 0 }

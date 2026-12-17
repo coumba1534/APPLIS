@@ -1,7 +1,7 @@
 // Réglages (17/12/2026, maquette https://claude.ai/artifact/PHf1FP1DZMGj6TmT948ysR, version 2) :
 // ouverts par la roue dentée en haut à droite (l'onglet Réglages disparaît de la barre du bas).
 // Bandeau vert et or (profil + chiffres) qui ouvre Mon compte, cartes « Ma lecture au quotidien », « Apparence », « À propos ».
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { useStore, update, currentDay, setReminderTime, activeTrackId, getTrack } from '../store';
 import { setTheme } from '../theme';
@@ -13,12 +13,14 @@ import { TOTAL_PAGES } from '../data/quran';
 import { askNotifications, notificationPermission, notificationsSupported, notify, timeFor, isIOS, isStandalone } from '../device';
 import { toast } from '../ui';
 import { APP_NAME } from '../brand';
-import { PrivacySheet, TestTools } from './Reminders';
-import { ProfileCard } from './Profile';
+import { TestTools } from './Reminders';
+import { GenderChoice } from './Profile';
+import { AccountForm } from './Account';
+import { emailVerified, resendVerification, resetPassword, ACCOUNT_ERRORS } from '../backup';
 import { LogOut, DeleteAccount } from './AccountPage';
 import { streak, pagesRead } from './Today';
 
-type View = 'main' | 'account' | 'times' | 'sources';
+type View = 'main' | 'account' | 'times' | 'sources' | 'privacy';
 
 const P: Record<string, string> = {
   bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
@@ -26,6 +28,12 @@ const P: Record<string, string> = {
   moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z',
   book: 'M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13',
   shield: 'M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-3.6 3.8-5.8 7.5-5.8s6.7 2.2 7.5 5.8',
+  mail: 'M5.5 5.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM4 7l8 6 8-6',
+  lock: 'M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
+  key: 'M8 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 11l8.5-8.5M16 6l2.5 2.5M14 8l2 2',
+  out: 'M14 4.5h4.5v15H14M10 8l-4 4 4 4M6 12h9',
+  trash: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13',
   aa: 'M3.5 18 8 6l4.5 12M5.2 13.8h5.6M15 12.6a3 3 0 0 1 5 .9V18m0-2.6c-.4 1.6-1.4 2.6-2.9 2.6-1.3 0-2.1-.8-2.1-1.8 0-1.4 1.3-2 3.3-2H20',
 };
 const Icon = ({ k }: { k: string }) => (
@@ -33,7 +41,7 @@ const Icon = ({ k }: { k: string }) => (
 );
 const Chev = () => <svg class="st-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>;
 
-function Row({ icon, tone, title, sub, end, onClick }: { icon: string; tone?: 'o'; title: string; sub?: ComponentChildren; end?: ComponentChildren; onClick?: () => void }) {
+function Row({ icon, tone, title, sub, end, onClick }: { icon: string; tone?: 'o' | 'red'; title: string; sub?: ComponentChildren; end?: ComponentChildren; onClick?: () => void }) {
   const inner = (
     <>
       <span class={`st-tile${tone ? ` ${tone}` : ''}`}><Icon k={icon} /></span>
@@ -42,6 +50,87 @@ function Row({ icon, tone, title, sub, end, onClick }: { icon: string; tone?: 'o
     </>
   );
   return onClick ? <button class="st-row" onClick={onClick}>{inner}</button> : <div class="st-row">{inner}</div>;
+}
+
+function Medal({ name, big }: { name: string; big?: boolean }) {
+  return (
+    <span class={`st-medal${big ? ' big' : ''}`} aria-hidden="true">
+      <svg viewBox="0 0 58 58"><g fill="#D9B26A"><rect x="13" y="13" width="32" height="32" rx="4" /><rect x="13" y="13" width="32" height="32" rx="4" transform="rotate(45 29 29)" /></g><circle cx="29" cy="29" r="15" fill="#F3ECDF" /></svg>
+      <b>{(name.trim()[0] ?? '•').toUpperCase()}</b>
+    </span>
+  );
+}
+
+/** Mon compte : prénom, e-mail (vérifiée ?), sœur/frère, mot de passe, se déconnecter, supprimer. */
+function AccountView() {
+  const s = useStore();
+  const [verified, setVerified] = useState<boolean | null>(null);
+  const [sent, setSent] = useState(false);
+  const [ask, setAsk] = useState<'' | 'out' | 'del'>('');
+  useEffect(() => { if (s.accountEmail) void emailVerified().then(setVerified); }, [s.accountEmail]);
+  useEffect(() => { if (ask) document.querySelector('.st-confirm')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [ask]);
+  const g = s.gender === 'f' ? 'Une sœur' : s.gender === 'm' ? 'Un frère' : '';
+  return (
+    <>
+      <div class="st-me">
+        <Medal name={s.name} big />
+        <b>{s.name || 'Mon compte'}</b>
+        <small>{s.accountEmail ? 'Votre progression est sauvegardée toute seule' : 'Pas encore de compte'}</small>
+      </div>
+      {!s.accountEmail && (
+        <>
+          <div class="st-sec">Créer mon compte</div>
+          <div class="st-box pad st-form">
+            <p class="st-p">Pour retrouver votre khatm, vos groupes et vos réglages sur un nouveau téléphone.</p>
+            <AccountForm replaceWarning female={s.gender !== 'm'} />
+          </div>
+        </>
+      )}
+      <div class="st-sec">Mon profil</div>
+      <div class="st-box">
+        <label class="st-row">
+          <span class="st-tile"><Icon k="user" /></span>
+          <span class="st-tx"><b>Prénom</b></span>
+          <input class="st-inline" type="text" value={s.name} autocomplete="given-name" maxLength={30} aria-label="Prénom"
+            onChange={(e) => { update({ name: (e.target as HTMLInputElement).value.trim() }); toast('Prénom enregistré'); }} />
+        </label>
+        {s.accountEmail && (
+          <Row icon="mail" title="E-mail" sub={<>
+            <span class="st-mail">{s.accountEmail}</span>
+            {verified === true && <span class="st-ok">Adresse vérifiée ✓</span>}
+            {verified === false && <span>Pas encore vérifiée · {sent ? 'e-mail renvoyé, regardez aussi dans les indésirables'
+              : <button class="st-link" onClick={async () => setSent(await resendVerification())}>Renvoyer l'e-mail</button>}</span>}
+          </>} />
+        )}
+        {g ? <Row icon="lock" title={g} sub="Les groupes ne sont pas mixtes : ce choix ne peut pas être modifié." />
+          : <div class="st-row col"><b class="st-q">Vous êtes…</b><GenderChoice value={null} onChange={(x) => { update({ gender: x }); toast('Enregistré'); }} /></div>}
+      </div>
+      {s.accountEmail && (
+        <>
+          <div class="st-sec">Sécurité</div>
+          <div class="st-box">
+            <Row icon="key" title="Changer mon mot de passe" sub="Un lien vous est envoyé par e-mail" end={<Chev />}
+              onClick={async () => { const r = await resetPassword(s.accountEmail!); toast(r === 'ok' ? 'E-mail envoyé pour changer le mot de passe' : ACCOUNT_ERRORS[r]); }} />
+            <Row icon="out" tone="o" title="Se déconnecter" sub="Votre progression reste dans votre compte" onClick={() => setAsk(ask === 'out' ? '' : 'out')} end={<Chev />} />
+            <Row icon="trash" tone="red" title="Supprimer mon compte" onClick={() => setAsk(ask === 'del' ? '' : 'del')} end={<Chev />} />
+          </div>
+          {ask === 'out' && <div class="st-confirm"><LogOut onCancel={() => setAsk('')} /></div>}
+          {ask === 'del' && <div class="st-confirm"><DeleteAccount onCancel={() => setAsk('')} /></div>}
+        </>
+      )}
+    </>
+  );
+}
+
+/** Confidentialité : même texte que la page publique public/confidentialite.html. */
+function PrivacyView() {
+  const [html, setHtml] = useState('');
+  useEffect(() => {
+    fetch('confidentialite.html', { cache: 'no-cache' }).then((r) => r.text())
+      .then((t) => setHtml(new DOMParser().parseFromString(t, 'text/html').getElementById('privacy')?.innerHTML ?? ''))
+      .catch(() => setHtml('<p>Page indisponible sans connexion.</p>'));
+  }, []);
+  return <div class="st-box pad privacy" dangerouslySetInnerHTML={{ __html: html.replace(/<h1>.*?<\/h1>/, '') }} />;
 }
 
 function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
@@ -53,7 +142,6 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const config = useConfig();
   const [view, setView] = useState<View>('main');
   const [perm, setPerm] = useState(notificationPermission());
-  const [privacy, setPrivacy] = useState(false);
 
   const id = activeTrackId(s);
   const t = id ? getTrack(s, id) : null;
@@ -73,7 +161,44 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const n = streak(s);
 
   const back = () => (view === 'main' ? onClose() : setView('main'));
-  const titles: Record<View, string> = { main: 'Réglages', account: 'Mon compte', times: 'Heures des séances', sources: 'Sources du texte' };
+
+  useEffect(() => { document.querySelector('.st')?.scrollTo(0, 0); }, [view]);
+
+  // Glisser depuis le bord gauche pour revenir, comme sur iPhone (sur cette page seulement, pas sur toute l'appli).
+  const inner = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; t: number; on: boolean } | null>(null);
+  const onStart = (e: TouchEvent) => {
+    const p = e.touches[0];
+    drag.current = p.clientX < 30 ? { x: p.clientX, y: p.clientY, t: Date.now(), on: false } : null;
+  };
+  const onMove = (e: TouchEvent) => {
+    const d = drag.current, el = inner.current;
+    if (!d || !el) return;
+    const p = e.touches[0], dx = p.clientX - d.x, dy = p.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag.current = null; return; }
+      if (dx < 8) return;
+      d.on = true;
+    }
+    e.preventDefault();
+    el.style.transition = 'none';
+    el.style.transform = `translateX(${Math.max(0, dx)}px)`;
+  };
+  const onEnd = (e: TouchEvent) => {
+    const d = drag.current, el = inner.current;
+    drag.current = null;
+    if (!d?.on || !el) return;
+    const dx = e.changedTouches[0].clientX - d.x;
+    const fast = dx > 40 && dx / Math.max(1, Date.now() - d.t) > 0.5;
+    el.style.transition = 'transform .22s ease';
+    if (dx > window.innerWidth * 0.33 || fast) {
+      el.style.transform = 'translateX(100%)';
+      setTimeout(() => { el.style.transition = ''; el.style.transform = ''; back(); }, 200);
+    } else {
+      el.style.transform = '';
+    }
+  };
+  const titles: Record<View, string> = { main: 'Réglages', account: 'Mon compte', times: 'Heures des séances', sources: 'Sources du texte', privacy: 'Confidentialité' };
 
   let reminders: ComponentChildren;
   if (!notificationsSupported()) {
@@ -91,8 +216,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div class="st" role="dialog" aria-label={titles[view]}>
-      <div class="st-in" key={view}>
+    <div class="st" role="dialog" aria-label={titles[view]} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd} onTouchCancel={onEnd}>
+      <div class="st-in" key={view} ref={inner}>
         <div class="st-bar">
           <button class="st-back" aria-label="Retour" onClick={back}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -105,10 +230,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <>
             <button class="st-band" onClick={() => setView('account')}>
               <span class="st-who">
-                <span class="st-medal" aria-hidden="true">
-                  <svg viewBox="0 0 58 58"><g fill="#D9B26A"><rect x="13" y="13" width="32" height="32" rx="4" /><rect x="13" y="13" width="32" height="32" rx="4" transform="rotate(45 29 29)" /></g><circle cx="29" cy="29" r="15" fill="#F3ECDF" /></svg>
-                  <b>{(s.name.trim()[0] ?? '•').toUpperCase()}</b>
-                </span>
+                <Medal name={s.name} />
                 <span class="st-tx"><b>{s.name || 'Mon compte'}</b>
                   <small>{[s.gender === 'f' ? 'Une sœur' : s.gender === 'm' ? 'Un frère' : '', s.accountEmail || 'Pas encore de compte'].filter(Boolean).join(' · ')}</small></span>
                 {!s.accountEmail && <span class="st-dot" aria-label="Compte à créer" />}
@@ -152,21 +274,15 @@ export function Settings({ onClose }: { onClose: () => void }) {
             <div class="st-sec">À propos</div>
             <div class="st-box">
               <Row icon="book" tone="o" title="Sources du texte" sub="Mushaf de Médine, traduction Hamidullah" onClick={() => setView('sources')} end={<Chev />} />
-              <Row icon="shield" tone="o" title="Confidentialité" sub="Ce que l'appli garde, et où" onClick={() => setPrivacy(true)} end={<Chev />} />
+              <Row icon="shield" tone="o" title="Confidentialité" sub="Ce que l'appli garde, et où" onClick={() => setView('privacy')} end={<Chev />} />
             </div>
             {config.testMode && <div class="st-test"><TestTools /></div>}
             <p class="st-ver"><img src="icons/icon-192.png" alt="" />Khatm al-Qur'an</p>
           </>
         )}
 
-        {view === 'account' && (
-          <div class="st-account">
-            <p class="st-intro">Il garde votre progression d'un téléphone à l'autre.</p>
-            <ProfileCard />
-            {s.accountEmail && <LogOut />}
-            {s.accountEmail && <DeleteAccount />}
-          </div>
-        )}
+        {view === 'account' && <AccountView />}
+        {view === 'privacy' && <PrivacyView />}
 
         {view === 'times' && (
           <>
@@ -194,7 +310,6 @@ export function Settings({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
-      {privacy && <PrivacySheet onClose={() => setPrivacy(false)} />}
     </div>
   );
 }

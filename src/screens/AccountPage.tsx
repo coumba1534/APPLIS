@@ -19,8 +19,9 @@ export function AccountPage({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function LogOut() {
-  const [step, setStep] = useState<'' | 'ask' | 'offline' | 'busy'>('');
+/** `onCancel` : déjà ouvert (la question posée), Annuler le referme (Réglages › Mon compte). */
+export function LogOut({ onCancel }: { onCancel?: () => void } = {}) {
+  const [step, setStep] = useState<'' | 'ask' | 'offline' | 'busy'>(onCancel ? 'ask' : '');
   const go = async (force: boolean) => {
     setStep('busy');
     if ((await logOut(force)) === 'hors-ligne') setStep('offline');
@@ -35,14 +36,14 @@ export function LogOut() {
         <button class="btn teal" disabled={step === 'busy'} onClick={() => go(step === 'offline')}>
           {step === 'busy' ? 'Un instant…' : step === 'offline' ? 'Me déconnecter quand même' : 'Me déconnecter'}
         </button>
-        <button class="ghost" onClick={() => setStep('')}>Annuler</button>
+        <button class="ghost" onClick={() => (onCancel ? onCancel() : setStep(''))}>Annuler</button>
       </div>
     </div>
   );
 }
 
-export function DeleteAccount() {
-  const [open, setOpen] = useState(false);
+export function DeleteAccount({ onCancel }: { onCancel?: () => void } = {}) {
+  const [open, setOpen] = useState(!!onCancel);
   const [pwd, setPwd] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -86,7 +87,7 @@ export function DeleteAccount() {
             else if (r === 'admin') setMsg('Vous êtes admin d\'un groupe avec d\'autres membres : quittez-le d\'abord.');
           }}>{busy ? 'Suppression…' : 'Supprimer définitivement'}</button>
         )}
-        <button class="ghost" onClick={() => { setOpen(false); setPwd(''); }}>Annuler</button>
+        <button class="ghost" onClick={() => { setOpen(false); setPwd(''); onCancel?.(); }}>Annuler</button>
       </div>
     </div>
   );
