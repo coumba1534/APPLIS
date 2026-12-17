@@ -1,3 +1,4 @@
+import { ConfirmSheet } from './ConfirmSheet';
 import { useState } from 'preact/hooks';
 import { useStore, update, setRamadanSetup, currentDay, endDate, formatDate, setKhatamStart, stopTrial, stopKhatam, deleteHistoryItem, manualPause, pauseKhatam, resumePausedKhatam, isPaused, pauseEnd, leaveRamadan, addDays, recoverKhatam } from '../store';
 import { RecoverKhatam } from './Recover';
@@ -74,24 +75,20 @@ export function Programme({ onNewKhatam, openReader }: { onNewKhatam: () => void
 
   const ramadanQuit = rOn && (
     <div class="card">
-      {!leaving && <button class="link stop-link" onClick={() => setLeaving(true)}>Quitter le khatm du Ramadan</button>}
+      <button class="link stop-link" onClick={() => setLeaving(true)}>Quitter le khatm du Ramadan</button>
       {leaving && (
-        <div class="confirm">
-          <p><b>Votre progression sera perdue.</b> {r!.done.length > 0
-            ? `Vous avez lu ${r!.done.length} jour${r!.done.length > 1 ? 's' : ''} sur 29, et ce khatm ne pourra pas être repris là où vous en êtes : seulement recommencé depuis le début.`
-            : 'Il ne pourra pas être repris là où vous en êtes.'}{s.khatam && !s.khatam.finishedOn ? ' Votre khatm personnel reprendra dès demain.' : ''}{s.rgroup ? ` Vous quitterez aussi le groupe « ${s.rgroup.name} ».` : ''}</p>
-          <div class="actions-row">
-            <button class="btn danger-fill" onClick={async () => {
+        <ConfirmSheet title="Quitter le khatm du Ramadan ?" confirm="Quitter quand même" danger onClose={() => setLeaving(false)} onConfirm={async () => {
               // Dans un groupe du Ramadan, quitter le khatm du Ramadan, c'est aussi quitter le groupe.
               if (s.rgroup) {
                 try { await leaveGroup('rgroup', live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); }
                 catch { toast('Impossible pour le moment : vérifiez la connexion.'); return; }
               }
               leaveRamadan(); setLeaving(false); toast('Khatm du Ramadan quitté');
-            }}>Quitter quand même</button>
-            <button class="ghost" onClick={() => setLeaving(false)}>Annuler</button>
-          </div>
-        </div>
+            }}>
+          <p><b>Votre progression sera perdue.</b> {r!.done.length > 0
+            ? `Vous avez lu ${r!.done.length} jour${r!.done.length > 1 ? 's' : ''} sur 29, et ce khatm ne pourra pas être repris là où vous en êtes : seulement recommencé depuis le début.`
+            : 'Il ne pourra pas être repris là où vous en êtes.'}{s.khatam && !s.khatam.finishedOn ? ' Votre khatm personnel reprendra dès demain.' : ''}{s.rgroup ? ` Vous quitterez aussi le groupe « ${s.rgroup.name} ».` : ''}</p>
+        </ConfirmSheet>
       )}
     </div>
   );
@@ -194,29 +191,24 @@ export function Programme({ onNewKhatam, openReader }: { onNewKhatam: () => void
               <div class="setting"><div>Khatm en pause<small>Depuis le {formatDate(k.pausedSince!)}</small></div>
                 <button class="btn teal" onClick={() => { resumePausedKhatam(); toast('Bismillah, on reprend !'); }}>Reprendre</button></div>
             )}
-            {active && !pausing && !stopping && (
+            {active && (
               <div class="pg-rows">
                 {!paused && day >= 1 && day <= N && <button class="pg-row" onClick={() => setPausing(true)}><PauseIcon /><span>Mettre en pause <em>· voyage, maladie…</em></span><Chevron /></button>}
                 <button class="pg-row red" onClick={() => setStopping(true)}><StopIcon /><span>Arrêter ce khatm</span><Chevron /></button>
               </div>
             )}
             {pausing && (
-              <div class="confirm">
-                <p>Mettre « {k.name} » en pause ? Le calendrier s'arrête et la date de fin recule d'autant. Pas de rappels pendant la pause : vous reprendrez là où vous en êtes, depuis Aujourd'hui.</p>
-                <div class="actions-row">
-                  <button class="btn teal" onClick={() => { pauseKhatam(); setPausing(false); toast('Khatm en pause'); }}>Mettre en pause</button>
-                  <button class="ghost" onClick={() => setPausing(false)}>Annuler</button>
-                </div>
-              </div>
+              <ConfirmSheet title={`Mettre « ${k.name} » en pause ?`} confirm="Mettre en pause" onClose={() => setPausing(false)}
+                onConfirm={() => { pauseKhatam(); setPausing(false); toast('Khatm en pause'); }}>
+                <p>Le calendrier s'arrête et la date de fin recule d'autant. Pas de rappels pendant la pause : vous reprendrez là où vous en êtes, depuis Aujourd'hui.</p>
+              </ConfirmSheet>
             )}
             {active && stopping && (
-              <div class="confirm">
-                <p>Arrêter « {k.name} » ? Il ne restera pas dans l'historique. En cas d'erreur, vous pourrez le reprendre pendant 15 jours, tant que vous ne commencez pas un nouveau khatm. Pour vous arrêter un moment, choisissez plutôt « Mettre en pause ».</p>
-                <div class="actions-row">
-                  <button class="btn danger-fill" onClick={() => { stopKhatam(false); setStopping(false); toast('Khatm arrêté\nDisponible encore 15 jours', { label: 'Annuler', run: () => { recoverKhatam(); toast('Khatm repris'); } }); }}>Arrêter ce khatm</button>
-                  <button class="ghost" onClick={() => setStopping(false)}>Annuler</button>
-                </div>
-              </div>
+              <ConfirmSheet title={`Arrêter « ${k.name} » ?`} confirm="Arrêter ce khatm" danger onClose={() => setStopping(false)}
+                onConfirm={() => { stopKhatam(false); setStopping(false); toast('Khatm arrêté\nDisponible encore 15 jours', { label: 'Annuler', run: () => { recoverKhatam(); toast('Khatm repris'); } }); }}>
+                <p>Il ne restera pas dans l'historique. En cas d'erreur, vous pourrez le reprendre pendant 15 jours, tant que vous ne commencez pas un nouveau khatm.</p>
+                <p>Pour vous arrêter un moment, choisissez plutôt « Mettre en pause ».</p>
+              </ConfirmSheet>
             )}
           </div>
         </>)}
@@ -234,19 +226,16 @@ export function Programme({ onNewKhatam, openReader }: { onNewKhatam: () => void
                     <div><b>{h.name}</b><small>{h.days} jours{h.prolonged ? ` (prolongé de ${h.prolonged} jour${h.prolonged > 1 ? 's' : ''})` : ''} · du {formatDate(h.start, false)}</small></div>
                     <span class={`pill ${h.status === 'done' ? '' : 'late'}`}>{h.status === 'done' ? `Terminé le ${formatDate(h.end, false)}` : h.endedHere ? `Terminé ici · ${h.pages ?? 0} pages` : h.pages !== undefined ? `Arrêté · ${h.pages} pages` : `Interrompu · ${h.doneDays}/${h.days}`}</span>
                   </div>
-                  {!asking && (
+                  {(
                     <div class="hist-actions">
                       <button class="pg-del" onClick={() => setPending({ id: h.id, action: 'delete' })}>Supprimer</button>
                     </div>
                   )}
                   {asking === 'delete' && (
-                    <div class="confirm">
-                      <p>Supprimer « {h.name} » de l'historique ? Cette action est définitive.</p>
-                      <div class="actions-row">
-                        <button class="btn danger-fill" onClick={() => { deleteHistoryItem(h.id); setPending(null); toast('Supprimé de l\'historique'); }}>Supprimer</button>
-                        <button class="ghost" onClick={() => setPending(null)}>Annuler</button>
-                      </div>
-                    </div>
+                    <ConfirmSheet title={`Supprimer « ${h.name} » ?`} confirm="Supprimer" danger onClose={() => setPending(null)}
+                      onConfirm={() => { deleteHistoryItem(h.id); setPending(null); toast('Supprimé de l\'historique'); }}>
+                      <p>Il sera retiré de l'historique. Cette action est définitive.</p>
+                    </ConfirmSheet>
                   )}
                 </div>
               );

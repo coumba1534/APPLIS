@@ -141,9 +141,9 @@ export function PageView({ page, onPage, markAbs, onMark, paper, focus, onToggle
         </div>
       </div>
       <div class="mfoot">
-        <button class="ghost" disabled={page >= TOTAL_PAGES} onClick={() => turn(1)}>‹ Suivante</button>
+        <button class="marr" aria-label="Page suivante" disabled={page >= TOTAL_PAGES} onClick={() => turn(1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
         <span class="minfo"><b>{page}</b><small>Juz {juzOf(first)} · {SURAHS[startRef.s - 1][0]}</small></span>
-        <button class="ghost" disabled={page <= 1} onClick={() => turn(-1)}>Précédente ›</button>
+        <button class="marr" aria-label="Page précédente" disabled={page <= 1} onClick={() => turn(-1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
       </div>
     </div>
   );
