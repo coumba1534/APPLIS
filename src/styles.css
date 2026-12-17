@@ -1383,8 +1383,8 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .gr-avs .more { background: var(--teal-soft); display: grid; place-items: center; color: var(--teal); font: 800 15px var(--display) }
 .gr-home .dc-cta { margin-top: 4px }
 .dc-ghost.gr-wide { width: 100% }
-.gr-types { display: grid; gap: 10px }
-.gr-types > div { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 18px; background: var(--td-bg, var(--bg)) }
+.gr-types { display: grid; gap: 8px; margin: 4px 0 2px }
+.gr-types > div { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 16px; background: var(--td-bg, var(--bg)) }
 .gr-types svg { flex: none; color: var(--teal); margin-top: 2px }
 .gr-types span { display: grid }
 .gr-types b { font: 700 15.5px var(--body) }

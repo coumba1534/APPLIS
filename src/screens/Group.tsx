@@ -153,15 +153,12 @@ function ReadingHome({ onMode }: { onMode: (m: Mode) => void }) {
         <div class="gr-avs" aria-hidden="true">{['#1F5C52', '#B8741F', '#7A5BA5', '#A8503F', '#3C7EA6'].map((c) => <span class="av" style={{ background: c }} />)}<span class="av more">+</span></div>
         <h2 class="gr-big">Lire le Coran à plusieurs</h2>
         <p class="note">Invitez vos proches avec un code. Groupe de {sectionWord(s.gender!)} : vous ne pouvez rejoindre que des groupes de {sectionWord(s.gender!)} ou des groupes encadrés.</p>
-        <button class="dc-cta" onClick={() => onMode({ form: 'create', purpose: 'reading', share: s.sgroup || s.sgroupRequest ? false : undefined })}>Créer un groupe</button>
-        <button class="dc-ghost gr-wide" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre un groupe</button>
-      </div>
-      <div class="card">
-        <p class="pg-lab">Deux façons de lire ensemble</p>
         <div class="gr-types">
           <div><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z" /></svg><span><b>{f ? 'Chacune' : 'Chacun'} lit tout le Coran</b><small>Même calendrier pour {f ? 'toutes' : 'tous'}, on voit l'avancée de {f ? 'chacune' : 'chacun'}.</small></span></div>
           <div><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg><span><b>On se partage les 30 juz</b><small>{f ? 'Chacune' : 'Chacun'} prend quelques juz : un khatm à plusieurs.</small></span></div>
         </div>
+        <button class="dc-cta" onClick={() => onMode({ form: 'create', purpose: 'reading', share: s.sgroup || s.sgroupRequest ? false : undefined })}>Créer un groupe</button>
+        <button class="dc-ghost gr-wide" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre un groupe</button>
       </div>
       <div class="card guided-card">
         <h3>{f ? 'Vous êtes oustaza ?' : 'Vous êtes oustaz ?'}</h3>
