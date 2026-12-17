@@ -179,7 +179,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <div class="onb-list">
             {([['30', 30], ['60', 60], ['90', 90]] as const).map(([id, d]) => (
               <button class="onb-ch row" aria-pressed={dur === id} onClick={() => setDur(id)}>
-                <span><b>{DUR_LABEL[id]}</b>{id === '60' && <span class="onb-badge">Conseillé</span>}<small>{d} jours</small></span>
+                <span><b>{DUR_LABEL[id]}</b><small>{d} jours</small></span>
                 <span class="onb-big">≈ {Math.round(TOTAL_PAGES / d)}<small>pages / jour</small></span>
               </button>
             ))}

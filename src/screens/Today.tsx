@@ -664,7 +664,7 @@ function EndCard({ from }: { from: number }) {
             <div class="choices">
               {options.map((x) => (
                 <button class={`choice ${pick === x ? 'on' : ''}`} aria-pressed={pick === x} onClick={() => setPick(x)}>
-                  <b>{x === same ? `Au même rythme · ${x} jour${x > 1 ? 's' : ''}` : `${x} jours`}{x === same && <span class="tag-soft">conseillé</span>}</b>
+                  <b>{x === same ? `Au même rythme · ${x} jour${x > 1 ? 's' : ''}` : `${x} jours`}</b>
                   <small>fin le {endOf(x)} · ≈ {pn(left / x)} page{left / x >= 2 ? 's' : ''} par jour{crossesRamadan(x) ? ' · le Ramadan commence pendant cette période' : ''}</small>
                 </button>
               ))}
@@ -774,7 +774,7 @@ function NoKhatam({ openReader, onNewKhatam, onGroup }: Props) {
   const last = s.readerAbs ?? (s.bookmark ? absOf(s.bookmark.s, s.bookmark.n) : null);
   const rhythms: { id: Choice; days: number; title: string; sub: string; tag?: string }[] = [
     { id: '30', days: 30, title: '1 mois', sub: '≈ 20 pages par jour · 1 juz' },
-    { id: '60', days: 60, title: '2 mois', sub: '≈ 10 pages par jour · ½ juz', tag: 'Conseillé' },
+    { id: '60', days: 60, title: '2 mois', sub: '≈ 10 pages par jour · ½ juz' },
     { id: '90', days: 90, title: '3 mois', sub: '≈ 7 pages par jour' },
   ];
   return (
