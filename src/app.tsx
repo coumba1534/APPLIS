@@ -128,7 +128,7 @@ export function App() {
   const titles: Record<Tab, [string, string]> = {
     today: [hello, ramadanActive(s) ? `Jour ${Math.min(currentDay(s, 'ramadan'), 29)} · ${s.ramadan!.khatam.name}` : s.khatam?.pausedSince && !s.khatam.finishedOn ? 'Votre khatm est en pause' : !s.khatam || s.khatam.finishedOn ? (s.gender === 'm' ? 'Prêt pour un nouveau khatm' : 'Prête pour un nouveau khatm') : day >= 1 && day <= N ? (s.khatam.kind === 'ramadan' ? `Jour ${day} du Ramadan` : `Jour ${day} sur ${N}`) : s.khatam.name],
     read: readerTitle,
-    plan: ['Mon programme', 'Mon khatm, à mon rythme'],
+    plan: [ramadanActive(s) ? s.ramadan!.khatam.name : s.khatam && !s.khatam.finishedOn ? s.khatam.name : 'Mon programme', 'Mon khatm'],
     group: ['Mon groupe', 'On avance ensemble'],
   };
 
@@ -148,10 +148,11 @@ export function App() {
 
   const n = streak(s);
   return (
-    <div class={`app tab-${tab}`}>
+    <div class={`app tab-${tab}${tab === 'today' || tab === 'plan' ? ' soft' : ''}`}>
       <header class="top" ref={header}>
         {tab === 'today'
           ? <div class="top-today"><small>{todayLabel()}{hijriLabel() && <span class="hj"> · {hijriLabel()}</span>}</small><b>{titles.today[0]}</b></div>
+          : tab === 'plan' ? <div class="top-today"><small>{titles.plan[1]}</small><b>{titles.plan[0]}</b></div>
           : <div><b>{titles[tab][0]}</b><small>{titles[tab][1]}</small></div>}
         <div class="top-right">
           {n > 0 && <span class="streak" title={`${n} jour${n > 1 ? 's' : ''} d'affilée`} aria-label={`${n} jour${n > 1 ? 's' : ''} d'affilée`}>
@@ -175,7 +176,7 @@ export function App() {
         )}
         {tab === 'today' && <Today openReader={openReader} onNewKhatam={openNew} onGroup={() => { setTab('group'); window.scrollTo(0, 0); }} />}
         {tab === 'read' && <Reader target={target} setTarget={setTarget} onTitle={setReaderTitle} start={start} />}
-        {tab === 'plan' && <Programme onNewKhatam={openNew} />}
+        {tab === 'plan' && <Programme onNewKhatam={openNew} openReader={openReader} />}
         {tab === 'group' && <Group key={inviteKey} />}
       </main>
       <nav class="tabs" aria-label="Navigation">
