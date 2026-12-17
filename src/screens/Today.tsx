@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Choice } from './NewKhatam';
 import { loadArabic, loadFrench } from '../data/quran';
+import { isAllah, isRabb } from '../data/divine';
+import { timeFor } from '../device';
 import { groupPaused } from '../store';
 import { prolongKhatam, endKhatamHere, manualPause, resumePausedKhatam, resumeAbs } from '../store';
 import { daysBetween } from '../store';
@@ -303,6 +305,48 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
     </ul>
   );
 
+  // Nouvelle carte du jour (17/12/2026, maquette https://claude.ai/artifact/7XLs7JgfHvaiLMDDfNKj1c) :
+  // les séances sur un chemin ; en retard, seule la journée de la prochaine séance est ouverte, la suite est repliée.
+  const firstDay = next ? next.day : null;
+  const shownItems = showAll || firstDay === null ? groups : groups.filter((g) => g.day === firstDay);
+  const hiddenCount = showAll || firstDay === null ? 0 : queue.filter((q) => q.day !== firstDay && !q.ok).length;
+  const lastHidden = groups[groups.length - 1]?.day;
+  const path = (
+    <div class="dc-path">
+      {shownItems.map((g) => (
+        <>
+          {(missed.length > 0 || over) && (showAll || g.day !== cur) && <div class="dc-qday"><b>{g.day !== cur || over ? `Jour ${g.day} · en retard` : `Jour ${g.day} · aujourd'hui`}</b><span>{pagesRange(...portion(k, g.day))}</span></div>}
+          <ul class="dc-list">
+            {g.items.map(({ q, i }) => {
+              const isNext = i === pointer;
+              const canUndo = q.ok && i === lastOk;
+              const locked = !q.ok && !isNext;
+              const from = isNext && nextFrom !== null ? nextFrom : q.s.a;
+              const exact = isPageStart(from) && isPageStart(q.s.b + 1);
+              const beyond = plan && i > goalAt;
+              return (
+                <li key={`${q.day}-${q.s.index}`}>
+                  <label class={`dc-ses ${q.ok ? 'ok' : ''} ${locked ? 'locked' : ''} ${isNext ? 'next' : ''}`}>
+                    <input type="checkbox" checked={q.ok} disabled={locked || (q.ok && !canUndo)} aria-label={`${q.s.label}, jour ${q.day}`}
+                      onChange={() => (q.ok ? onUncheck(q) : onCheck(q))} />
+                    <span class="dc-tx">
+                      <b>{q.s.label}{beyond ? laterLabel(q) : ''}</b>
+                      <small>{isNext && from !== q.s.a ? `reprendre ${pagesRange(from, q.s.b)}` : `${exact ? pagesLabel(q.s.pages) : `${refShort(from)} → ${refShort(q.s.b)}`} · ${pagesRange(q.s.a, q.s.b)}`}</small>
+                    </span>
+                    {locked && <svg class="dc-lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>}
+                    <span class="dc-time">{timeFor(prog.id, q.s.index, q.s.defaultTime).replace(/^0/, '')}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ))}
+      {hiddenCount > 0 && <button class="dc-more" onClick={() => setShowAll(true)}><span>{hiddenCount} séance{hiddenCount > 1 ? 's' : ''} à la suite · jusqu'au jour {lastHidden}</span><span aria-hidden="true">▾</span></button>}
+      {showAll && missed.length > 0 && <button class="dc-more" onClick={() => setShowAll(false)}><span>Replier</span><span aria-hidden="true">▴</span></button>}
+    </div>
+  );
+
   // Khatm personnel arrivé à son terme sans être fini : prolonger ou terminer ici (10/12/2026).
   if (over && !isRamadan && !isGroup && next && nextFrom !== null) return <EndCard from={nextFrom} />;
 
@@ -332,29 +376,29 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
               <span class="catch-edit">Modifier</span>
             </button>
           ) : (<>
-          <b>{over ? `${behind} jour${behind > 1 ? 's' : ''} encore à lire` : `Vous avez ${behind} jour${behind > 1 ? 's' : ''} de retard`}</b>
+          <b class="dc-late-t">{over ? `${behind} jour${behind > 1 ? 's' : ''} encore à lire` : `${behind} jour${behind > 1 ? 's' : ''} de retard`}</b>
           <p>{isRamadan && s.ramadan && s.ramadan.joinedOn > k.start && !over
             ? `Vous avez rejoint le khatm en cours de route. Votre lecture reprend ${next ? pagesRange(nextFrom!, next.s.b).replace(/–.*/, '') : ''}, à la suite, jusqu'au ${formatDate(ramadanEnd())}.`
-            : `Votre lecture reprend ${next ? `page ${pageSpan(nextFrom!, next.s.b)[0]}` : ''}, là où vous vous êtes arrêté${s.gender === 'f' ? 'e' : ''}. On lit toujours à la suite.`}</p>
+            : `Pas de souci : on reprend ${next ? `page ${pageSpan(nextFrom!, next.s.b)[0]}` : ''}, là où vous vous êtes arrêté${s.gender === 'f' ? 'e' : ''}. On lit toujours à la suite.`}</p>
           {!over && (
-            <div class={`choices ${spreadOptions.length > 1 ? 'list' : ''}`}>
-              <button class={`choice ${plan ? '' : 'on'}`} aria-pressed={!plan} onClick={() => { setCatchPlan(null, id); picked(); }}>
-                <b>Rattraper aujourd'hui</b><small>{pagesLabel(pagesOf(left.map((q) => q.s)))}, à la suite</small>
-              </button>
-              {spreadOptions.map(({ n, perDay }) => (
-                <button key={n} class={`choice ${plan?.days === n ? 'on' : ''}`} aria-pressed={plan?.days === n} onClick={() => {
-                  if (plan?.days === n) { setCatchOpen(false); return; }
-                  setCatchPlan({ mode: 'spread', since: todayISO(), days: n, from: nextFrom ?? a, endDay: cur + n - 1 }, id);
-                  picked();
-                  toast(`Rattrapage sur ${n} jours : à jour ${n === 2 ? 'demain soir' : `le ${formatDate(addDays(todayISO(), n - 1))}`}, in shaa Allah`);
-                }}>
-                  <b>Rattraper sur {n} jours</b>
-                  <small>{plan?.days === n && goal
-                    ? `Jour ${daysBetween(plan.since, todayISO()) + 1} sur ${n} · aujourd'hui jusqu'à la page ${goal.s.pageTo}`
-                    : `≈ ${pn(perDay)} pages par jour, au lieu de ${pn(total)}`}</small>
-                </button>
-              ))}
-            </div>
+            <>
+              <div class="dc-seg" role="radiogroup" aria-label="Rattrapage">
+                <button role="radio" aria-checked={!plan} onClick={() => { setCatchPlan(null, id); picked(); }}>Aujourd'hui</button>
+                {spreadOptions.map(({ n }) => (
+                  <button key={n} role="radio" aria-checked={plan?.days === n} onClick={() => {
+                    if (plan?.days === n) { setCatchOpen(false); return; }
+                    setCatchPlan({ mode: 'spread', since: todayISO(), days: n, from: nextFrom ?? a, endDay: cur + n - 1 }, id);
+                    picked();
+                    toast(`Rattrapage sur ${n} jours : à jour ${n === 2 ? 'demain soir' : `le ${formatDate(addDays(todayISO(), n - 1))}`}, in shaa Allah`);
+                  }}>Sur {n} jours</button>
+                ))}
+              </div>
+              <p class="dc-res">{!plan
+                ? `${pagesLabel(pagesOf(left.map((q) => q.s)))} aujourd'hui, à la suite`
+                : goal ? `Jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · aujourd'hui jusqu'à la page ${goal.s.pageTo}` : ''}
+                {plan && spreadOptions.find((o) => o.n === plan.days) ? ` · ≈ ${pn(spreadOptions.find((o) => o.n === plan.days)!.perDay)} pages par jour` : ''}</p>
+              {catchOpen && <button class="dc-link" onClick={() => setCatchOpen(false)}>Fermer</button>}
+            </>
           )}
           </>)}
         </div>
@@ -371,38 +415,72 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
           {!isRamadan && !isGroup && <button class="btn teal" onClick={() => onNewKhatam()}>Commencer un nouveau khatm</button>}
         </div>
       ) : (
-        <div class={`today ${isRamadan ? 'ramadan' : ''} ${isGroup ? 'group' : ''}`}>
-          {isGroup && <span class="track-name">Groupe · {k.name}</span>}
-          {isRamadan && (
-            <div class="rm-head">
-              <span class="track-name">{k.name} · {tDone.length}/29 nuits lues</span>
-              <span class="rm-moon" title={`${tDone.length} jours lus sur 29`}><Moon k={tDone.length / 29} size={54} /></span>
+        !isRamadan ? (todayDone && !next ? <DoneCard k={k} cur={cur} a={a} b={b} isGroup={isGroup} openReader={openReader} onUndo={() => setDayDone(cur, false, id)} /> : (
+        <div class={`dc ${isGroup ? 'group' : ''}`}>
+          <div class="dc-top">
+            <span class="dc-lab">{isGroup ? `Groupe · ${k.name}` : `Jour ${cur} sur ${N}`}{isGroup ? <small>Jour {cur} sur {N}</small> : null}</span>
+            <Ring pct={Math.round((pagesRead(s, id, day) / TOTAL_PAGES) * 100)} />
+          </div>
+          <div class="dc-sura">
+            <div><h3>{juzTitle(a, b) ?? SURAHS[posOf(a).s - 1][1]}</h3><small>{whole ? '' : `${juzSpan(a, b).replace('juz', 'Juz')} · `}{pagesRange(a, b)} · {pagesLabel(total)}</small></div>
+            <span class="dc-ar" lang="ar">{arabicName(a, b)}</span>
+          </div>
+          {plan && <p class="dc-goal">{daysBetween(plan.since, todayISO()) + 1 === plan.days
+            ? `Rattrapage sur ${plan.days} jours · dernier jour : ce soir, vous serez à jour`
+            : `Rattrapage sur ${plan.days} jours · jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · aujourd'hui jusqu'à la page ${queue[goalAt].s.pageTo}`}</p>}
+          {path}
+          {next && nextFrom !== null && (
+            <button class="dc-cta" onClick={() => openReader(nextFrom)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13" /></svg>
+              Lire <small>· page {pageOf(nextFrom)}</small>
+            </button>
+          )}
+          {next && (
+            <div class="dc-duo">
+              <button class="dc-ghost" onClick={() => {
+                const items = allUntilGoal();
+                checkSessions(items, null, id);
+                toast(behind > 0 && !plan ? 'Machallah ! Vous êtes à jour' : 'Machallah ! Lecture du jour terminée');
+              }}>{behind > 0 ? (plan && plan.since === todayISO() ? "J'ai lu l'objectif" : 'Je suis à jour') : 'Jour terminé'}</button>
+              <button class="dc-ghost" onClick={() => setReading(true)}>{stopLabel}</button>
             </div>
           )}
-          {isRamadan && s.rgroup && <RamadanGroupLine day={cur} />}
-          <div class="row"><span class="small">Jour {cur} sur {N}</span><span class="small">{pagesRange(a, b)}</span></div>
-          <div class="row"><span class="juz">{juzTitle(a, b) ?? `Jour ${cur}`}</span><span class="ar">{arabicName(a, b)}</span></div>
-          {showRange && <span class="small">{juzSpan(a, b)} · de {refShort(a)} à {refShort(b)} · {pagesLabel(total)}</span>}
-          {plan && <span class="small goal">{daysBetween(plan.since, todayISO()) + 1 === plan.days
-            ? `Rattrapage sur ${plan.days} jours · dernier jour : ce soir, vous serez à jour`
-            : `Rattrapage sur ${plan.days} jours · jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · objectif aujourd'hui : jusqu'à p. ${queue[goalAt].s.pageTo}`}</span>}
-          {sessionList}
-          {next ? (
-            <button class="btn" onClick={() => {
-              const items = allUntilGoal();
-              checkSessions(items, null, id);
-              toast(behind > 0 && !plan ? 'Machallah ! Vous êtes à jour' : 'Machallah ! Lecture du jour terminée');
-            }}>{behind > 0 ? (plan && plan.since === todayISO() ? "J'ai lu l'objectif du jour" : "J'ai tout lu, je suis à jour") : 'Jour terminé'}</button>
-          ) : todayDone && (
-            <button class="btn soft" onClick={() => { setDayDone(cur, false, id); }}>Annuler « jour terminé »</button>
-          )}
-          {isRamadan && s.ramadan?.niyya && <div class="rm-niyya">{s.ramadan.niyya}</div>}
-          <div class="links">
-            {next && <button class="link" onClick={() => setReading(true)}>{stopLabel}</button>}
-            {!next && <button class="link" onClick={() => openReader(a)}>Relire la portion du jour</button>}
-            {s.bookmark && <button class="link" onClick={() => openReader()}>Reprendre au marque-page</button>}
-          </div>
+          {s.bookmark && <button class="dc-link" onClick={() => openReader()}>Reprendre au marque-page</button>}
         </div>
+        )) : (
+        <div class={`today ${isRamadan ? 'ramadan' : ''} ${isGroup ? 'group' : ''}`}>
+            {isGroup && <span class="track-name">Groupe · {k.name}</span>}
+            {isRamadan && (
+              <div class="rm-head">
+                <span class="track-name">{k.name} · {tDone.length}/29 nuits lues</span>
+                <span class="rm-moon" title={`${tDone.length} jours lus sur 29`}><Moon k={tDone.length / 29} size={54} /></span>
+              </div>
+            )}
+            {isRamadan && s.rgroup && <RamadanGroupLine day={cur} />}
+            <div class="row"><span class="small">Jour {cur} sur {N}</span><span class="small">{pagesRange(a, b)}</span></div>
+            <div class="row"><span class="juz">{juzTitle(a, b) ?? `Jour ${cur}`}</span><span class="ar">{arabicName(a, b)}</span></div>
+            {showRange && <span class="small">{juzSpan(a, b)} · de {refShort(a)} à {refShort(b)} · {pagesLabel(total)}</span>}
+            {plan && <span class="small goal">{daysBetween(plan.since, todayISO()) + 1 === plan.days
+              ? `Rattrapage sur ${plan.days} jours · dernier jour : ce soir, vous serez à jour`
+              : `Rattrapage sur ${plan.days} jours · jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · objectif aujourd'hui : jusqu'à p. ${queue[goalAt].s.pageTo}`}</span>}
+            {sessionList}
+            {next ? (
+              <button class="btn" onClick={() => {
+                const items = allUntilGoal();
+                checkSessions(items, null, id);
+                toast(behind > 0 && !plan ? 'Machallah ! Vous êtes à jour' : 'Machallah ! Lecture du jour terminée');
+              }}>{behind > 0 ? (plan && plan.since === todayISO() ? "J'ai lu l'objectif du jour" : "J'ai tout lu, je suis à jour") : 'Jour terminé'}</button>
+            ) : todayDone && (
+              <button class="btn soft" onClick={() => { setDayDone(cur, false, id); }}>Annuler « jour terminé »</button>
+            )}
+            {isRamadan && s.ramadan?.niyya && <div class="rm-niyya">{s.ramadan.niyya}</div>}
+            <div class="links">
+              {next && <button class="link" onClick={() => setReading(true)}>{stopLabel}</button>}
+              {!next && <button class="link" onClick={() => openReader(a)}>Relire la portion du jour</button>}
+              {s.bookmark && <button class="link" onClick={() => openReader()}>Reprendre au marque-page</button>}
+            </div>
+          </div>
+        )
       )}
 
       {reading && next && (
@@ -425,12 +503,61 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
         }} />
       )}
 
-      <div class="stats">
-        {k.prolonged ? <div class="stat"><b>{cur}/{N}</b><span>jours · prolongé</span></div> : <div class="stat"><b>{tDone.length}/{N}</b><span>jours lus</span></div>}
-        <div class="stat"><b>{pagesRead(s, id, day)}</b><span>pages sur {TOTAL_PAGES}</span></div>
-        <div class="stat"><b>{streak(s, id)}</b><span>{streak(s, id) > 1 ? 'jours' : 'jour'} d'affilée</span></div>
+      <div class="dc-stats">
+        <div class="dc-nums">
+          {k.prolonged ? <div><b>{cur}/{N}</b><small>jours · prolongé</small></div> : <div><b>{tDone.length}/{N}</b><small>jours lus</small></div>}
+          <div><b>{pagesRead(s, id, day)}</b><small>pages sur {TOTAL_PAGES}</small></div>
+          <div><b>{streak(s, id)}</b><small>{streak(s, id) > 1 ? 'jours' : 'jour'} d'affilée</small></div>
+        </div>
+        <div class="dc-bar"><i style={`width:${Math.min(100, (pagesRead(s, id, day) / TOTAL_PAGES) * 100)}%`} /></div>
+        <div class="dc-barl"><span>Al-Fatiha</span><span>An-Nas</span></div>
       </div>
+      {id === 'personal' && <DailyVerse openReader={openReader} />}
     </>
+  );
+}
+
+/** Petit anneau : part du Coran déjà lue dans ce khatm. */
+function Ring({ pct }: { pct: number }) {
+  const C = 2 * Math.PI * 18;
+  return (
+    <span class="dc-ring" role="img" aria-label={`${pct} % du Coran lu`}>
+      <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+        <circle cx="22" cy="22" r="18" fill="none" stroke="var(--dc-track)" stroke-width="4" />
+        <circle cx="22" cy="22" r="18" fill="none" stroke="var(--teal)" stroke-width="4" stroke-linecap="round" stroke-dasharray={C} stroke-dashoffset={C * (1 - Math.min(100, pct) / 100)} />
+      </svg>
+      <b>{pct}%</b>
+    </span>
+  );
+}
+
+/** Part du jour lue : carte verte et or, « Machallah », un verset (13:28, lu dans les fichiers), la part de demain. */
+function DoneCard({ k, cur, a, b, isGroup, openReader, onUndo }: { k: Plan & { days: number; name: string }; cur: number; a: number; b: number; isGroup: boolean; openReader: Props['openReader']; onUndo: () => void }) {
+  const s = useStore();
+  const [v, setV] = useState<{ ar: string; fr: string } | null>(null);
+  useEffect(() => { Promise.all([loadArabic('ar-hafs'), loadFrench()]).then(([ar, fr]) => setV({ ar: ar[12][27], fr: fr[12][27] })).catch(() => {}); }, []);
+  const tomorrow = cur < k.days ? portion(k, cur + 1) : null;
+  return (
+    <div class="dc dc-done">
+      {Array.from({ length: 14 }, (_, i) => <i class="dc-spark" style={`left:${(i * 37) % 92 + 4}%;top:${(i * 53) % 88 + 6}%;animation-delay:${((i % 7) * 0.45).toFixed(2)}s`} />)}
+      <span class="dc-lab">{isGroup ? `Groupe · ${k.name}` : `Jour ${cur} sur ${k.days}`}</span>
+      <span class="dc-medal" aria-hidden="true">
+        <svg viewBox="0 0 58 58"><g fill="#D9B26A"><rect x="13" y="13" width="32" height="32" rx="4" /><rect x="13" y="13" width="32" height="32" rx="4" transform="rotate(45 29 29)" /></g><circle cx="29" cy="29" r="16" fill="#F3ECDF" /></svg>
+        <i />
+      </span>
+      <h3>Machallah{s.name ? `, ${s.name}` : ''} !</h3>
+      <p>{isGroup ? 'Votre part du jour avec le groupe est lue' : 'Votre part du jour est lue'} : {SURAHS[posOf(a).s - 1][1]}, {pagesRange(a, b).replace('p. ', 'p. ')}.</p>
+      {v && (
+        <div class="dc-verse">
+          <p class="ar" lang="ar" dir="rtl">{v.ar.split(' ').map((w) => <>{isAllah(w) || isRabb(w) ? <span class="d">{w}</span> : w}{' '}</>)}</p>
+          <p class="fr">{v.fr}</p>
+          <span class="ref">Ar-Ra'd 13:28</span>
+        </div>
+      )}
+      {tomorrow && <span class="dc-tom">Demain · {pagesRange(tomorrow[0], tomorrow[1])}</span>}
+      <button class="dc-ghost light" onClick={() => openReader(Math.min(b + 1, TOTAL_VERSES))}>Continuer à lire</button>
+      <button class="dc-link light" onClick={onUndo}>Annuler « jour terminé »</button>
+    </div>
   );
 }
 

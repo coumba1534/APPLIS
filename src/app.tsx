@@ -33,6 +33,9 @@ import { Settings } from './screens/Settings';
 type Tab = 'today' | 'read' | 'plan' | 'group';
 const TABS: [Tab, string][] = [['today', "Aujourd'hui"], ['read', 'Lire'], ['plan', 'Programme'], ['group', 'Groupe']];
 
+/** « Jeudi 17 décembre » : en petites lettres dorées au-dessus du salam (Aujourd'hui, 17/12/2026). */
+const todayLabel = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
 export function App() {
   const s = useStore();
   // À chaque ouverture, on arrive sur Aujourd'hui (sauf lien d'invitation : onglet Groupe). Lire garde la dernière lecture.
@@ -136,11 +139,15 @@ export function App() {
 
   const n = streak(s);
   return (
-    <div class="app">
+    <div class={`app tab-${tab}`}>
       <header class="top" ref={header}>
-        <div><b>{titles[tab][0]}</b><small>{titles[tab][1]}</small></div>
+        {tab === 'today'
+          ? <div class="top-today"><small>{todayLabel()}</small><b>{titles.today[0]}</b></div>
+          : <div><b>{titles[tab][0]}</b><small>{titles[tab][1]}</small></div>}
         <div class="top-right">
-          {n > 0 && <span class="streak">🔥 {n} jour{n > 1 ? 's' : ''}</span>}
+          {n > 0 && <span class="streak" title={`${n} jour${n > 1 ? 's' : ''} d'affilée`} aria-label={`${n} jour${n > 1 ? 's' : ''} d'affilée`}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="#D9A04A" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" /></svg>{n}
+          </span>}
           {/* Réglages (17/12/2026 : l'onglet Réglages devient cette roue dentée ; Mon compte est dedans). */}
           <button class={`theme-btn${s.accountEmail ? '' : ' dot'}`} aria-label="Réglages" onClick={() => setAccountOpen(true)}>
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>

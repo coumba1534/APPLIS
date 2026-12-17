@@ -46,7 +46,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .theme-btn { border: 1px solid var(--line); background: transparent; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); flex: 0 0 36px }
 .theme-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 .top-right { display: flex; align-items: center; gap: 8px }
-.streak { background: var(--saffron-soft); color: var(--saffron); font-weight: 700; border-radius: 999px; padding: 5px 11px; font-size: 13px; white-space: nowrap }
+.streak { display: inline-flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--saffron); font: 800 14px var(--display); border-radius: 999px; padding: 6px 11px 6px 9px; white-space: nowrap }
 main { flex: 1; padding: 18px max(18px, env(safe-area-inset-right, 0px)) calc(96px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); display: grid; gap: 16px; align-content: start; min-width: 0 }
 h2 { font-family: var(--display); font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 4px 0 -6px; font-weight: 500 }
 .note { font-size: 13px; color: var(--muted); margin: 0 }
@@ -1201,3 +1201,91 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .st-form .account-form .link { justify-self: center; color: var(--teal); text-decoration: none }
 .st .privacy { font-size: 14px }
 .st .privacy h2:first-child { margin-top: 0 }
+
+/* Aujourd'hui épuré (17/12/2026, maquette https://claude.ai/artifact/7XLs7JgfHvaiLMDDfNKj1c) */
+.app.tab-today .top { border-bottom: 0; align-items: flex-start }
+.top-today { display: grid; gap: 2px; min-width: 0 }
+.top-today small { font: 700 11.5px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--saffron) }
+.top-today b { font: 800 24px/1.12 var(--display); letter-spacing: -.01em; color: var(--ink) }
+.app.tab-today .top-right { margin-top: 6px }
+.app.tab-today .theme-btn { width: 40px; height: 40px; flex-basis: 40px; background: var(--surface); color: var(--teal) }
+.dc { --dc-track: var(--teal-soft); position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 18px 18px 16px; display: grid; gap: 4px; box-shadow: 0 18px 36px -28px rgba(60,40,10,.5) }
+.dc-top { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.dc-lab { font: 700 11.5px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--saffron); display: grid; gap: 2px }
+.dc-lab small { letter-spacing: .06em; color: var(--muted) }
+.dc-ring { position: relative; width: 44px; height: 44px; flex: none }
+.dc-ring svg { transform: rotate(-90deg) }
+.dc-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 11px var(--display); color: var(--teal) }
+.dc-sura { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 2px }
+.dc-sura h3 { margin: 0; font: 800 28px/1.05 var(--display); letter-spacing: -.01em }
+.dc-sura small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 5px; font-variant-numeric: tabular-nums }
+.dc-ar { font-family: "KFGQPC Hafs", var(--arabic); font-size: 32px; line-height: 1.3; color: var(--teal); direction: rtl; flex: none; max-width: 45% }
+.dc-goal { margin: 8px 0 0; font-size: 13.5px; font-weight: 700; color: var(--saffron) }
+.dc-path { margin: 10px 0 4px }
+.dc-list { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px }
+.dc-list::before { content: ""; position: absolute; left: 15px; top: 26px; bottom: 26px; width: 2px; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 8px) }
+.dc-ses { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 0; cursor: pointer }
+.dc-ses input { appearance: none; -webkit-appearance: none; flex: 0 0 32px; width: 32px; height: 32px; margin: 0; border-radius: 50%; border: 2px solid var(--teal); background: var(--surface); display: grid; place-items: center; cursor: pointer; transition: background .25s, border-color .25s }
+.dc-ses input:checked { background: var(--teal); border-color: var(--teal) }
+.dc-ses input:checked::after { content: ""; width: 11px; height: 6px; border: 2.5px solid var(--on-teal); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px) }
+.dc-ses.locked { cursor: default }
+.dc-ses.locked input { border-color: var(--line); cursor: default }
+.dc-ses.locked .dc-tx { opacity: .55 }
+.dc-ses input:disabled { cursor: default }
+.dc-ses.ok:not(:has(input:disabled)) input { cursor: pointer }
+.dc-tx { flex: 1; display: grid; min-width: 0 }
+.dc-tx b { font: 700 16.5px var(--body); color: var(--ink) }
+.dc-tx small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums }
+.dc-ses.ok .dc-tx b { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--teal) 45%, transparent); color: var(--muted) }
+.dc-lock { flex: none; color: var(--muted); opacity: .7 }
+.dc-time { flex: none; font: 700 13px var(--body); color: var(--saffron); background: var(--saffron-soft); border-radius: 99px; padding: 4px 10px; font-variant-numeric: tabular-nums }
+.dc-qday { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 2px 2px; font-size: 12px }
+.dc-qday b { font: 700 11.5px var(--body); letter-spacing: .06em; color: var(--saffron); text-transform: uppercase }
+.dc-qday span { color: var(--muted) }
+.dc-more { width: 100%; display: flex; justify-content: space-between; gap: 8px; border: 0; background: var(--bg); border-radius: 14px; padding: 10px 12px; margin-top: 6px; font: 700 13.5px var(--body); color: var(--teal); text-align: left }
+.dc-cta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 8px; border: 0; border-radius: 18px; min-height: 54px; background: var(--teal); color: var(--on-teal); font: 700 17px var(--body); box-shadow: 0 10px 22px -10px rgba(31,92,82,.7) }
+.dc-cta small { font-weight: 400; opacity: .8; font-size: 14px }
+.dc-duo { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 8px }
+.dc-ghost { border: 1.5px solid var(--line); background: none; border-radius: 16px; min-height: 46px; padding: 0 14px; font: 700 14px var(--body); color: var(--teal); white-space: nowrap }
+.dc-link { justify-self: center; border: 0; background: none; padding: 8px; font: 700 13.5px var(--body); color: var(--teal) }
+.dc-stats { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px }
+.dc-nums { display: grid; grid-template-columns: repeat(3, 1fr) }
+.dc-nums div { display: grid; padding-left: 12px; border-left: 1px solid var(--line) }
+.dc-nums div:first-child { padding-left: 0; border-left: 0 }
+.dc-nums b { font: 800 21px var(--display); font-variant-numeric: tabular-nums }
+.dc-nums small { font-size: 12px; color: var(--muted) }
+.dc-bar { height: 6px; border-radius: 6px; background: var(--teal-soft); margin-top: 12px; overflow: hidden }
+.dc-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), color-mix(in srgb, var(--teal) 75%, #fff)); border-radius: 6px }
+.dc-barl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px }
+/* Retard */
+.app.tab-today .catchup.on { background: var(--saffron-soft); border: 0; border-radius: 24px; padding: 16px }
+.app.tab-today .catchup.on.folded { padding: 0 }
+.dc-late-t { font: 800 19px var(--display); color: var(--saffron) !important }
+.app.tab-today .catchup.on p { font-size: 14px; color: var(--ink) }
+.dc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: rgba(255,255,255,.55); border-radius: 14px; padding: 4px }
+.dc-seg button { border: 0; background: none; border-radius: 11px; padding: 9px 2px; font: 700 13px var(--body); color: var(--ink); white-space: nowrap }
+.dc-seg button[aria-checked="true"] { background: #fff; color: var(--teal); box-shadow: 0 2px 8px -3px rgba(60,40,10,.35) }
+.dc-res { margin: 2px 2px 0 !important; font-size: 13.5px !important }
+.app.tab-today .catch-sum b { color: var(--saffron) }
+.app.tab-today .catch-sum small { color: var(--ink); opacity: 1 }
+/* Jour terminé */
+.dc-done { overflow: hidden; background: radial-gradient(circle at 50% 0%, #2A7364, #183F37 75%); color: #F3ECDF; border: 0; text-align: center; justify-items: center; padding: 22px 18px 14px }
+.dc-done .dc-lab { color: #D9B26A }
+.dc-medal { position: relative; width: 74px; height: 74px; margin: 10px auto 4px; display: grid; place-items: center; animation: dc-pop .8s cubic-bezier(.2,.9,.3,1.3) both }
+.dc-medal svg { position: absolute; inset: 0 }
+.dc-medal i { position: relative; width: 26px; height: 14px; border: 4px solid #183F37; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(2px, -3px) }
+@keyframes dc-pop { from { opacity: 0; transform: scale(.5) rotate(-30deg) } }
+.dc-done h3 { margin: 4px 0 0; font: 800 26px var(--display) }
+.dc-done > p { margin: 2px 0 0; color: rgba(243,236,223,.8); font-size: 14.5px }
+.dc-verse { width: 100%; margin-top: 12px; background: rgba(243,236,223,.08); border: 1px solid rgba(243,236,223,.18); border-radius: 20px; padding: 14px; display: grid; gap: 6px }
+.dc-verse .ar { margin: 0; font-family: "KFGQPC Hafs", var(--arabic); font-size: 21px; line-height: 1.9; color: #F3ECDF }
+.dc-verse .ar .d { color: #FF8A80 }
+.dc-verse .fr { margin: 0; font-size: 14px; color: rgba(243,236,223,.78) }
+.dc-verse .ref { font: 700 12px var(--body); color: #D9B26A }
+.dc-tom { display: inline-flex; margin-top: 12px; background: rgba(243,236,223,.1); border: 1px solid rgba(243,236,223,.2); border-radius: 99px; padding: 7px 14px; font: 700 13.5px var(--body) }
+.dc-ghost.light { width: 100%; margin-top: 12px; border-color: rgba(243,236,223,.3); color: #F3ECDF }
+.dc-link.light { color: rgba(243,236,223,.7); font-weight: 400; font-size: 13px }
+.dc-spark { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #F5D99A; opacity: 0; animation: dc-tw 3s ease-in-out infinite; pointer-events: none }
+@keyframes dc-tw { 30% { opacity: .9 } 60% { opacity: 0 } }
+:root[data-theme="dark"] .dc-seg, :root:not([data-theme="light"]) .dc-seg { }
+@media (prefers-reduced-motion: reduce) { .dc-medal, .dc-spark { animation: none } }
