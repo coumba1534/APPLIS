@@ -180,7 +180,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
     reminders = <Row icon="bell" title="Rappels" sub="Pas encore autorisés" end={
       <button class="st-pill" onClick={() => askNotifications().then((p) => { setPerm(p); toast(p === 'granted' ? 'Rappels autorisés' : 'Rappels non autorisés'); })}>Autoriser</button>} />;
   } else {
-    reminders = <Row icon="bell" title="Rappels des séances" sub={pushActive() ? 'Même quand l\'appli est fermée' : 'À l\'heure de chaque séance'}
+    reminders = <Row icon="bell" title="Rappels des séances" sub="À l'heure de chaque séance"
       end={<Switch on={s.reminders.sessions} label="Rappels des séances" onChange={() => update({ reminders: { ...s.reminders, sessions: !s.reminders.sessions } })} />} />;
   }
 
