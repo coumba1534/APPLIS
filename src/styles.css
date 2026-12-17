@@ -28,6 +28,12 @@ html, body { height: 100% }
 /* Pas de zoom (pincement ni double toucher), voir aussi src/nozoom.ts ; pas de rebond de toute la page en haut et en bas. */
 * { touch-action: pan-x pan-y }
 html, body { overscroll-behavior: none }
+/* Rebond de l'iPhone remis dans les onglets Aujourd'hui, Programme et Groupe (17/12/2026, à sa demande) ; pas dans Lire. Le fond visible pendant le rebond suit celui de l'onglet. */
+html[data-tab="today"], html[data-tab="today"] body, html[data-tab="plan"], html[data-tab="plan"] body, html[data-tab="group"], html[data-tab="group"] body { overscroll-behavior-y: auto }
+html[data-tab="plan"] body, html[data-tab="group"] body { background: var(--surface) }
+html[data-tab="today"] body { background: #F7F2E8 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-tab="today"] body { background: var(--surface) } }
+:root[data-theme="dark"][data-tab="today"] body { background: var(--surface) }
 /* Pas de barre de défilement, comme une appli mobile (10/12/2026) ; dans Lire, notre propre repère la remplace (.rscroll). */
 html, * { scrollbar-width: none }
 ::-webkit-scrollbar { display: none; width: 0; height: 0 }

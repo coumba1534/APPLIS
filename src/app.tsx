@@ -51,6 +51,7 @@ export function App() {
   const [welcome, setWelcome] = useState(!s.onboarded);
   useEffect(() => { if (!s.onboarded) setWelcome(true); }, [s.onboarded]);
   const [tab, setTabState] = useState<Tab>(() => (inviteCode && s.onboarded ? 'group' : 'today'));
+  useEffect(() => { document.documentElement.dataset.tab = tab; }, [tab]);
   /** Message d'un groupe (demande acceptée ou refusée, retrait), affiché en haut de l'écran. */
   const [notice, setNotice] = useState<Notice | null>(null);
   const dayStartJuz = () => (s.khatam ? juzOf(portion(s.khatam, Math.min(Math.max(currentDay(s), 1), s.khatam.days))[0]) : 1);
