@@ -1289,3 +1289,11 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 @keyframes dc-tw { 30% { opacity: .9 } 60% { opacity: 0 } }
 :root[data-theme="dark"] .dc-seg, :root:not([data-theme="light"]) .dc-seg { }
 @media (prefers-reduced-motion: reduce) { .dc-medal, .dc-spark { animation: none } }
+/* Aujourd'hui : une touche de beige (17/12/2026, à sa demande), en clair seulement */
+.app.tab-today { --td-bg: #F7F2E8; --td-card: #FDFBF7; --td-line: #E6DECD; background: var(--td-bg) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app.tab-today { --td-bg: var(--surface); --td-card: var(--surface); --td-line: var(--line) } }
+:root[data-theme="dark"] .app.tab-today { --td-bg: var(--surface); --td-card: var(--surface); --td-line: var(--line) }
+.app.tab-today .top { background: var(--td-bg) }
+.app.tab-today .dc:not(.dc-done), .app.tab-today .dc-stats, .app.tab-today .card { background: var(--td-card); border-color: var(--td-line) }
+.app.tab-today .dc-list::before { background: repeating-linear-gradient(var(--td-line) 0 4px, transparent 4px 8px) }
+.app.tab-today .dc-ghost, .app.tab-today .streak, .app.tab-today .theme-btn { border-color: var(--td-line) }
