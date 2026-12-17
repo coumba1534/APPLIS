@@ -93,7 +93,7 @@ export function InstallPage() {
                   <div class="ip-chk"><i />Fatou · pas encore aujourd'hui</div>
                 </div>
               </div>
-              <div class="ip-nav"><span class="on">Aujourd'hui</span><span>Lire</span><span>Programme</span><span>Groupe</span><span>Réglages</span></div>
+              <div class="ip-nav"><span class="on">Aujourd'hui</span><span>Lire</span><span>Programme</span><span>Groupe</span></div>
             </div>
           </div>
           <div class="ip-feats">

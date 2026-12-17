@@ -19,7 +19,7 @@ export function AccountPage({ onClose }: { onClose: () => void }) {
   );
 }
 
-function LogOut() {
+export function LogOut() {
   const [step, setStep] = useState<'' | 'ask' | 'offline' | 'busy'>('');
   const go = async (force: boolean) => {
     setStep('busy');
@@ -41,7 +41,7 @@ function LogOut() {
   );
 }
 
-function DeleteAccount() {
+export function DeleteAccount() {
   const [open, setOpen] = useState(false);
   const [pwd, setPwd] = useState('');
   const [show, setShow] = useState(false);

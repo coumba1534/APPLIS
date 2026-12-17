@@ -262,7 +262,7 @@ function RamadanEditor({ moments }: { moments: string[] }) {
   return (
     <div class="card">
       <h3>Mes moments du Ramadan</h3>
-      <p class="note">La lecture du jour est partagée à parts égales entre vos moments, rangés dans l'ordre de la journée. Les heures des rappels se règlent dans l'onglet Réglages.</p>
+      <p class="note">La lecture du jour est partagée à parts égales entre vos moments, rangés dans l'ordre de la journée. Les heures des rappels se règlent dans Réglages (roue dentée en haut à droite).</p>
       {moments.map((m, i) => (
         <div class="crow crow-r" key={i}>
           <select class="cname" aria-label={`Moment ${i + 1}`} value={m} onChange={(e) => set(moments.map((x, j) => (j === i ? (e.target as HTMLSelectElement).value : x)))}>

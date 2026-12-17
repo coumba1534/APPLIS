@@ -97,7 +97,7 @@ export function Reminders() {
 }
 
 /** La page de confidentialité (même texte que la page publique public/confidentialite.html). */
-function PrivacySheet({ onClose }: { onClose: () => void }) {
+export function PrivacySheet({ onClose }: { onClose: () => void }) {
   const [html, setHtml] = useState('');
   const swipe = useSwipeClose(onClose);
   useEffect(() => {
@@ -119,7 +119,7 @@ function PrivacySheet({ onClose }: { onClose: () => void }) {
  * Outils de test (affichés quand config.json contient "testMode": true) :
  * simule un Ramadan sur ce téléphone seulement, pour voir l'annonce, le khatam, la pause et la fin du mois.
  */
-function TestTools() {
+export function TestTools() {
   const s = useStore();
   useConfig();
   const t = ramadanTest();

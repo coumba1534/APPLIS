@@ -150,7 +150,7 @@ export async function findGroup(codeInput: string): Promise<GroupInfo | null> {
 
 /** Peut-on demander à entrer ? Pas de mixité dans les groupes classiques, et une limite de membres. */
 export function joinBlock(info: GroupInfo, gender: Gender | null, s: State = getState()): string | null {
-  if (!gender) return 'Indiquez d\'abord dans « Mon profil » (onglet Réglages) si vous êtes une femme ou un homme.';
+  if (!gender) return 'Indiquez d\'abord dans Réglages (roue dentée en haut à droite) › Mon compte si vous êtes une femme ou un homme.';
   const slot = slotOf(info.purpose, info.share);
   if (s[slot]?.id === info.id) return 'Vous faites déjà partie de ce groupe.';
   if (slot === 'sgroup' && s.sgroup) return 'Vous êtes déjà dans un khatm partagé : un seul à la fois, jusqu\'à ce qu\'il soit terminé.';
@@ -159,7 +159,7 @@ export function joinBlock(info: GroupInfo, gender: Gender | null, s: State = get
   if (s[requestKey(slot)]) return 'Vous avez déjà une demande en attente pour un autre groupe : annulez-la d\'abord.';
   if (info.purpose === 'reading' && inRamadanMonth()) return `Pendant le Ramadan, seuls les groupes du Ramadan (29 jours) sont possibles. Vous pourrez rejoindre ce groupe après l'Aïd, à partir du ${formatDate(addDays(ramadanEnd(), 1))}, in shaa Allah.`;
   if (info.purpose === 'ramadan' && !ramadanGroupsOpen()) return `Les groupes du Ramadan s'ouvrent le ${formatDate(addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE))}, in shaa Allah.`;
-  if (info.purpose === 'ramadan' && !isCurrentSeason(info.season)) return info.season.endsWith('-essai') ? "Ce groupe a été créé avec les outils de test : simulez aussi un Ramadan sur ce téléphone (onglet Réglages) pour le rejoindre." : 'Ce groupe était pour un Ramadan précédent.';
+  if (info.purpose === 'ramadan' && !isCurrentSeason(info.season)) return info.season.endsWith('-essai') ? "Ce groupe a été créé avec les outils de test : simulez aussi un Ramadan sur ce téléphone (Réglages, roue dentée en haut à droite) pour le rejoindre." : 'Ce groupe était pour un Ramadan précédent.';
   if (info.kind === 'classic' && info.gender && info.gender !== gender)
     return info.gender === 'f' ? 'Ce groupe est réservé aux sœurs.' : 'Ce groupe est réservé aux frères.';
   if (info.memberCount >= MAX_MEMBERS[info.kind]) return 'Ce groupe est complet.';

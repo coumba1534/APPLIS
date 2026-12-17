@@ -21,7 +21,6 @@ const inviteCode = (() => {
   setPendingCode(m[1].toUpperCase());
   return m[1];
 })();
-import { Reminders } from './screens/Reminders';
 import { Onboarding } from './screens/Onboarding';
 import { Finale } from './screens/Finale';
 import { RamadanWelcome } from './screens/RamadanWelcome';
@@ -29,10 +28,10 @@ import { RamadanFinale } from './screens/RamadanFinale';
 import { NewKhatam } from './screens/NewKhatam';
 import type { Choice } from './screens/NewKhatam';
 import { startReminders } from './device';
-import { AccountPage } from './screens/AccountPage';
+import { Settings } from './screens/Settings';
 
-type Tab = 'today' | 'read' | 'plan' | 'group' | 'bell';
-const TABS: [Tab, string][] = [['today', "Aujourd'hui"], ['read', 'Lire'], ['plan', 'Programme'], ['group', 'Groupe'], ['bell', 'Réglages']];
+type Tab = 'today' | 'read' | 'plan' | 'group';
+const TABS: [Tab, string][] = [['today', "Aujourd'hui"], ['read', 'Lire'], ['plan', 'Programme'], ['group', 'Groupe']];
 
 export function App() {
   const s = useStore();
@@ -119,7 +118,6 @@ export function App() {
     read: readerTitle,
     plan: ['Mon programme', 'Mon khatm, à mon rythme'],
     group: ['Mon groupe', 'On avance ensemble'],
-    bell: ['Réglages', 'Rappels, apparence et à propos'],
   };
 
   /** Ouvre Lire : au verset demandé (début de la portion du jour), sinon au marque-page. */
@@ -143,9 +141,9 @@ export function App() {
         <div><b>{titles[tab][0]}</b><small>{titles[tab][1]}</small></div>
         <div class="top-right">
           {n > 0 && <span class="streak">🔥 {n} jour{n > 1 ? 's' : ''}</span>}
-          {/* Mon compte (16/12/2026 : remplace le bouton du thème, passé dans Réglages › Apparence). */}
-          <button class={`theme-btn${s.accountEmail ? '' : ' dot'}`} aria-label="Mon compte" onClick={() => setAccountOpen(true)}>
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.2c1.2-3.6 4.1-5.4 7.5-5.4s6.3 1.8 7.5 5.4" /></svg>
+          {/* Réglages (17/12/2026 : l'onglet Réglages devient cette roue dentée ; Mon compte est dedans). */}
+          <button class={`theme-btn${s.accountEmail ? '' : ' dot'}`} aria-label="Réglages" onClick={() => setAccountOpen(true)}>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
           </button>
         </div>
       </header>
@@ -163,7 +161,6 @@ export function App() {
         {tab === 'read' && <Reader target={target} setTarget={setTarget} onTitle={setReaderTitle} start={start} />}
         {tab === 'plan' && <Programme onNewKhatam={openNew} />}
         {tab === 'group' && <Group key={inviteKey} />}
-        {tab === 'bell' && <Reminders />}
       </main>
       <nav class="tabs" aria-label="Navigation">
         {TABS.map(([id, label]) => (
@@ -176,7 +173,7 @@ export function App() {
         : <Finale khatam={k!} onClose={() => setFinaleSeen([...finaleSeen, k!.id])} />))}
       {s.onboarded && s.ramadan && !s.ramadan.welcomed && <RamadanWelcome />}
       {newOpen && <NewKhatam preselect={newChoice} onClose={() => setNewOpen(false)} onStarted={() => { setTab('today'); window.scrollTo(0, 0); }} />}
-      {accountOpen && <AccountPage onClose={() => setAccountOpen(false)} />}
+      {accountOpen && <Settings onClose={() => setAccountOpen(false)} />}
       <Toast />
     </div>
   );

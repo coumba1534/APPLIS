@@ -54,7 +54,7 @@ h2 { font-family: var(--display); font-size: 13px; letter-spacing: .07em; text-t
 /* Barre des onglets flottante claire (17/12/2026, choisie sur la maquette https://claude.ai/artifact/AVcScf2wZYA4WR72dzd4gy) :
    pilule posée au-dessus du bas, fond légèrement transparent et flouté, ombre douce, onglet choisi sur une pastille. */
 nav.tabs { position: fixed; z-index: 4; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  display: grid; grid-template-columns: repeat(5, 1fr); max-width: 520px; margin: 0 auto; padding: 6px; border-radius: 28px;
+  display: grid; grid-template-columns: repeat(4, 1fr); max-width: 520px; margin: 0 auto; padding: 6px; border-radius: 28px;
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--surface) 80%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: 0 12px 32px -10px rgba(10, 40, 30, .35), 0 2px 6px rgba(10, 40, 30, .08) }
@@ -669,7 +669,7 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .ip-chk { display: flex; gap: 6px; align-items: center; font-size: 4cqw }
 .ip-chk i { width: 4.4cqw; height: 4.4cqw; border-radius: 50%; border: 1.5px solid #1F5C52; display: grid; place-items: center; font-style: normal; font-size: 3cqw; color: #fff }
 .ip-chk.on i { background: #1F5C52 }
-.ip-nav { display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px 12px; background: #FBFCFA; border-top: 1px solid #E5E0D4; font-size: 3.2cqw; text-align: center; color: #6B7A75 }
+.ip-nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 12px; background: #FBFCFA; border-top: 1px solid #E5E0D4; font-size: 3.2cqw; text-align: center; color: #6B7A75 }
 .ip-nav .on { color: #1F5C52; font-weight: 700 }
 .ip-feats { display: grid; gap: 10px }
 .ip-feat { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; background: var(--pp); border: 1px solid var(--ln); border-radius: 16px; padding: 12px 14px }
@@ -1124,3 +1124,55 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .onb-spark { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #F5D99A; opacity: 0; animation: onb-tw 3s ease-in-out infinite }
 @keyframes onb-tw { 30% { opacity: .9 } 60% { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .onb * { animation: none !important } .onb-ar span, .onb-fr, .onb-ref { opacity: 1; filter: none; transform: none } }
+
+/* Réglages (17/12/2026) : page ouverte par la roue dentée ; bandeau vert et or, cartes, pastilles d'icônes. */
+.st { position: fixed; inset: 0; z-index: 12; background: var(--bg); overflow-y: auto; animation: st-in .3s cubic-bezier(.2,.8,.2,1) both }
+@keyframes st-in { from { transform: translateX(24px); opacity: 0 } }
+.st-in { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px); animation: st-in .3s cubic-bezier(.2,.8,.2,1) both }
+.st-bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -6px 12px }
+.st-bar h2 { margin: 0; text-align: center; font: 700 17px var(--display); color: var(--ink); text-transform: none; letter-spacing: 0 }
+.st-back { width: 44px; height: 44px; border: 0; background: none; color: var(--teal); display: grid; place-items: center; padding: 0 }
+.st-band { position: relative; display: block; width: 100%; border: 0; text-align: left; color: #F3ECDF; font: inherit; border-radius: 26px; padding: 18px 18px 16px; overflow: hidden;
+  background: radial-gradient(circle at 100% 0%, rgba(217,178,106,.28), transparent 45%), linear-gradient(160deg, #236659, #183F37); box-shadow: 0 16px 30px -18px rgba(20,60,50,.8) }
+.st-band::after { content: ""; position: absolute; inset: 6px; border-radius: 21px; border: 1px solid rgba(217,178,106,.45); pointer-events: none }
+.st-wave { position: absolute; left: 0; right: 0; bottom: 6px; width: 100%; height: 10px; opacity: .55 }
+.st-who { display: flex; align-items: center; gap: 14px }
+.st-medal { flex: none; width: 58px; height: 58px; display: grid; place-items: center; position: relative }
+.st-medal svg { position: absolute; inset: 0 }
+.st-medal b { position: relative; font: 800 22px var(--display); color: #183F37 }
+.st-who .st-tx { flex: 1; display: grid; min-width: 0 }
+.st-who .st-tx b { font: 800 22px/1.1 var(--display) }
+.st-who .st-tx small { color: rgba(243,236,223,.78); font-size: 13.5px; margin-top: 3px; overflow-wrap: anywhere }
+.st-who .st-chev { color: rgba(243,236,223,.7) }
+.st-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #E9C77F }
+.st-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; padding-bottom: 10px }
+.st-kpis > span { background: rgba(243,236,223,.09); border-radius: 14px; padding: 8px 10px; font-size: 11.5px; color: rgba(243,236,223,.78); line-height: 1.25 }
+.st-kpis b { display: block; font: 800 19px var(--display); color: #E9C77F }
+.st-sec { margin: 22px 4px 8px; font: 700 13px var(--body); color: var(--teal); display: flex; align-items: center; gap: 8px }
+.st-sec::before { content: ""; width: 7px; height: 7px; background: #D9B26A; transform: rotate(45deg); border-radius: 1px }
+.st-box { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 4px 14px }
+.st-box.pad { padding: 14px; display: grid; gap: 10px }
+.st-row { display: flex; align-items: center; gap: 13px; width: 100%; padding: 12px 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; border-bottom: 1px solid var(--line) }
+.st-row:last-child { border-bottom: 0 }
+.st-tile { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--teal-soft); color: var(--teal) }
+.st-tile.o { background: var(--saffron-soft); color: var(--saffron) }
+.st-row .st-tx { flex: 1; display: grid; min-width: 0 }
+.st-row .st-tx b { font: 700 16px/1.25 var(--body); color: var(--ink) }
+.st-row .st-tx small { font-size: 13.5px; color: var(--muted); margin-top: 1px }
+.st-chev { flex: none; color: var(--muted); opacity: .7 }
+.st-row .switch { flex: none }
+.st-hrs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px }
+.st-hrs span { background: var(--saffron-soft); color: var(--saffron); font: 700 13px var(--body); border-radius: 99px; padding: 3px 9px }
+.st-pill { flex: none; border: 0; border-radius: 99px; padding: 8px 14px; background: var(--teal); color: var(--on-teal); font: 700 14px var(--body) }
+.st-time { flex: none; border: 0; border-radius: 99px; padding: 6px 10px; background: var(--saffron-soft); color: var(--saffron); font: 700 15px var(--body); min-height: 36px }
+.st-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
+.st-themes button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 18px; padding: 12px 6px 10px; display: grid; gap: 8px; justify-items: center; font: 600 14px var(--body); color: var(--ink) }
+.st-themes button[aria-checked="true"] { border: 2px solid var(--teal); padding: 11.5px 5.5px 9.5px }
+.st-sample { width: 62px; height: 42px; border-radius: 10px; border: 1px solid rgba(0,0,0,.1); display: grid; align-content: center; gap: 4px; padding: 0 10px }
+.st-sample i { display: block; height: 4px; border-radius: 4px }
+.st-intro { color: var(--muted); margin: 0 4px 10px; font-size: 14.5px }
+.st-line { width: 100%; margin-top: 14px; border: 1.5px solid color-mix(in srgb, var(--teal) 40%, transparent); background: none; color: var(--teal); border-radius: 16px; min-height: 50px; font: 700 15.5px var(--body) }
+.st-account { display: grid; gap: 14px }
+.st-test { margin-top: 22px }
+.st-ver { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 12.5px; margin: 26px 0 0 }
+.st-ver img { width: 22px; height: 22px; border-radius: 6px }

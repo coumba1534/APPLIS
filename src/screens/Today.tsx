@@ -47,7 +47,7 @@ export function streak(s: State, _id: TrackId | null = activeTrackId(s)) {
   return n;
 }
 
-function pagesRead(s: State, id: TrackId, day: number) {
+export function pagesRead(s: State, id: TrackId, day: number) {
   const t = getTrack(s, id);
   if (!t) return 0;
   const N = t.khatam.days;
