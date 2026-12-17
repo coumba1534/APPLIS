@@ -1297,3 +1297,5 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .app.tab-today .dc:not(.dc-done), .app.tab-today .dc-stats, .app.tab-today .card { background: var(--td-card); border-color: var(--td-line) }
 .app.tab-today .dc-list::before { background: repeating-linear-gradient(var(--td-line) 0 4px, transparent 4px 8px) }
 .app.tab-today .dc-ghost, .app.tab-today .streak, .app.tab-today .theme-btn { border-color: var(--td-line) }
+.top-today small .hj { letter-spacing: .04em; text-transform: none; color: var(--muted); font-weight: 600 }
+.top-today b { font-size: 19px }

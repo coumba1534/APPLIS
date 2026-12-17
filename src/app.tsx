@@ -35,6 +35,14 @@ const TABS: [Tab, string][] = [['today', "Aujourd'hui"], ['read', 'Lire'], ['pla
 
 /** « Jeudi 17 décembre » : en petites lettres dorées au-dessus du salam (Aujourd'hui, 17/12/2026). */
 const todayLabel = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const hijriLabel = () => {
+  try {
+    const p = new Intl.DateTimeFormat('fr-FR-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(new Date());
+    const g = (t: string) => p.find((x) => x.type === t)?.value || '';
+    const m = g('month');
+    return g('day') && m ? `${g('day')} ${m.charAt(0).toUpperCase() + m.slice(1)} ${g('year')}` : '';
+  } catch { return ''; }
+};
 
 export function App() {
   const s = useStore();
@@ -142,7 +150,7 @@ export function App() {
     <div class={`app tab-${tab}`}>
       <header class="top" ref={header}>
         {tab === 'today'
-          ? <div class="top-today"><small>{todayLabel()}</small><b>{titles.today[0]}</b></div>
+          ? <div class="top-today"><small>{todayLabel()}{hijriLabel() && <span class="hj"> · {hijriLabel()}</span>}</small><b>{titles.today[0]}</b></div>
           : <div><b>{titles[tab][0]}</b><small>{titles[tab][1]}</small></div>}
         <div class="top-right">
           {n > 0 && <span class="streak" title={`${n} jour${n > 1 ? 's' : ''} d'affilée`} aria-label={`${n} jour${n > 1 ? 's' : ''} d'affilée`}>
