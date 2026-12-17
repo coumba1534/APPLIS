@@ -800,7 +800,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .nk-txt small { color: var(--muted); font-size: 14px }
 .nk-tag { background: var(--saffron-soft); color: var(--aya-paper); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700 }
 .nk-other { justify-self: start; padding: 6px 4px }
-.nk-verse { background: var(--paper); color: var(--paper-ink); border-radius: 20px; padding: 18px; display: grid; gap: 10px }
+.nk-verse { background: var(--paper); color: var(--paper-ink); border: 1px solid color-mix(in srgb, var(--saffron) 35%, transparent); border-radius: 20px; padding: 18px; display: grid; gap: 10px }
 .nk-label { color: var(--aya-paper); font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase }
 .nk-ar { margin: 0; font-family: "KFGQPC Hafs", var(--quran); font-size: 26px; line-height: 1.9; text-align: right }
 .nk-fr { margin: 0; color: color-mix(in srgb, var(--paper-ink) 78%, transparent) }
