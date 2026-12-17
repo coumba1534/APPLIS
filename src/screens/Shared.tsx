@@ -10,7 +10,7 @@ import {
 import { ramadanEnd, ramadanStart } from '../config';
 import { toast } from '../ui';
 import { StarBurst } from './RamadanArt';
-import { shareInvite, colorOf } from './Group';
+import { shareInvite, colorOf, InviteCode } from './Group';
 import { APP_NAME } from '../brand';
 
 /**
@@ -67,16 +67,18 @@ export function SharedView() {
 
   return (
     <>
-      <div class="card group-head shared-head">
-        <div class="row"><h3>{g.name}</h3>{isAdmin && <span class="pill">Admin</span>}</div>
-        <p class="note">Khatm partagé · {plural(g.khatam.days, 'jour')} · groupe de {g.gender === 'm' ? 'frères' : 'sœurs'}</p>
-        {f.started ? <>
-          <div class="bar" style="color:var(--teal)"><i style={{ width: `${(f.read / 30) * 100}%` }} /></div>
-          <p><b>{f.read} juz lus sur 30</b> · {end && f.today > end ? `le délai est passé (${formatDate(end, false)})` : end === f.today ? "dernier jour aujourd'hui" : `fin le ${formatDate(end!)}`}</p>
-        </> : (
-          <p><b>{30 - f.free.length} juz pris sur 30</b> · le khatm commence quand les 30 juz sont pris{isAdmin ? ', ou quand vous le lancez' : ''}.</p>
-        )}
-        {f.sh.intent && <p class="intent-line">Intention : {f.sh.intent}</p>}
+      <div class="card group-head shared-head gr-hero">
+        {f.sh.intent && <span class="gr-int">{f.sh.intent}</span>}
+        <div class="gr-hrow">
+          <div>
+            <h2 class="gr-big">{f.started ? f.read : 30 - f.free.length} juz <span>{f.started ? 'lus' : 'pris'} sur 30</span></h2>
+            <p class="note">{f.started
+              ? (end && f.today > end ? `Le délai est passé (${formatDate(end, false)})` : end === f.today ? "Dernier jour aujourd'hui" : `Jusqu'au ${formatDate(end!, false)}`)
+              : `Le khatm commence quand les 30 juz sont pris${isAdmin ? ', ou quand vous le lancez' : ''}.`}{f.free.length ? ` · ${f.free.length} juz libre${f.free.length > 1 ? 's' : ''}` : ''}</p>
+          </div>
+          <SharedRing n={f.started ? f.read : 30 - f.free.length} />
+        </div>
+        <p class="note">Khatm partagé · {plural(g.khatam.days, 'jour')} · groupe de {g.gender === 'm' ? 'frères' : 'sœurs'}{isAdmin ? ' · vous êtes l\'admin' : ''}</p>
         {f.started && f.sh.startedOn && groupCrossesRamadan(f.sh.startedOn, g.khatam.days) && f.today <= ramadanEnd() && (
           <p class="note ramadan-cross">🌙 Pause du Ramadan du {formatDate(ramadanStart(), false)} au {formatDate(ramadanEnd(), false)} : la date de fin en tient compte.</p>
         )}
@@ -88,7 +90,7 @@ export function SharedView() {
       <MyJuz f={f} />
 
       <div class="card">
-        <h3>Les 30 juz</h3>
+        <p class="pg-lab">Les 30 juz</p>
         <div class="g30">
           {ALL.map((n) => {
             const j = f.get(n);
@@ -121,9 +123,8 @@ export function SharedView() {
       )}
 
       <div class="card invite-card">
-        <h3>Inviter</h3>
-        <div class="code">{g.code}</div>
-        <button class="btn teal" onClick={invite}>Partager l'invitation</button>
+        <p class="pg-lab">Inviter</p>
+        <InviteCode code={g.code} onShare={invite} />
         <p class="note">{isAdmin ? 'Vous recevrez une demande à accepter pour chaque personne.' : "L'administrateur accepte chaque nouvelle personne."} Groupe de {g.gender === 'm' ? 'frères' : 'sœurs'}, {MAX_MEMBERS.classic} membres au plus.</p>
       </div>
       <p class="note center">Un khatm partagé ne se quitte pas : c'est un engagement envers le groupe. En cas d'empêchement, passez vos juz.</p>
@@ -305,6 +306,16 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
   );
 }
 
+function SharedRing({ n }: { n: number }) {
+  const C = 2 * Math.PI * 26, pct = Math.round((n / 30) * 100);
+  return (
+    <span class="pg-ring" role="img" aria-label={`${n} juz sur 30`}>
+      <svg width="62" height="62" viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" stroke="var(--teal-soft)" stroke-width="6" /><circle cx="31" cy="31" r="26" fill="none" stroke="var(--teal)" stroke-width="6" stroke-linecap="round" stroke-dasharray={C} stroke-dashoffset={C * (1 - n / 30)} /></svg>
+      <b>{pct}%</b>
+    </span>
+  );
+}
+
 function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
   return (
     <div class="stepper">
@@ -323,7 +334,7 @@ function Members({ f, live, isAdmin, onMenu }: { f: Facts; live: Live; isAdmin: 
   });
   return (
     <div class="card members">
-      <div class="row"><h3>Le groupe</h3><span class="note">{plural(live.members.length, 'membre')}</span></div>
+      <p class="pg-lab">Le groupe · {plural(live.members.length, 'membre')}</p>
       {shown.length === 0 && <p class="note">{live.online ? 'Personne pour le moment.' : 'Chargement…'}</p>}
       {shown.map((m) => {
         const js = juzOf(live, m.uid);

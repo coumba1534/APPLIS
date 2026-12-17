@@ -146,19 +146,27 @@ function ReadingHome({ onMode }: { onMode: (m: Mode) => void }) {
       </div>
     );
   }
+  const f = s.gender === 'f';
   return (
     <>
+      <div class="card gr-home">
+        <div class="gr-avs" aria-hidden="true">{['#1F5C52', '#B8741F', '#7A5BA5', '#A8503F', '#3C7EA6'].map((c) => <span class="av" style={{ background: c }} />)}<span class="av more">+</span></div>
+        <h2 class="gr-big">Lire le Coran à plusieurs</h2>
+        <p class="note">Invitez vos proches avec un code. Groupe de {sectionWord(s.gender!)} : vous ne pouvez rejoindre que des groupes de {sectionWord(s.gender!)} ou des groupes encadrés.</p>
+        <button class="dc-cta" onClick={() => onMode({ form: 'create', purpose: 'reading', share: s.sgroup || s.sgroupRequest ? false : undefined })}>Créer un groupe</button>
+        <button class="dc-ghost gr-wide" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre un groupe</button>
+      </div>
       <div class="card">
-        <h3>Faire son khatm à plusieurs</h3>
-        <p>Lisez le Coran avec vos proches : chacun le lit en entier au même rythme, ou vous vous partagez les 30 juz pour faire un khatm ensemble.</p>
-        <p class="note">Groupe de {sectionWord(s.gender!)} : vous ne pouvez rejoindre que des groupes de {sectionWord(s.gender!)} ou des groupes encadrés.</p>
-        <button class="btn" onClick={() => onMode({ form: 'create', purpose: 'reading', share: s.sgroup || s.sgroupRequest ? false : undefined })}>Créer un groupe</button>
-        <button class="ghost" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre un groupe</button>
+        <p class="pg-lab">Deux façons de lire ensemble</p>
+        <div class="gr-types">
+          <div><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z" /></svg><span><b>{f ? 'Chacune' : 'Chacun'} lit tout le Coran</b><small>Même calendrier pour {f ? 'toutes' : 'tous'}, on voit l'avancée de {f ? 'chacune' : 'chacun'}.</small></span></div>
+          <div><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg><span><b>On se partage les 30 juz</b><small>{f ? 'Chacune' : 'Chacun'} prend quelques juz : un khatm à plusieurs.</small></span></div>
+        </div>
       </div>
       <div class="card guided-card">
-        <h3>{s.gender === 'f' ? 'Vous êtes oustaza ?' : 'Vous êtes oustaz ?'}</h3>
-        <p class="note">Créez un groupe pour vos auditeurs, sœurs et frères : chacun dans sa section, vous suivez tout le monde. Jusqu'à {MAX_MEMBERS.guided} membres.</p>
-        <button class="btn teal" onClick={() => onMode({ form: 'guided', purpose: 'reading' })}>Créer un groupe encadré</button>
+        <h3>{f ? 'Vous êtes oustaza ?' : 'Vous êtes oustaz ?'}</h3>
+        <p class="note">Un groupe pour vos auditeurs, sœurs et frères chacun dans sa section : vous suivez tout le monde. Jusqu'à {MAX_MEMBERS.guided} membres.</p>
+        <button class="dc-ghost gr-wide" onClick={() => onMode({ form: 'guided', purpose: 'reading' })}>Créer un groupe encadré</button>
       </div>
     </>
   );
@@ -372,10 +380,16 @@ function GroupView({ slot }: { slot: GroupSlot }) {
   return (
     <>
       {isR ? <RamadanHead slot={slot} day={day} N={N} ended={ended} upToDate={upToDate} counted={counted} finished={live.stats.filter((x) => x.doneCount >= N).length} isAdmin={isAdmin} /> : (
-      <div class="card group-head">
-        <div class="row"><h3>{g.name}</h3>{isAdmin && <span class="pill">{g.kind === 'guided' ? 'Vous encadrez' : 'Admin'}</span>}</div>
-        <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {N} jours · {programmeById(g.programmeId).name}</p>
-        <p>{day < 1 ? `Commence le ${formatDate(g.khatam.start)}` : day > N ? 'Période terminée' : `Jour ${day} sur ${N}`} · jusqu'au {formatDate(endDate(g.khatam))}</p>
+      <div class="card group-head gr-hero">
+        <div class="gr-hrow">
+          <h2 class="gr-big">{day === 0 ? 'Demain, bismillah' : day < 1 ? `Dans ${1 - day} jours` : day > N ? 'Période finie' : <>Jour {day} <span>sur {N}</span></>}</h2>
+          {isAdmin && <span class="pill">{g.kind === 'guided' ? 'Vous encadrez' : 'Admin'}</span>}
+        </div>
+        <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {programmeById(g.programmeId).name} · {day < 1 ? `commence le ${formatDate(g.khatam.start, false)}` : `jusqu'au ${formatDate(endDate(g.khatam), false)}`}</p>
+        {counted > 0 && day >= 1 && <>
+          <div class="gr-segs" aria-hidden="true">{live.stats.map((x) => <i class={x.doneCount >= Math.min(Math.max(day, 0), N) ? 'on' : ''} />)}</div>
+          <p class="gr-segl"><b>{upToDate} sur {counted}</b> {upToDate > 1 ? 'sont' : 'est'} à jour aujourd'hui</p>
+        </>}
         {!isR && groupPaused(s) && <p class="note">En pause pendant le Ramadan pour tout le groupe : pendant le mois, seuls les groupes du Ramadan (29 jours) sont possibles. Reprise le {formatDate(addDays(ramadanEnd(), 1))}.</p>}
         {!isR && !groupPaused(s) && ramadanVisible() && todayISO() < ramadanStart() && groupCrossesRamadan(g.khatam.start, g.khatam.days) && (
           <p class="note ramadan-cross">🌙 Pause du Ramadan à partir du {formatDate(ramadanStart())}, selon l'annonce de la lune. Pendant le mois, seuls les groupes du Ramadan (29 jours) sont possibles : faites votre khatm du Ramadan seul ou en groupe. Le groupe reprendra le {formatDate(addDays(ramadanEnd(), 1))}.</p>
@@ -399,13 +413,6 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         </div>
       )}
 
-      {!isR && counted > 0 && day >= 1 && (
-        <div class="card">
-          <div class="row"><h3>{g.kind === 'guided' ? 'Tout le groupe' : 'Le groupe'}</h3><span class="note">{counted} membre{counted > 1 ? 's' : ''}</span></div>
-          <div class="bar" style="color:var(--teal)"><i style={{ width: `${(upToDate / counted) * 100}%` }} /></div>
-          <p class="note">{upToDate} sur {counted} {upToDate > 1 ? 'sont' : 'est'} à jour aujourd'hui.</p>
-        </div>
-      )}
 
       {g.kind === 'guided' && isAdmin && (
         <div class="seg section-tabs" role="tablist">
@@ -414,7 +421,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         </div>
       )}
       <div class="card members">
-        {g.kind === 'guided' && !isAdmin && <h3>Section {g.section === 'f' ? 'Sœurs' : 'Frères'}</h3>}
+        <p class="pg-lab">{g.kind === 'guided' && !isAdmin ? `Section ${g.section === 'f' ? 'Sœurs' : 'Frères'}` : 'Le groupe'} · {shown.length} membre{shown.length > 1 ? 's' : ''}</p>
         {shown.length === 0 && <p class="note">{live.online ? 'Personne pour le moment. Partagez le code pour inviter.' : 'Chargement…'}</p>}
         {shown.map((m) => {
           const st = status(m.done?.length ?? 0, day, N, isR, m.done ?? []);
@@ -438,9 +445,8 @@ function GroupView({ slot }: { slot: GroupSlot }) {
       </div>
 
       {!ended && <div class="card invite-card">
-        <h3>Inviter</h3>
-        <div class="code">{g.code}</div>
-        <button class="btn teal" onClick={share}>Partager l'invitation</button>
+        <p class="pg-lab">Inviter</p>
+        <InviteCode code={g.code} onShare={share} />
         <p class="note">{isAdmin ? 'Vous recevrez une demande à accepter pour chaque personne.' : "L'administrateur accepte chaque nouvelle personne."} {g.kind === 'guided' ? `${MAX_MEMBERS.guided} membres au plus.` : `Groupe de ${sectionWord(g.gender ?? 'f')}, ${MAX_MEMBERS.classic} membres au plus.`}</p>
       </div>}
 
@@ -471,6 +477,18 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Code d'invitation en grand, avec le bouton de partage à côté (17/12/2026). */
+export function InviteCode({ code, onShare }: { code: string; onShare: () => void }) {
+  return (
+    <div class="gr-inv">
+      <div class="code">{code}</div>
+      <button class="gr-share" aria-label="Partager l'invitation" onClick={onShare}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
+      </button>
+    </div>
   );
 }
 

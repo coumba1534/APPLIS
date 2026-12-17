@@ -30,10 +30,9 @@ html, body { height: 100% }
 html, body { overscroll-behavior: none }
 /* Rebond de l'iPhone remis dans les onglets Aujourd'hui, Programme et Groupe (17/12/2026, à sa demande) ; pas dans Lire. Le fond visible pendant le rebond suit celui de l'onglet. */
 html[data-tab="today"], html[data-tab="today"] body, html[data-tab="plan"], html[data-tab="plan"] body, html[data-tab="group"], html[data-tab="group"] body { overscroll-behavior-y: auto }
-html[data-tab="group"] body { background: var(--surface) }
-html[data-tab="today"] body, html[data-tab="plan"] body { background: #F7F2E8 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-tab="today"] body, :root:not([data-theme="light"])[data-tab="plan"] body { background: var(--surface) } }
-:root[data-theme="dark"][data-tab="today"] body, :root[data-theme="dark"][data-tab="plan"] body { background: var(--surface) }
+html[data-tab="today"] body, html[data-tab="plan"] body, html[data-tab="group"] body { background: #F7F2E8 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-tab="today"] body, :root:not([data-theme="light"])[data-tab="plan"] body, :root:not([data-theme="light"])[data-tab="group"] body { background: var(--surface) } }
+:root[data-theme="dark"][data-tab="today"] body, :root[data-theme="dark"][data-tab="plan"] body, :root[data-theme="dark"][data-tab="group"] body { background: var(--surface) }
 /* Pas de barre de défilement, comme une appli mobile (10/12/2026) ; dans Lire, notre propre repère la remplace (.rscroll). */
 html, * { scrollbar-width: none }
 ::-webkit-scrollbar { display: none; width: 0; height: 0 }
@@ -1373,3 +1372,51 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .pg-row.red, .pg-row.red svg { color: var(--late) }
 .pg-card .hist-item + .hist-item { border-top: 1px solid var(--td-line, var(--line)) }
 .pg-del { border: 0; background: none; padding: 4px 0; font: 400 13px var(--body); color: var(--muted); text-decoration: underline }
+
+/* Groupe épuré (17/12/2026, maquette https://claude.ai/artifact/8AojdPD5ducMMzNYwbVf1a) */
+.app.soft .card { border-radius: 24px }
+.gr-big { margin: 0; font: 800 26px/1.1 var(--display); letter-spacing: -.01em; text-transform: none; color: var(--ink) }
+.gr-big span { font-size: 16px; color: var(--muted); font-weight: 500 }
+.gr-avs { display: flex; margin-bottom: 2px }
+.gr-avs .av { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--td-card, var(--surface)); flex: none }
+.gr-avs .av + .av { margin-left: -10px }
+.gr-avs .more { background: var(--teal-soft); display: grid; place-items: center; color: var(--teal); font: 800 15px var(--display) }
+.gr-home .dc-cta { margin-top: 4px }
+.dc-ghost.gr-wide { width: 100% }
+.gr-types { display: grid; gap: 10px }
+.gr-types > div { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 18px; background: var(--td-bg, var(--bg)) }
+.gr-types svg { flex: none; color: var(--teal); margin-top: 2px }
+.gr-types span { display: grid }
+.gr-types b { font: 700 15.5px var(--body) }
+.gr-types small { color: var(--muted); font-size: 13.5px }
+.app.soft .guided-card { background: var(--saffron-soft); border-color: transparent }
+.app.soft .guided-card h3 { color: var(--saffron) }
+.app.soft .guided-card .dc-ghost { border-color: color-mix(in srgb, var(--saffron) 40%, transparent); color: var(--saffron) }
+.gr-hrow { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.gr-segs { display: flex; gap: 4px; margin-top: 8px }
+.gr-segs i { flex: 1; height: 8px; border-radius: 4px; background: var(--teal-soft) }
+.gr-segs i.on { background: var(--teal) }
+.gr-segl { margin: 0 !important; font-size: 13.5px; color: var(--muted) }
+.gr-segl b { color: var(--ink) }
+.gr-int { justify-self: start; font: 700 12.5px var(--body); color: var(--saffron); background: var(--saffron-soft); border-radius: 99px; padding: 4px 10px }
+.app.soft .requests-card { background: var(--saffron-soft) }
+.app.soft .requests-card h3 { color: var(--saffron) }
+.app.soft .members .pg-lab { margin-bottom: 0 }
+.app.soft .mem { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 11px 0; border-bottom-color: var(--td-line, var(--line)) }
+.app.soft .mem .av { width: 40px; height: 40px; font-size: 15px }
+.app.soft .mem b { font: 700 15.5px var(--body) }
+.app.soft .mem small { font-size: 13px }
+.app.soft .mem .mb { height: 4px; background: var(--teal-soft) }
+.gr-inv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center }
+.app.soft .invite-card .code { background: none; border: 1.5px dashed color-mix(in srgb, var(--teal) 45%, transparent); border-radius: 16px; font: 800 26px var(--display); letter-spacing: .22em; padding: 10px 0 10px .22em }
+.gr-share { width: 54px; height: 54px; border-radius: 16px; border: 0; background: var(--teal); color: var(--on-teal); display: grid; place-items: center; box-shadow: 0 10px 22px -12px rgba(31,92,82,.7) }
+.app.soft .slot-tabs { background: var(--td-card, var(--surface)); border: 1px solid var(--td-line, var(--line)); border-radius: 16px; padding: 4px; gap: 4px }
+.app.soft .slot-tabs button { border: 0; border-radius: 12px; background: none; color: var(--muted); font-weight: 700 }
+.app.soft .slot-tabs button[aria-pressed="true"] { background: var(--teal-soft); color: var(--teal); box-shadow: none }
+.app.soft .g30 button { border-radius: 14px }
+.app.soft .g30 button.t { background: var(--td-card, var(--surface)); border: 1.5px solid var(--td-line, var(--line)) }
+.app.soft .g30 button.me { border-width: 2px }
+.app.soft .shared-offer, .app.soft .my-juz { background: var(--td-card, var(--surface)) }
+.app.soft .legend i.lt { background: var(--td-card, var(--surface)); border: 1.5px solid var(--td-line, var(--line)) }
+.app.soft .req-actions .ghost:not(.danger) { background: var(--teal); color: var(--on-teal); border-color: var(--teal) }
+.app.soft .req-actions .ghost.danger { border-color: transparent; background: none; text-decoration: underline; font-weight: 400; color: var(--muted) }
