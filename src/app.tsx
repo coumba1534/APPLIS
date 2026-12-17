@@ -37,6 +37,9 @@ const TABS: [Tab, string][] = [['today', "Aujourd'hui"], ['read', 'Lire'], ['pla
 export function App() {
   const s = useStore();
   // À chaque ouverture, on arrive sur Aujourd'hui (sauf lien d'invitation : onglet Groupe). Lire garde la dernière lecture.
+  // L'accueil reste affiché jusqu'au bout (écran « Bismillah »), même une fois le khatm créé.
+  const [welcome, setWelcome] = useState(!s.onboarded);
+  useEffect(() => { if (!s.onboarded) setWelcome(true); }, [s.onboarded]);
   const [tab, setTabState] = useState<Tab>(() => (inviteCode && s.onboarded ? 'group' : 'today'));
   /** Message d'un groupe (demande acceptée ou refusée, retrait), affiché en haut de l'écran. */
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -167,7 +170,7 @@ export function App() {
           <button aria-current={tab === id ? 'page' : undefined} onClick={() => { if (id === 'read' && tab === 'read') return; setStart('resume'); setTab(id); window.scrollTo(0, 0); }}>{icons[id]}{label}</button>
         ))}
       </nav>
-      {!s.onboarded && <Onboarding onDone={() => setTab('today')} />}
+      {(!s.onboarded || welcome) && <Onboarding onDone={() => { setWelcome(false); setTab('today'); }} />}
       {[s.ramadan?.khatam, s.khatam].filter((k) => k?.finishedOn && !finaleSeen.includes(k.id)).slice(0, 1).map((k) => (k!.kind === 'ramadan' && k!.id === s.ramadan?.khatam.id
         ? <RamadanFinale khatam={k!} onClose={() => setFinaleSeen([...finaleSeen, k!.id])} onNewKhatam={openNew} />
         : <Finale khatam={k!} onClose={() => setFinaleSeen([...finaleSeen, k!.id])} />))}

@@ -43,6 +43,12 @@ PWA (Vite + Preact + TypeScript), hors connexion grâce au service worker (`publ
 - Khatm du Ramadan : inchangé (fin à l'Aïd). Groupe : plus tard (décision de l'admin). Plus tard aussi : « Mettre en pause » (voyage, maladie).
 - Notifications de Coumba du 10/12 : n'arrivaient plus car **les notifications de Khatm n'étaient pas autorisées dans les réglages de l'iPhone** (pas un défaut de l'appli).
 
+## Accueil refait (17/12/2026, à sa demande, maquette https://claude.ai/artifact/JNVpjuPLfgnudhEbiykgci validée)
+
+- `src/screens/Onboarding.tsx` (styles `.onb-*`, toujours en clair, beige/vert/or, même si l'iPhone est en sombre) : Bienvenue (logo, verset 54:17 mot par mot, « Commencer » / « J'ai déjà un compte ») → Prénom (« Assalamou alaykoum, X 🤍 ») → Sœur / Frère (deux grandes cartes, non-mixité) → Durée (1/2/3 mois, pages par jour en grand, 2 mois « Conseillé » et choisi par défaut, « J'ai déjà un khatm en cours ») → Rythme (cartes avec les séances dessinées) → Rappels (notification qui descend sur un écran verrouillé, 2:152) → Compte (obligatoire) → « Bismillah » (1:1, résumé, 17:9, « Commencer ma lecture »). Versets lus dans `ar-hafs.json`/`fr.json`. **Étape « code de groupe » retirée**, plus de « Passer ». Le khatm est créé dès le compte créé (`commit`), l'écran Bismillah reste affiché grâce à `welcome` dans `app.tsx`.
+- **Mode clair par défaut** (`theme: 'light'` dans `store.ts`) pour les nouveaux ; les utilisateurs existants gardent leur réglage (Réglages › Apparence).
+- Test : `scratchpad/onb/test.mjs` (+ `dark`), émulateur Firebase. Les anciens scripts qui passaient par l'accueil (`acc/e2e.mjs`…) sont à adapter.
+
 ## Parcours d'accueil du Ramadan (intégré)
 
 Maquette : https://claude.ai/artifact/N2red9a8keoGj6YJorP27n. Après « Rejoindre », `src/screens/RamadanWelcome.tsx` : accueil festif, le défi (29 lunes), le rythme du Ramadan (`RAMADAN_PROGRAMMES` + rythme personnalisé, indépendants du programme habituel), les rappels (encouragement du soir, veille des 10 dernières nuits), l'intention (affichée chaque jour sur la carte), « Bismillah, je commence » (pluie d'étoiles). Carte du Ramadan « nuit et or » avec la lune qui grandit. Fin : `RamadanFinale.tsx`, écran épuré « Machallah, prénom » avec 2:127 (texte vérifié) et deux vœux en français, bouton pour continuer ou recommencer, et **carte de validation** à partager (Machallah, prénom, « a terminé son khatam du Ramadan 1448 », sans vœux, sans mention de l'Aïd, sans l'intention).

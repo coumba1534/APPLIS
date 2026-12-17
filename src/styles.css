@@ -1023,3 +1023,104 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .aa-grp { display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 10px }
 .aa-tg { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; font: 600 15px var(--body); cursor: pointer }
 .aa-link { border: 0; background: none; color: var(--muted); font: 14px var(--body); text-decoration: underline; padding: 8px; justify-self: center; cursor: pointer }
+
+/* Accueil (17/12/2026) : toujours clair, beige, vert et or ; une question par écran. */
+.onb { --sand: #F3ECDF; --sand2: #E9DDC6; --card: #FBF8F2; --o-ink: #1D2B27; --o-mut: #6F6A5D; --o-line: #E2D7C3; --green: #1F5C52; --gold: #B8862F; --gold2: #D9B26A;
+  /* jetons de l'appli forcés en clair, pour le formulaire du compte */
+  --bg: #F3ECDF; --surface: #FBF8F2; --ink: #1D2B27; --muted: #6F6A5D; --line: #E2D7C3; --teal: #1F5C52; --teal-soft: #DCEAE5; --on-teal: #FBFCFA; --late: #B4483C; --late-soft: #F5DEDA; --divine: #C62828;
+  color-scheme: light; position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--sand); color: var(--o-ink) }
+.onb-pat { position: absolute; inset: -40px; opacity: .5; pointer-events: none; background: radial-gradient(circle at 85% 8%, rgba(217,178,106,.35), transparent 45%), radial-gradient(circle at 0% 100%, rgba(31,92,82,.12), transparent 50%) }
+.onb-star { position: absolute; pointer-events: none; color: var(--gold2); opacity: .35; animation: onb-spin 60s linear infinite }
+@keyframes onb-spin { to { transform: rotate(360deg) } }
+.onb-view { position: absolute; inset: 0; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 24px calc(env(safe-area-inset-bottom, 0px) + 20px) }
+.onb-top { display: flex; align-items: center; gap: 12px; height: 38px; margin-bottom: 18px; flex: none }
+.onb-back { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.65); color: var(--o-ink); display: grid; place-items: center; padding: 0 }
+.onb-prog { flex: 1; height: 4px; border-radius: 4px; background: var(--sand2); overflow: hidden }
+.onb-prog i { display: block; height: 100%; background: var(--green); border-radius: 4px; transition: width .5s cubic-bezier(.2,.8,.2,1) }
+.onb-grow { flex: 1; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; padding-bottom: 6px; margin-inline: -4px; padding-inline: 4px }
+.onb-q { font: 800 30px/1.08 var(--display); margin: 6px 0 0; letter-spacing: -.01em; text-wrap: balance; text-transform: none; color: var(--o-ink) }
+.onb-sub { color: var(--o-mut); margin: 0; font-size: 15.5px }
+.onb-cta { display: grid; gap: 10px; padding-top: 12px; flex: none }
+.onb-btn { border: 0; border-radius: 18px; min-height: 56px; font: 700 17px var(--body); transition: transform .15s, box-shadow .2s }
+.onb-btn:active { transform: scale(.98) }
+.onb-btn.p { background: var(--green); color: #fff; box-shadow: 0 10px 22px -10px rgba(31,92,82,.7) }
+.onb-btn.p:disabled { background: #B9C4BE; box-shadow: none }
+.onb-btn.s { background: transparent; color: var(--green); border: 1.5px solid rgba(31,92,82,.35) }
+.onb-btn.g { background: none; color: var(--o-mut); min-height: 44px; font-weight: 600 }
+.onb-in > * { animation: onb-up .6s cubic-bezier(.2,.8,.2,1) both }
+.onb-in > :nth-child(2) { animation-delay: .08s } .onb-in > :nth-child(3) { animation-delay: .16s } .onb-in > :nth-child(4) { animation-delay: .24s } .onb-in > :nth-child(5) { animation-delay: .32s } .onb-in > :nth-child(6) { animation-delay: .4s }
+@keyframes onb-up { from { opacity: 0; transform: translateY(14px) } }
+.onb-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; overflow-y: auto }
+.onb-logo { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 18px 36px -16px rgba(60,40,10,.6); animation: onb-float 6s ease-in-out infinite, onb-pop .9s cubic-bezier(.2,.9,.3,1.3) both }
+@keyframes onb-float { 50% { transform: translateY(-6px) } }
+@keyframes onb-pop { from { opacity: 0; transform: scale(.6) } }
+.onb-brand { font: 800 32px/1.05 var(--display); margin: 6px 0 0; letter-spacing: -.01em; text-wrap: balance }
+.onb-tag { color: var(--o-mut); margin: 0; font-size: 16px; max-width: 26ch }
+.onb-verse { background: rgba(251,248,242,.75); border: 1px solid var(--o-line); border-radius: 22px; padding: 16px 16px 14px; display: grid; gap: 8px; text-align: center; width: 100%; flex: none }
+.onb-ar { font-family: "KFGQPC Hafs", var(--quran); font-size: 24px; line-height: 1.9; direction: rtl; color: var(--o-ink) }
+.onb-ar span { display: inline-block; opacity: 0; filter: blur(4px); transform: translateY(6px); animation: onb-word .7s ease forwards }
+@keyframes onb-word { to { opacity: 1; filter: none; transform: none } }
+.onb-ar .d { color: var(--divine) }
+.onb-fr { font-size: 14px; color: var(--o-mut); line-height: 1.45; opacity: 0; animation: onb-fade 1s ease forwards }
+.onb-ref { font-size: 12px; color: var(--gold); font-weight: 700; letter-spacing: .02em; opacity: 0; animation: onb-fade 1s ease forwards }
+@keyframes onb-fade { to { opacity: 1 } }
+.onb-field { display: grid; gap: 8px; font-size: 13px; font-weight: 700; color: var(--o-mut) }
+.onb-inp, .onb .account-form input { width: 100%; border: 1.5px solid var(--o-line); background: var(--card); border-radius: 16px; padding: 15px 16px; font: 600 17px var(--body); color: var(--o-ink); outline: none; transition: border-color .2s, box-shadow .2s; -webkit-appearance: none; appearance: none }
+.onb-inp[type="text"] { font-size: 19px }
+.onb-inp:focus, .onb .account-form input:focus { border-color: var(--green); box-shadow: 0 0 0 4px rgba(31,92,82,.12); outline: none }
+.onb .account-form { display: grid; gap: 14px }
+.onb .account-form .field { font-size: 13px; font-weight: 700; color: var(--o-mut); gap: 8px }
+.onb .account-form .pwd-wrap input { padding-right: 50px }
+.onb .account-form .btn.teal { border-radius: 18px; min-height: 56px; font-size: 17px; box-shadow: 0 10px 22px -10px rgba(31,92,82,.7) }
+.onb .account-form .link { justify-self: center; color: var(--green); text-decoration: none; font-size: 14.5px }
+.onb-hello { font: 700 22px var(--display); color: var(--green); min-height: 30px }
+.onb-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.onb-ch { position: relative; border: 1.5px solid var(--o-line); background: var(--card); border-radius: 22px; padding: 18px 14px; color: var(--o-ink); text-align: left; display: grid; gap: 6px; transition: border-color .2s, transform .2s, box-shadow .2s; font: inherit }
+.onb-ch:active { transform: scale(.98) }
+.onb-ch[aria-pressed="true"] { border: 2px solid var(--green); box-shadow: 0 12px 26px -16px rgba(31,92,82,.7); padding: 17.5px 13.5px }
+.onb-ch b { font: 800 20px/1.1 var(--display) }
+.onb-ch b.sm { font-size: 18px; padding-right: 30px }
+.onb-ch small { color: var(--o-mut); font-size: 13.5px; line-height: 1.35; display: block }
+.onb-ch .tick { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--o-line); display: grid; place-items: center; transition: .2s }
+.onb-ch[aria-pressed="true"] .tick { background: var(--green); border-color: var(--green) }
+.onb-ch[aria-pressed="true"] .tick::after { content: ""; width: 10px; height: 6px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px) }
+.onb-ch.gen { min-height: 150px; align-content: end }
+.onb-ch .ic { width: 46px; height: 46px; border-radius: 14px; background: var(--sand); display: grid; place-items: center; font-family: "KFGQPC Hafs", var(--quran); font-size: 22px; color: var(--gold) }
+.onb-info { display: flex; gap: 10px; align-items: flex-start; background: rgba(217,178,106,.16); border-radius: 16px; padding: 12px 14px; font-size: 13.5px; color: #5E5236 }
+.onb-info svg { flex: none; margin-top: 2px; color: var(--gold) }
+.onb-info.green { background: rgba(31,92,82,.08); color: #2F4A44 }
+.onb-info.green svg { color: var(--green) }
+.onb-list { display: grid; gap: 10px }
+.onb-ch.row { grid-template-columns: 1fr auto; align-items: center }
+.onb-big { font: 800 26px/1 var(--display); color: var(--green); text-align: right; white-space: nowrap }
+.onb-big small { font: 600 12px var(--display); margin-top: 4px }
+.onb-badge { display: inline-block; margin-left: 6px; font: 700 11px var(--body); color: var(--gold); background: rgba(217,178,106,.2); padding: 3px 8px; border-radius: 99px; vertical-align: 3px }
+.onb-pill { align-self: flex-start; border: 1px dashed rgba(31,92,82,.45); background: none; color: var(--green); border-radius: 99px; padding: 10px 16px; font: 700 14px var(--body); min-height: 44px }
+.onb-card { background: var(--card); border: 1.5px solid var(--o-line); border-radius: 22px; padding: 16px; display: grid; gap: 12px }
+.onb-card p { margin: 0; color: var(--o-mut); font-size: 14px }
+.onb-small { font-size: 13px !important }
+.onb-textbtn { justify-self: start; border: 0; background: none; padding: 0; color: var(--green); font: 700 14px var(--body) }
+.onb-dots { display: flex; gap: 4px; margin-top: 4px; width: 140px }
+.onb-dots i { height: 6px; border-radius: 4px; background: var(--gold2) }
+.onb-lock { position: relative; flex: none; height: 138px; border-radius: 24px; overflow: hidden; background: linear-gradient(160deg, #1F5C52, #163F38); display: grid; justify-items: center; align-content: start; padding-top: 12px }
+.onb-lock .clock { color: #F3ECDF; font: 300 36px/1 var(--display); opacity: .9 }
+.onb-notif { position: absolute; left: 12px; right: 12px; bottom: 12px; background: rgba(251,248,242,.94); border-radius: 18px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; text-align: left; box-shadow: 0 10px 24px -10px rgba(0,0,0,.5); animation: onb-drop .8s .5s cubic-bezier(.2,.9,.3,1.2) both }
+.onb-notif img { width: 34px; height: 34px; border-radius: 9px }
+.onb-notif b { font-size: 13.5px; display: block }
+.onb-notif span { font-size: 12.5px; color: var(--o-mut) }
+@keyframes onb-drop { from { opacity: 0; transform: translateY(-40px) scale(.95) } }
+.onb.fin { background: radial-gradient(circle at 50% 30%, #2A7364, #163F38 70%); color: #F3ECDF }
+.onb.fin .onb-ar { color: #F3ECDF }
+.onb.fin .onb-ar .d { color: #FF8A80 }
+.onb.fin .onb-brand { font-size: 28px }
+.onb.fin .onb-verse { background: rgba(243,236,223,.08); border-color: rgba(243,236,223,.18) }
+.onb.fin .onb-verse .onb-ar { font-size: 21px }
+.onb.fin .onb-fr { color: rgba(243,236,223,.75) }
+.onb.fin .onb-ref { color: var(--gold2) }
+.onb.fin .onb-btn.p { background: #D9B26A; color: #1D2B27; box-shadow: 0 12px 26px -12px rgba(217,178,106,.8) }
+.onb-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
+.onb-chips span { background: rgba(243,236,223,.12); border: 1px solid rgba(243,236,223,.2); border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 700 }
+.onb-spark { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #F5D99A; opacity: 0; animation: onb-tw 3s ease-in-out infinite }
+@keyframes onb-tw { 30% { opacity: .9 } 60% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .onb * { animation: none !important } .onb-ar span, .onb-fr, .onb-ref { opacity: 1; filter: none; transform: none } }

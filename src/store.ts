@@ -266,7 +266,7 @@ const initial: State = {
   sessions: {},
   catchPlan: null,
   bookmark: null,
-  theme: 'auto',
+  theme: 'light',
   focusHintSeen: false,
   lastTab: 'today',
   readerTarget: null,
