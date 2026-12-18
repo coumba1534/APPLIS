@@ -92,6 +92,7 @@ function localGroup(info: GroupInfo, role: 'admin' | 'member', section: Gender, 
   return {
     id: info.id, code: info.code, name: info.name, kind: info.kind, gender: info.gender, purpose: info.purpose, season: info.season, welcomed: false, role, section,
     adminUid: info.adminUid, adminName: info.adminName, programmeId: info.programmeId,
+    myProgramme: role === 'admin' ? info.programmeId : undefined,
     khatam: { id: `groupe-${info.id}`, kind: 'group', name: info.name, start: info.start, days: info.days },
     done: [], sessions: {}, catchPlan: null, joinedOn, share: shareOf(info),
   };
@@ -166,13 +167,13 @@ export function joinBlock(info: GroupInfo, gender: Gender | null, s: State = get
   return null;
 }
 
-export async function requestJoin(info: GroupInfo) {
+export async function requestJoin(info: GroupInfo, programme?: string) {
   const s = getState();
   const block = joinBlock(info, s.gender);
   if (block) throw new Error(block);
   const { db, fs, uid } = await fb();
   await fs.setDoc(fs.doc(db, 'groups', info.id, 'requests', uid), { name: s.name || 'Sans prénom', gender: s.gender, at: fs.serverTimestamp() });
-  update({ [requestKey(slotOf(info.purpose, info.share))]: { groupId: info.id, code: info.code, name: info.name, at: todayISO() } } as Partial<State>);
+  update({ [requestKey(slotOf(info.purpose, info.share))]: { groupId: info.id, code: info.code, name: info.name, at: todayISO(), ...(programme ? { programme } : {}) } } as Partial<State>);
   // Prévenir l'administrateur qu'une demande l'attend.
   try {
     const { auth } = await fb();
@@ -425,6 +426,8 @@ async function handleNotice(n: Notice, groupId: string) {
       const info = toInfo(g.id, g.data());
       const slot = slotOf(info.purpose, info.share);
       const local = localGroup(info, 'member', md.section, String(md.joinedOn ?? todayISO()));
+      const chosen = getState()[requestKey(reqSlot)]?.programme;
+      if (chosen) local.myProgramme = chosen;
       update({ [slot]: { ...local, done: md.done ?? [], sessions: md.sessions ?? {} }, [requestKey(reqSlot)]: null } as Partial<State>);
     }
   }

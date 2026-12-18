@@ -102,6 +102,8 @@ export interface GroupState {
   adminUid: string;
   adminName: string;
   programmeId: string;
+  /** Mon rythme dans ce groupe de lecture (18/12/2026, à sa demande : chacune choisit le sien, l'admin ne l'impose plus). */
+  myProgramme?: string;
   khatam: Khatam;
   done: number[];
   sessions: Record<string, number[]>;
@@ -127,7 +129,7 @@ export interface SharedInfo {
   unread: number[];
 }
 /** Demande envoyée pour rejoindre un groupe, en attente de l'administrateur. */
-export interface GroupRequest { groupId: string; code: string; name: string; at: string }
+export interface GroupRequest { groupId: string; code: string; name: string; at: string; /** Groupe de lecture : le rythme choisi en demandant à rejoindre. */ programme?: string }
 /**
  * Les places de groupe, qu'on peut avoir en même temps : groupe de lecture (toute l'année), groupe du Ramadan,
  * et khatm partagé (un groupe qui se partage les 30 juz).

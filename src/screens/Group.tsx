@@ -248,8 +248,9 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
       <label class="field">Date de début
         <input type="date" value={start} min={todayISO()} onInput={(e) => setStart((e.target as HTMLInputElement).value)} />
       </label>
-      <div class="field">Programme de lecture
+      <div class="field">Votre rythme de lecture
         <div class="chips">{BUILT_IN.map((p) => <button class={`chip ${prog === p.id ? 'on' : ''}`} onClick={() => setProg(p.id)}>{p.name}</button>)}</div>
+        <small class="note">Chaque membre choisira le sien en rejoignant le groupe.</small>
       </div>
       {days >= 1 && days <= 365 && <p class="note">{days} jours · {dayLabel(days)}. La durée ne pourra plus changer une fois le groupe créé.</p>}
       {days >= 1 && days <= 365 && start && groupCrossesRamadan(start, days) && (
@@ -262,6 +263,37 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
   );
 }
 
+/** Mon rythme dans le groupe de lecture : chacune le sien (18/12/2026). */
+function MyRhythm() {
+  const s = useStore();
+  const g = s.group!;
+  const [open, setOpen] = useState(false);
+  const cur = programmeById(g.myProgramme ?? g.programmeId);
+  const choose = (id: string) => { update((st) => st.group ? { group: { ...st.group, myProgramme: id } } : {}); setOpen(false); toast(`Votre rythme : ${programmeById(id).name}`); };
+  return (
+    <div class="card gr-rhythm">
+      <div class="gr-rrow">
+        <span><small>Mon rythme dans ce groupe</small><b>{cur.name}</b></span>
+        <button class="ghost" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Changer'}</button>
+      </div>
+      {!open && <p class="note">{cur.sessions.map((x) => x.label).join(' · ')}</p>}
+      {open && <RhythmPick value={cur.id} onPick={choose} />}
+    </div>
+  );
+}
+
+function RhythmPick({ value, onPick }: { value: string | null; onPick: (id: string) => void }) {
+  return (
+    <div class="gr-rpick" role="radiogroup">
+      {BUILT_IN.map((p) => (
+        <button role="radio" aria-checked={value === p.id} class={value === p.id ? 'on' : ''} onClick={() => onPick(p.id)}>
+          <b>{p.name}</b><small>{p.sessions.map((x) => x.label).join(' · ')}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ---- Rejoindre ----
 
 function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: GroupSlot) => void }) {
@@ -269,6 +301,7 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
   const [code, setCode] = useState(pendingCode);
   const [info, setInfo] = useState<GroupInfo | null>(null);
   const [state, setState] = useState<'idle' | 'search' | 'none' | 'error' | 'send'>('idle');
+  const [prog, setProg] = useState(BUILT_IN[0].id);
   const search = async (c = code) => {
     setState('search'); setInfo(null);
     try {
@@ -297,12 +330,18 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
             ? `Khatm partagé : les 30 juz répartis entre les membres, ${info.days} jour${info.days > 1 ? 's' : ''} pour lire une fois les juz pris.${info.startedOn ? ' Déjà commencé.' : ''}`
             : info.purpose === 'ramadan'
             ? `Groupe du Ramadan · khatm du ${ramadanName()} : ${RAMADAN_KHATAM_DAYS} jours à partir du ${formatDate(ramadanStart())}, chacun à son rythme.`
-            : `Khatm de ${info.days} jours, à partir du ${formatDate(info.start)} · Programme « ${programmeById(info.programmeId).name} »`}</p>
+            : `Khatm de ${info.days} jours, à partir du ${formatDate(info.start)}.`}</p>
           {block ? <p class="block-msg">{block}</p> : (
             <>
+              {!info.share && info.purpose === 'reading' && (
+                <div class="field">Votre rythme de lecture
+                  <div class="chips">{BUILT_IN.map((p) => <button class={`chip ${prog === p.id ? 'on' : ''}`} onClick={() => setProg(p.id)}>{p.name}</button>)}</div>
+                  <small class="note">Le vôtre, selon vos heures : chaque membre choisit le sien.</small>
+                </div>
+              )}
               <button class="btn" disabled={state === 'send'} onClick={async () => {
                 setState('send');
-                try { await requestJoin(info); toast('Demande envoyée'); onSent(info.share ? 'sgroup' : info.purpose === 'ramadan' ? 'rgroup' : 'group'); } catch (e) { toast((e as Error).message || 'La demande n\'a pas pu être envoyée'); setState('idle'); }
+                try { await requestJoin(info, !info.share && info.purpose === 'reading' ? prog : undefined); toast('Demande envoyée'); onSent(info.share ? 'sgroup' : info.purpose === 'ramadan' ? 'rgroup' : 'group'); } catch (e) { toast((e as Error).message || 'La demande n\'a pas pu être envoyée'); setState('idle'); }
               }}>Demander à rejoindre</button>
               <p class="note">{info.share
                 ? "L'administrateur doit accepter votre demande. Vous prendrez ensuite vos juz, dans l'ordre. Un khatm partagé ne se quitte pas : c'est un engagement envers le groupe. Votre khatm personnel continue à côté."
@@ -383,7 +422,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
           <h2 class="gr-big">{day === 0 ? 'Demain, bismillah' : day < 1 ? `Dans ${1 - day} jours` : day > N ? 'Période finie' : <>Jour {day} <span>sur {N}</span></>}</h2>
           {isAdmin && <span class="pill">{g.kind === 'guided' ? 'Vous encadrez' : 'Admin'}</span>}
         </div>
-        <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {programmeById(g.programmeId).name} · {day < 1 ? `commence le ${formatDate(g.khatam.start, false)}` : `jusqu'au ${formatDate(endDate(g.khatam), false)}`}</p>
+        <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {day < 1 ? `commence le ${formatDate(g.khatam.start, false)}` : `jusqu'au ${formatDate(endDate(g.khatam), false)}`}</p>
         {counted > 0 && day >= 1 && <>
           <div class="gr-segs" aria-hidden="true">{live.stats.map((x) => <i class={x.doneCount >= Math.min(Math.max(day, 0), N) ? 'on' : ''} />)}</div>
           <p class="gr-segl"><b>{upToDate} sur {counted}</b> {upToDate > 1 ? 'sont' : 'est'} à jour aujourd'hui</p>
@@ -396,6 +435,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
       </div>)}
 
       {!isR && slot === 'group' && !groupPaused(s) && <div class="gr-mine"><TrackCard id="group" openReader={openPlain} onNewKhatam={() => {}} onGroup={() => {}} /></div>}
+      {!isR && slot === 'group' && !ended && <MyRhythm />}
 
       {isAdmin && live.requests.length > 0 && (
         <div class="card requests-card">
