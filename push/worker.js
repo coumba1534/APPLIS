@@ -141,7 +141,7 @@ async function notify(env, b) {
     if (uid !== adminUid || group.fields?.share?.booleanValue !== true) throw new Error('refusé');
     msg = { title: name, body: `L'admin a supprimé le khatm partagé « ${name} ». Vos autres lectures continuent.`, tag: `supprime-${gid}` };
     return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
-  } else if (['passed', 'taken', 'complete', 'unclaimed'].includes(b.type)) {
+  } else if (['passed', 'taken', 'complete', 'unclaimed', 'launched', 'org', 'milestone'].includes(b.type)) {
     // Khatm partagé : l'expéditeur doit être membre du groupe, et ce qu'il annonce doit être vrai dans Firestore.
     if (group.fields?.share?.booleanValue !== true || !(await doc(`groups/${gid}/members/${uid}`))) throw new Error('refusé');
     const f = (group.fields?.gender?.stringValue || 'f') === 'f';
@@ -149,6 +149,23 @@ async function notify(env, b) {
     const juzDocs = await Promise.all(juz.map((n) => doc(`groups/${gid}/juz/${n}`)));
     const list = juz.length > 1 ? `les juz ${juz.slice(0, -1).join(', ')} et ${juz[juz.length - 1]}` : `le juz ${juz[0]}`;
     const who = clip(b.from, 30) || (f ? 'Une sœur' : 'Un frère');
+    const round = group.fields?.round?.integerValue || group.fields?.round?.doubleValue || '1';
+    // Les 30 juz du groupe (documents existants), pour vérifier ce qu'on annonce (18/12/2026).
+    const allJuz = async () => ((await doc(`groups/${gid}/juz?pageSize=40`))?.documents || []).map((d) => d.fields || {});
+    if (b.type === 'launched') {
+      // Le khatm commence (lancé par l'admin, ou les 30 juz pris) : tout le groupe est prévenu.
+      const deadline = group.fields?.deadline?.stringValue;
+      if (!group.fields?.startedOn?.stringValue || !deadline) throw new Error('refusé');
+      msg = { title: `Bismillah · ${name}`, body: `Le khatm partagé commence ! Vous avez jusqu'au ${frDate(deadline)} pour lire vos juz.`, tag: `debut-${gid}-${round}` };
+      return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
+    }
+    if (b.type === 'milestone') {
+      // Étapes 10 et 20 juz lus (30 = khatm terminé) : tout le groupe est prévenu.
+      const count = Number(b.count);
+      if (![10, 20].includes(count) || (await allJuz()).filter((x) => x.done?.booleanValue === true).length < count) throw new Error('refusé');
+      msg = { title: name, body: `Machallah, ${count} juz lus sur 30 ! Continuons ensemble, in shaa Allah.`, tag: `etape-${gid}-${round}-${count}` };
+      return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
+    }
     if (b.type === 'passed') {
       if (!juz.length || !juzDocs.every((d) => d && d.fields?.passed?.booleanValue === true && d.fields?.passedBy?.stringValue === uid)) throw new Error('refusé');
       msg = { title: name, body: `${who} a passé ${list}. ${f ? 'La première' : 'Le premier'} qui ${juz.length > 1 ? 'les reprend les lit' : 'le reprend le lit'}.`, tag: `passe-${gid}-${juz.join('-')}` };
@@ -159,11 +176,26 @@ async function notify(env, b) {
       msg = { title: `Machallah ! ${name}`, body: 'Les 30 juz sont lus : le khatm du groupe est terminé. Qu\'Allah l\'accepte de chacun.', tag: `fin-${gid}` };
       return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
     }
+    if (b.type === 'org') {
+      // Avant le début : juz pris, modifiés ou rendus ; seule l'admin est prévenue.
+      const action = String(b.action || '');
+      if (target !== adminUid || uid === adminUid || group.fields?.startedOn?.stringValue || !['take', 'modify', 'giveback'].includes(action)) throw new Error('refusé');
+      const owned = juzDocs.every((d) => d && d.fields?.owner?.stringValue === uid);
+      if (action !== 'giveback' && (!juz.length || !owned)) throw new Error('refusé');
+      if (action === 'giveback' && juzDocs.some((d) => d && d.fields?.owner?.stringValue === uid)) throw new Error('refusé');
+      const all = await allJuz();
+      const free = 30 - all.filter((x) => x.owner?.stringValue || x.passed?.booleanValue === true || x.done?.booleanValue === true).length;
+      const what = action === 'take' ? `a pris ${list}` : action === 'modify' ? `a maintenant ${list}` : juz.length ? `a rendu ${list}` : 'a rendu ses juz';
+      msg = { title: name, body: `${who} ${what}. ${free ? `${free} juz encore libre${free > 1 ? 's' : ''}.` : 'Les 30 juz sont pris.'}`, tag: `orga-${gid}` };
+    } else
     if (b.type === 'taken') {
       // Reprendre un juz : il est maintenant à l'expéditeur (ou confié par l'administrateur) ; celui qui l'avait est membre.
       if (juz.length !== 1 || !juzDocs[0] || (juzDocs[0].fields?.owner?.stringValue !== uid && uid !== adminUid)) throw new Error('refusé');
       if (!(await doc(`groups/${gid}/members/${target}`))) throw new Error('refusé');
-      msg = { title: name, body: `${who} a repris ${list}. Qu'Allah vous facilite.`, tag: `repris-${gid}-${juz[0]}` };
+      // Tout le groupe est prévenu (18/12/2026), avec le prénom de celle qui le lit maintenant.
+      const reader = clip(juzDocs[0].fields?.name?.stringValue, 30) || who;
+      msg = { title: name, body: `${reader} reprend ${list}. Qu'Allah lui facilite.`, tag: `repris-${gid}-${juz[0]}` };
+      return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
     } else {
       // Juz passé depuis 2 jours sans être repris : on prévient l'administrateur.
       if (target !== adminUid || !juz.length || !juzDocs.every((d) => d && d.fields?.passed?.booleanValue === true && !d.fields?.owner?.stringValue)) throw new Error('refusé');
@@ -175,6 +207,10 @@ async function notify(env, b) {
   for (const s of subs.results || []) if (await deliver(env, s, msg)) sent++;
   return { ok: true, sent };
 }
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/** « 2026-12-24 » → « 24 décembre ». */
+const frDate = (iso) => { const [, m, d] = String(iso).split('-').map(Number); return m ? `${d === 1 ? '1er' : d} ${MOIS[m - 1]}` : String(iso); };
 
 /** Khatm partagé : le même message à tous les membres du groupe, sauf l'expéditeur. */
 async function toMembers(env, doc, gid, from, msg) {

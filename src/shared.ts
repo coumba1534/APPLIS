@@ -25,13 +25,24 @@ const myName = () => getState().name || 'Sans prénom';
 /** Libre : pas de document, ou rendu sans être passé. */
 export const isFree = (j: Juz | undefined) => !j || (!j.owner && !j.passed && !j.done);
 
-async function send(type: 'passed' | 'taken' | 'complete' | 'unclaimed' | 'deleted', p: { target?: string; juz?: number[] } = {}) {
+async function send(type: 'passed' | 'taken' | 'complete' | 'unclaimed' | 'deleted' | 'launched' | 'org' | 'milestone', p: { target?: string; juz?: number[]; action?: string; count?: number } = {}) {
   try {
     const { auth } = await fb();
     const g = getState().sgroup;
     if (!g) return;
-    await pushGroupMessage({ idToken: await auth.currentUser!.getIdToken(), target: p.target ?? '', type, groupId: g.id, from: myName(), juz: p.juz });
+    await pushGroupMessage({ idToken: await auth.currentUser!.getIdToken(), target: p.target ?? '', type, groupId: g.id, from: myName(), juz: p.juz, action: p.action, count: p.count });
   } catch { /* sans réseau : les autres le verront dans l'appli */ }
+}
+
+/**
+ * Notifications de l'organisation (18/12/2026, à sa demande) : khatm lancé → tout le groupe ;
+ * avant le début, juz pris / modifiés / rendus → l'admin seulement (pas quand c'est l'admin elle-même).
+ */
+async function tellOrg(started: boolean, action: 'take' | 'modify' | 'giveback', juz: number[]) {
+  const g = getState().sgroup;
+  if (!g) return;
+  if (started) { await send('launched'); return; }
+  if (g.role !== 'admin') await send('org', { target: g.adminUid, action, juz });
 }
 
 /** Champs du début du khatm : aujourd'hui, dernier jour, et à partir de quand les juz en retard peuvent être repris. */
@@ -50,7 +61,7 @@ async function startFields(days: number) {
 export async function takeJuz(count: number): Promise<number[]> {
   const g = sg();
   const { db, fs, uid } = await fb();
-  return fs.runTransaction(db, async (tx) => {
+  const res = await fs.runTransaction(db, async (tx) => {
     const gref = fs.doc(db, 'groups', g.id);
     const gsnap = await tx.get(gref);
     const gd = gsnap.data();
@@ -61,16 +72,19 @@ export async function takeJuz(count: number): Promise<number[]> {
     const got = free.slice(0, Math.max(1, count));
     if (!got.length) throw new Error('complet');
     for (const n of got) tx.set(fs.doc(db, 'groups', g.id, 'juz', String(n)), { owner: uid, name: myName(), done: false, passed: false, passedBy: '', passedName: '', passedAt: null, alerted: false });
-    if (!gd.startedOn && free.length === got.length) tx.update(gref, await startFields(Number(gd.days)));
-    return got;
+    const starts = !gd.startedOn && free.length === got.length;
+    if (starts) tx.update(gref, await startFields(Number(gd.days)));
+    return { got, starts, before: !gd.startedOn };
   });
+  if (res.before) await tellOrg(res.starts, 'take', res.got);
+  return res.got;
 }
 
 /** Avant le début : garder `count` juz (en moins : les derniers sont rendus ; en plus : ceux qui suivent, s'ils sont libres). */
 export async function setMyCount(count: number) {
   const g = sg();
   const { db, fs, uid } = await fb();
-  await fs.runTransaction(db, async (tx) => {
+  const res = await fs.runTransaction(db, async (tx) => {
     const gref = fs.doc(db, 'groups', g.id);
     const gd = (await tx.get(gref)).data();
     if (!gd || gd.startedOn) throw new Error('commencé');
@@ -83,17 +97,22 @@ export async function setMyCount(count: number) {
     for (const n of mine) if (n >= first + want) tx.delete(fs.doc(db, 'groups', g.id, 'juz', String(n)));
     // Ceux qui manquent, à la suite, s'ils sont libres.
     let added = 0;
+    const now: number[] = mine.filter((n) => n < first + want);
     for (let n = first; n < first + want && n <= 30; n++) {
       if (mine.includes(n)) continue;
       const d = snaps[n - 1];
       if (d.exists() && (d.data().owner || d.data().passed)) break;
+      now.push(n);
       tx.set(fs.doc(db, 'groups', g.id, 'juz', String(n)), { owner: uid, name: myName(), done: false, passed: false, passedBy: '', passedName: '', passedAt: null, alerted: false });
       added++;
     }
     const others = snaps.filter((d) => d.exists() && ((d.data().owner && d.data().owner !== uid) || d.data().passed)).length;
     const kept = mine.filter((n) => n < first + want).length;
-    if (others + kept + added >= 30) tx.update(gref, await startFields(Number(gd.days)));
+    const starts = others + kept + added >= 30;
+    if (starts) tx.update(gref, await startFields(Number(gd.days)));
+    return { starts, now: now.sort((a, b) => a - b), changed: now.length !== mine.length };
   });
+  if (res.changed || res.starts) await tellOrg(res.starts, 'modify', res.now);
 }
 
 /** Avant le début : rendre tous ses juz. */
@@ -101,8 +120,10 @@ export async function giveBackAll() {
   const g = sg();
   const { db, fs, uid } = await fb();
   const batch = fs.writeBatch(db);
-  for (const j of lives.sgroup.juz) if (j.owner === uid && !j.done) batch.delete(fs.doc(db, 'groups', g.id, 'juz', String(j.n)));
+  const mine = lives.sgroup.juz.filter((j) => j.owner === uid && !j.done).map((j) => j.n);
+  for (const n of mine) batch.delete(fs.doc(db, 'groups', g.id, 'juz', String(n)));
   await batch.commit();
+  await tellOrg(false, 'giveback', mine);
 }
 
 /** L'admin lance le khatm sans attendre que les 30 juz soient pris (les juz libres restent à prendre). */
@@ -110,6 +131,7 @@ export async function launchNow() {
   const g = sg();
   const { db, fs } = await fb();
   await fs.updateDoc(fs.doc(db, 'groups', g.id), await startFields(g.khatam.days));
+  await send('launched');
 }
 
 /** « J'ai lu mon juz » (ou annuler). Le dernier juz lu termine le khatm du groupe. */
@@ -117,7 +139,11 @@ export async function markRead(n: number, done = true) {
   const g = sg();
   const { db, fs } = await fb();
   await fs.updateDoc(fs.doc(db, 'groups', g.id, 'juz', String(n)), { done });
-  if (done) await checkComplete();
+  if (!done) return;
+  // Étapes 10 et 20 juz lus : tout le groupe est prévenu (30 = khatm terminé, message à part).
+  const count = lives.sgroup.juz.filter((j) => j.done || j.n === n).length;
+  if (count === 10 || count === 20) await send('milestone', { count });
+  await checkComplete();
 }
 
 /**

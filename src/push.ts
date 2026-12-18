@@ -70,7 +70,7 @@ export async function testPush(delay = 0) {
 }
 
 /** Message de groupe à un autre membre (vérifié par le programme d'envoi). */
-export async function pushGroupMessage(p: { idToken: string; target: string; type: 'request' | 'accepted' | 'refused' | 'removed' | 'passed' | 'taken' | 'complete' | 'unclaimed' | 'deleted'; groupId: string; from?: string; juz?: number[] }) {
+export async function pushGroupMessage(p: { idToken: string; target: string; type: 'request' | 'accepted' | 'refused' | 'removed' | 'passed' | 'taken' | 'complete' | 'unclaimed' | 'deleted' | 'launched' | 'org' | 'milestone'; groupId: string; from?: string; juz?: number[]; action?: string; count?: number }) {
   await post('/notify', p);
 }
 
