@@ -1,4 +1,6 @@
 import { ConfirmSheet } from './ConfirmSheet';
+import { BigSheet } from './BigSheet';
+import { createPortal } from 'preact/compat';
 import { BackPage } from './EdgeBack';
 import { takeGroupView, openPlain } from '../follow';
 import { TrackCard } from './Today';
@@ -57,6 +59,7 @@ type Mode = null | { form: 'create' | 'guided' | 'join'; purpose: 'ramadan' | 'r
 export function Group() {
   const s = useStore();
   const [mode, setMode] = useState<Mode>(pendingCode ? { form: 'join', purpose: 'reading' } : null);
+  const [adding, setAdding] = useState<'reading' | 'shared' | null>(null);
   const [view, setView] = useState<GroupSlot>(() => takeGroupView() ?? (s.rgroup ? 'rgroup' : (s.sgroup || s.sgroupRequest) && !s.group ? 'sgroup' : 'group'));
 
   // Ouverture festive d'un groupe tout juste créé ou rejoint.
@@ -77,64 +80,53 @@ export function Group() {
 
   const hasShared = !!(s.sgroup || s.sgroupRequest);
   const hasReading = !!(s.group || s.groupRequest);
-  const reading = s.group
-    ? <><GroupView slot="group" />{!hasShared && !inRamadanMonth() && <SharedOffer onMode={setMode} />}</>
-    : s.groupRequest ? <Pending slot="group" /> : <ReadingHome onMode={setMode} />;
+  const reading = s.group ? <GroupView slot="group" /> : s.groupRequest ? <Pending slot="group" /> : <ReadingHome onMode={setMode} />;
   const shared = s.sgroup ? <SharedView /> : <Pending slot="sgroup" />;
   // Annonce du Ramadan (ou demande en attente) tant qu'on n'est pas dans un groupe du Ramadan.
   const ramadanBlock = !s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />);
-  const offerReading = !hasReading && !inRamadanMonth() && <ReadingOffer onMode={setMode} />;
-  // Un onglet par groupe, seulement quand on est dans plusieurs groupes (16/12/2026) :
-  // avec un seul groupe, il s'affiche directement, avec en bas de quoi rejoindre l'autre type.
+  // Pastilles des groupes en haut (18/12/2026, maquette https://claude.ai/artifact/8XHqGUbNjAtyiiJoAdqjja) :
+  // une par groupe (ce sont les onglets quand il y en a plusieurs), plus « + Créer un … » pour l'autre type
+  // (remplace les cartes « Groupe de lecture » / « Khatm partagé » qui étaient tout en bas).
   const tabs: [GroupSlot, string][] = [];
   if (s.rgroup) tabs.push(['rgroup', '🌙 Ramadan']);
   if (hasReading) tabs.push(['group', 'Groupe de lecture']);
   if (hasShared) tabs.push(['sgroup', 'Khatm partagé']);
-  if (tabs.length > 1) {
-    const cur = tabs.some(([t]) => t === view) ? view : tabs[0][0];
-    return (
-      <>
-        <div class="seg slot-tabs" role="tablist">
-          {tabs.map(([t, label]) => <button aria-pressed={cur === t} onClick={() => setView(t)}>{label}</button>)}
-        </div>
-        {cur === 'rgroup' ? <><GroupView slot="rgroup" />{offerReading}</>
-          : cur === 'sgroup' ? <>{!hasReading && ramadanBlock}{shared}{offerReading}</>
-          : <>{ramadanBlock}{reading}</>}
-      </>
-    );
-  }
-  if (s.rgroup) return <><GroupView slot="rgroup" />{offerReading}</>;
-  if (hasShared) return <>{ramadanBlock}{shared}{offerReading}</>;
-  return <>{ramadanBlock}{reading}</>;
-}
-
-/** Dans un khatm partagé (ou un groupe du Ramadan) sans groupe de lecture : on peut aussi en rejoindre un. */
-function ReadingOffer({ onMode }: { onMode: (m: Mode) => void }) {
-  const s = useStore();
-  return (
-    <div class="card shared-offer">
-      <h3>Groupe de lecture</h3>
-      <p class="note">{s.gender === 'f' ? 'Chacune' : 'Chacun'} lit tout le Coran, ensemble, au même rythme. En plus de votre {s.sgroup || s.sgroupRequest ? 'khatm partagé' : 'groupe du Ramadan'}.</p>
-      <div class="actions-row">
-        <button class="ghost" onClick={() => onMode({ form: 'create', purpose: 'reading', share: false })}>Créer</button>
-        <button class="ghost" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre</button>
-      </div>
+  const add: 'reading' | 'shared' | null = inRamadanMonth() ? null
+    : !hasReading && (hasShared || s.rgroup) ? 'reading'
+    : s.group && !hasShared ? 'shared' : null;
+  const cur = tabs.some(([t]) => t === view) ? view : tabs[0]?.[0];
+  const chips = (tabs.length > 1 || add) && tabs.length > 0 && (
+    <div class="gr-chips" role="tablist">
+      {tabs.map(([t, label]) => <button class={`gr-chip ${cur === t ? 'on' : ''}`} aria-pressed={cur === t} onClick={() => setView(t)}>{label}</button>)}
+      {add && <button class="gr-chip add" onClick={() => setAdding(add)}>+ Créer {add === 'reading' ? 'un groupe de lecture' : 'un khatm partagé'}</button>}
     </div>
   );
+  const sheet = adding && <AddSheet kind={adding} onMode={(m) => { setAdding(null); setMode(m); }} onClose={() => setAdding(null)} />;
+  const body = tabs.length === 0 ? <>{ramadanBlock}{reading}</>
+    : cur === 'rgroup' ? <GroupView slot="rgroup" />
+    : cur === 'sgroup' ? <>{!hasReading && ramadanBlock}{shared}</>
+    : <>{ramadanBlock}{reading}</>;
+  return <>{chips}{body}{sheet}</>;
 }
 
-/** Déjà dans un groupe de lecture : on peut aussi faire un khatm partagé (une place en plus). */
-function SharedOffer({ onMode }: { onMode: (m: Mode) => void }) {
+/** « + Créer un groupe de lecture / un khatm partagé » : feuille qui monte du bas, créer ou rejoindre. */
+function AddSheet({ kind, onMode, onClose }: { kind: 'reading' | 'shared'; onMode: (m: Mode) => void; onClose: () => void }) {
   const s = useStore();
-  return (
-    <div class="card shared-offer">
-      <h3>Khatm partagé</h3>
-      <p class="note">Les 30 juz répartis entre {s.gender === 'f' ? 'vous et vos sœurs' : 'vous et vos frères'} : chacun lit les siens, et le groupe fait un khatm ensemble. En plus de votre groupe de lecture.</p>
-      <div class="actions-row">
-        <button class="ghost" onClick={() => onMode({ form: 'create', purpose: 'reading', share: true })}>Créer</button>
-        <button class="ghost" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre</button>
+  const f = s.gender === 'f';
+  const besides = kind === 'shared' ? 'votre groupe de lecture' : s.sgroup || s.sgroupRequest ? 'votre khatm partagé' : 'votre groupe du Ramadan';
+  return createPortal(
+    <BigSheet compact label="Ajouter un groupe" onClose={onClose}>
+      <div class="cfs">
+        <h3>{kind === 'reading' ? 'Groupe de lecture' : 'Khatm partagé'}</h3>
+        <div class="cfs-tx"><p>{kind === 'reading'
+          ? `${f ? 'Chacune' : 'Chacun'} lit tout le Coran, ensemble, au même rythme.`
+          : `Les 30 juz répartis entre ${f ? 'vous et vos sœurs' : 'vous et vos frères'} : ${f ? 'chacune' : 'chacun'} lit les siens, et le groupe fait un khatm ensemble.`} En plus de {besides}.</p></div>
+        <button class="btn teal" onClick={() => onMode({ form: 'create', purpose: 'reading', share: kind === 'shared' })}>Créer {kind === 'reading' ? 'un groupe de lecture' : 'un khatm partagé'}</button>
+        <button class="ghost" onClick={() => onMode({ form: 'join', purpose: 'reading' })}>Rejoindre avec un code</button>
+        <button class="cfs-no" onClick={onClose}>Annuler</button>
       </div>
-    </div>
+    </BigSheet>,
+    document.body,
   );
 }
 

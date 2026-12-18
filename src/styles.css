@@ -1508,3 +1508,11 @@ body > .bs-backdrop { z-index: 20 }
 .dc-fl { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px }
 .gr-mine { margin-bottom: 14px }
 .myjuz .btn small { color: inherit; opacity: .85; font-size: 12px }
+
+/* Pastilles des groupes + « + Créer un … » en haut de l'onglet Groupe (18/12/2026) */
+.gr-chips { display: flex; gap: 8px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none }
+.gr-chips::-webkit-scrollbar { display: none }
+.gr-chip { flex: none; min-height: 40px; padding: 8px 15px; border-radius: 99px; border: 1.5px solid var(--td-line, var(--line)); background: var(--td-card, var(--surface)); color: var(--ink); font: 700 13.5px var(--body); cursor: pointer }
+.gr-chip.on { background: var(--teal); border-color: var(--teal); color: var(--on-teal, #fff) }
+.gr-chip.add { border-style: dashed; border-color: #C9A15A; color: var(--saffron, #B8741F); background: transparent }
+.cfs .ghost { width: 100% }
