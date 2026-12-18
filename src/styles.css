@@ -1542,3 +1542,8 @@ body > .bs-backdrop { z-index: 20 }
 }
 .app.soft .guided-card .dc-ghost { background: var(--saffron); color: #fff; border-color: var(--saffron) }
 .dc-ghost:not(.light):disabled, .ghost.wide:disabled, .myjuz.mjf .ghost:disabled { opacity: .55 }
+
+/* Réinstallation demandée (18/12/2026) */
+.reinstall .ri-ok { color: var(--teal); font-weight: 700 }
+.reinstall .ri-warn { color: var(--saffron, #8A6A3A); font-weight: 700 }
+.reinstall .ri-steps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink); font-size: 15px; line-height: 1.45 }

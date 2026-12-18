@@ -31,6 +31,7 @@ import type { Choice } from './screens/NewKhatam';
 import { startReminders } from './device';
 import { Settings } from './screens/Settings';
 import { BigSheet } from './screens/BigSheet';
+import { Reinstall } from './screens/Reinstall';
 import { createPortal } from 'preact/compat';
 
 type Tab = 'today' | 'read' | 'plan' | 'group';
@@ -191,6 +192,7 @@ export function App() {
           </BigSheet>,
           document.body,
         )}
+        {!welcome && <Reinstall />}
         {tab === 'today' && <Today openReader={openReader} onNewKhatam={openNew} onGroup={() => { setTab('group'); window.scrollTo(0, 0); }} />}
         {tab === 'read' && <Reader target={target} setTarget={setTarget} onTitle={setReaderTitle} start={start} />}
         {tab === 'plan' && <Programme onNewKhatam={openNew} openReader={openReader} />}

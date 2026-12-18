@@ -1,5 +1,5 @@
 // Service worker : l'appli et le texte du Coran restent disponibles sans connexion.
-const VERSION = 'v129';
+const VERSION = 'v130';
 const CACHE = `khatam-${VERSION}`;
 // Chemins relatifs à l'emplacement du service worker (racine du site ou sous-dossier).
 const ROOT = new URL('./', self.location).href;
@@ -11,8 +11,13 @@ const PRECACHE = ['', 'manifest.webmanifest', 'config.json', 'confidentialite.ht
   'data/ar-hafs.json', 'data/mushaf.json', 'data/ar.json', 'data/fr.json', ...self.__ASSETS__].map((p) => ROOT + p);
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  // Première installation : actif tout de suite. Mise à jour : attend que l'appli le demande à l'ouverture
+  // (message 'SKIP', src/update.ts), pour ne jamais changer les fichiers sous une page déjà ouverte.
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => { if (!self.registration.active) return self.skipWaiting(); }));
 });
+
+self.addEventListener('message', (event) => { if (event.data === 'SKIP') self.skipWaiting(); });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -28,6 +33,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (url.origin !== self.location.origin && !isFont) return;
+  // Numéro de la dernière version en ligne : jamais depuis le cache.
+  if (url.pathname.endsWith('/version.txt')) return;
 
   // Réglages à distance et confidentialité : toujours le plus récent, le cache sert seulement hors connexion.
   if (url.origin === self.location.origin && (url.pathname.endsWith('/config.json') || url.pathname.endsWith('/confidentialite.html'))) {
@@ -41,7 +48,8 @@ self.addEventListener('fetch', (event) => {
   // Pages : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      // `no-cache` : GitHub Pages garde la page 10 minutes dans le cache du téléphone ; on redemande toujours la dernière.
+      fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
         .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(ROOT, copy)); return res; })
         .catch(() => caches.match(ROOT)),
     );

@@ -7,6 +7,7 @@ import './styles.css';
 import './nozoom';
 import './keyboard';
 import { applyTheme } from './theme';
+import { startUpdates } from './update';
 
 applyTheme();
 
@@ -21,8 +22,9 @@ render(action ? <ActionPage {...action} /> : install ? <InstallPage /> : <App />
 // Écran d'ouverture « Khatm al-Qur'an » : visible au moins 1,2 seconde, jamais plus de 2 (sécurité dans index.html).
 declare global { interface Window { __splashAt?: number; hideSplash?: () => void } }
 const shown = Date.now() - (window.__splashAt ?? Date.now());
-window.setTimeout(() => window.hideSplash?.(), install ? 0 : Math.max(0, 3000 - shown));
+// Juste après un rechargement de mise à jour (`?maj=`), l'écran d'ouverture a déjà été vu : plus court.
+const updated = new URLSearchParams(location.search).has('maj');
+window.setTimeout(() => window.hideSplash?.(), install ? 0 : Math.max(0, (updated ? 1000 : 3000) - shown));
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
-}
+// Service worker (hors connexion) et mises à jour appliquées à l'ouverture : src/update.ts.
+startUpdates();
