@@ -172,8 +172,21 @@ export async function requestJoin(info: GroupInfo, programme?: string) {
   const block = joinBlock(info, s.gender);
   if (block) throw new Error(block);
   const { db, fs, uid } = await fb();
-  await fs.setDoc(fs.doc(db, 'groups', info.id, 'requests', uid), { name: s.name || 'Sans prénom', gender: s.gender, at: fs.serverTimestamp() });
-  update({ [requestKey(slotOf(info.purpose, info.share))]: { groupId: info.id, code: info.code, name: info.name, at: todayISO(), ...(programme ? { programme } : {}) } } as Partial<State>);
+  const local = { groupId: info.id, code: info.code, name: info.name, at: todayISO(), ...(programme ? { programme } : {}) };
+  const reqKey = requestKey(slotOf(info.purpose, info.share));
+  try {
+    await fs.setDoc(fs.doc(db, 'groups', info.id, 'requests', uid), { name: (s.name || 'Sans prénom').slice(0, 30), gender: s.gender, at: fs.serverTimestamp() });
+  } catch (e) {
+    // « Missing or insufficient permissions » (18/12/2026) : la demande existe déjà en ligne (faite sur un autre
+    // appareil) ou l'on est déjà membre. On le reconnaît au lieu d'afficher l'erreur brute.
+    if ((e as { code?: string }).code !== 'permission-denied') throw new Error('La demande n\'a pas pu être envoyée : vérifiez la connexion.');
+    const member = await fs.getDoc(fs.doc(db, 'groups', info.id, 'members', uid)).then((d) => d.exists(), () => false);
+    if (member) { update({ [reqKey]: local } as Partial<State>); await handleNotice({ type: 'accepted', groupName: info.name }, info.id); return; }
+    const pending = await fs.getDoc(fs.doc(db, 'groups', info.id, 'requests', uid)).then((d) => d.exists(), () => false);
+    if (pending) { update({ [reqKey]: local } as Partial<State>); return; }
+    throw new Error('La demande n\'a pas pu être envoyée : le groupe est peut-être complet. Réessayez plus tard.');
+  }
+  update({ [reqKey]: local } as Partial<State>);
   // Prévenir l'administrateur qu'une demande l'attend.
   try {
     const { auth } = await fb();
