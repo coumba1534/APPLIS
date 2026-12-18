@@ -45,7 +45,8 @@ export function sharedFacts(g: GroupState, live: Live) {
   const lastDays = started && !!sh.deadline && today >= addDays(sh.deadline, -1);
   const passed = ALL.filter((n) => get(n)?.passed && !get(n)?.owner);
   const late = lastDays ? ALL.filter((n) => { const j = get(n); return j && j.owner && j.owner !== me && !j.done; }) : [];
-  return { sh, get, me, mine, free, read, started, lastDays, passed, late, today };
+  const alone = live.members.filter((m) => m.uid !== me).length === 0;
+  return { sh, get, me, mine, free, read, started, lastDays, passed, late, today, alone };
 }
 
 export function SharedView() {
@@ -288,17 +289,17 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
         <div class="sheet-backdrop" onClick={() => setPassing(null)}>
           <div class="sheet vmenu" role="dialog" aria-label="Passer vos juz" onClick={(e) => e.stopPropagation()}>
             <div class="sheet-head"><b>Passer vos juz</b><button class="close" aria-label="Fermer" onClick={() => setPassing(null)}>✕</button></div>
-            <p class="note">Le groupe pourra les reprendre. Pas besoin de vous justifier.</p>
+            <p class="note">{f.alone ? 'Personne n\'a encore rejoint le groupe : ces juz seront proposés aux membres qui arriveront. Pas besoin de vous justifier.' : 'Le groupe pourra les reprendre. Pas besoin de vous justifier.'}</p>
             {unread.map((k) => {
               const on = passing.includes(k);
               return (
                 <button class={`opt-card ${on ? 'on' : ''}`} onClick={() => setPassing(on ? passing.filter((x) => x !== k) : [...passing, k])}>
-                  <span class="oc-ic">{k}</span><span><b>Juz {k}</b><small>{on ? 'Sera passé au groupe' : 'Touchez pour le passer'}</small></span>
+                  <span class="oc-ic">{k}</span><span><b>Juz {k}</b><small>{on ? (f.alone ? 'Sera libéré' : 'Sera passé au groupe') : (f.alone ? 'Touchez pour le libérer' : 'Touchez pour le passer')}</small></span>
                 </button>
               );
             })}
-            <p class="note">Le groupe verra votre prénom et le juz, et sera prévenu. Vos juz déjà lus restent à vous. Vous restez dans le groupe.</p>
-            <button class="btn" disabled={!passing.length || busy} onClick={() => run(async () => { await passJuz([...passing].sort((a, b) => a - b)); setPassing(null); toast('Le groupe a été prévenu'); }, 'Impossible pour le moment : vérifiez la connexion.')}>Passer au groupe</button>
+            <p class="note">{f.alone ? 'Vos juz déjà lus restent à vous. Vous restez dans le groupe.' : 'Le groupe verra votre prénom et le juz, et sera prévenu. Vos juz déjà lus restent à vous. Vous restez dans le groupe.'}</p>
+            <button class="btn" disabled={!passing.length || busy} onClick={() => run(async () => { await passJuz([...passing].sort((a, b) => a - b)); setPassing(null); toast(f.alone ? 'Juz libérés : ils attendent les prochains membres' : 'Le groupe a été prévenu'); }, 'Impossible pour le moment : vérifiez la connexion.')}>{f.alone ? 'Libérer ces juz' : 'Passer au groupe'}</button>
           </div>
         </div>
       )}
