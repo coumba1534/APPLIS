@@ -310,7 +310,8 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
     } catch { setState('error'); }
   };
   useEffect(() => { if (cleanCode(pendingCode).length === 6) void search(pendingCode); }, []);
-  const block = info ? joinBlock(info, s.gender) : null;
+  // Pendant l'envoi, la demande est déjà sur le téléphone : ne pas afficher « Vous avez déjà une demande » avant la page suivante.
+  const block = info && state !== 'send' ? joinBlock(info, s.gender) : null;
   return (
     <BackPage title="Rejoindre un groupe" onBack={onCancel}>
     <div class="card">
@@ -342,7 +343,7 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
               <button class="btn" disabled={state === 'send'} onClick={async () => {
                 setState('send');
                 try { await requestJoin(info, !info.share && info.purpose === 'reading' ? prog : undefined); toast('Demande envoyée'); onSent(info.share ? 'sgroup' : info.purpose === 'ramadan' ? 'rgroup' : 'group'); } catch (e) { toast((e as Error).message || 'La demande n\'a pas pu être envoyée'); setState('idle'); }
-              }}>Demander à rejoindre</button>
+              }}>{state === 'send' ? 'Un instant…' : 'Demander à rejoindre'}</button>
               <p class="note">{info.share
                 ? "L'administrateur doit accepter votre demande. Vous prendrez ensuite vos juz, dans l'ordre. Un khatm partagé ne se quitte pas : c'est un engagement envers le groupe. Votre khatm personnel continue à côté."
                 : info.purpose === 'ramadan'
@@ -364,7 +365,7 @@ function Pending({ slot }: { slot: GroupSlot }) {
     <div class="card pending-card">
       <h3>Demande envoyée</h3>
       <p>Votre demande pour rejoindre « {r.name} » attend la réponse de l'administrateur. Vous serez prévenu{s.gender === 'f' ? 'e' : ''} dès qu'elle est acceptée.</p>
-      <button class="link" onClick={async () => { await cancelRequest(slot); toast('Demande annulée'); }}>Annuler la demande</button>
+      <button class="ghost wide" onClick={async () => { await cancelRequest(slot); toast('Demande annulée'); }}>Annuler la demande</button>
     </div>
   );
 }
