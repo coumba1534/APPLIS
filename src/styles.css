@@ -1532,3 +1532,7 @@ body > .bs-backdrop { z-index: 20 }
 .myjuz.locked { opacity: .6 }
 .myjuz.locked .dc-lock { color: var(--muted) }
 .myjuz .okt.still { opacity: .7 }
+/* « Je me suis arrêtée à… » en arrière (18/12/2026) */
+.upto .res.back { background: var(--saffron-soft); color: var(--ink) }
+.upto .res.back b { color: var(--saffron) }
+.btn.gold { background: var(--saffron); color: #fff; border-color: var(--saffron) }

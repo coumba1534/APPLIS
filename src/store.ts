@@ -466,8 +466,7 @@ export const endDate = (k: Khatam, s: State = state) => {
  * Jour du khatam : 1 à `days`, 0 ou moins avant le début, plus de `days` après la fin (0 sans khatam).
  * Les jours de pause ne comptent pas : le calendrier du khatam personnel se décale pendant le Ramadan.
  */
-export function currentDay(s: State = state, id: TrackId = 'personal') {
-  const t = todayISO();
+export function currentDay(s: State = state, id: TrackId = 'personal', t: string = todayISO()) {
   if (id === 'ramadan') return s.ramadan ? daysBetween(s.ramadan.khatam.start, t) + 1 : 0;
   if (id === 'group') {
     if (!s.group) return 0;
@@ -510,11 +509,11 @@ export function formatDate(iso: string, withWeekday = true) {
 
 /** Applique un nouvel ensemble de jours terminés : enregistre la fin du khatam dans l'historique, ou l'en retire. */
 /** Une autre lecture (personnel, Ramadan, groupe) a déjà sa part d'aujourd'hui terminée. */
-function otherTrackDoneToday(s: State, id: TrackId) {
+function otherTrackDoneToday(s: State, id: TrackId, date: string = todayISO()) {
   return (['personal', 'ramadan', 'group'] as TrackId[]).some((o) => {
     if (o === id) return false;
     const t = getTrack(s, o);
-    const d = currentDay(s, o);
+    const d = currentDay(s, o, date);
     return !!t && d >= 1 && d <= t.khatam.days && t.done.includes(d);
   });
 }
@@ -595,6 +594,37 @@ export function checkSessions(items: { day: number; index: number; total: number
     }
     if (upTo === null) delete sessions[UPTO_KEY]; else sessions[UPTO_KEY] = [upTo];
     return commitDone(s, id, doneSet, { sessions });
+  });
+}
+
+/**
+ * « Je me suis arrêtée à… » en arrière (18/12/2026, à sa demande) : tout ce qui suit le verset `abs` redevient à lire
+ * (séances et jours), avec l'arrêt au milieu d'une séance s'il y a lieu. Jours d'affilée corrigés : un jour dont
+ * la part redevient non lue sort de la série (sauf si un autre suivi a été lu ce jour-là).
+ */
+export function rewindTo(abs: number, sessionsOf: (day: number) => { index: number; a: number; b: number }[], id: TrackId = 'personal') {
+  update((s) => {
+    const t = getTrack(s, id);
+    if (!t) return {};
+    const sessions: Record<string, number[]> = { ...t.sessions };
+    const doneSet = new Set(t.done);
+    const undone: number[] = [];
+    let partial: number | null = null;
+    for (let d = 1; d <= t.khatam.days; d++) {
+      const ss = sessionsOf(d);
+      if (!ss.length || ss[ss.length - 1].b <= abs) continue;
+      if (ss.some((x) => x.a <= abs && abs < x.b)) partial = abs;
+      const keep = new Set(ss.filter((x) => x.b <= abs).map((x) => x.index));
+      const before = doneSet.has(d) ? ss.map((x) => x.index) : (sessions[d] ?? []);
+      if (doneSet.has(d)) { doneSet.delete(d); undone.push(d); }
+      const now = before.filter((i) => keep.has(i));
+      if (now.length) sessions[d] = now; else delete sessions[d];
+    }
+    if (partial !== null) sessions[UPTO_KEY] = [partial]; else delete sessions[UPTO_KEY];
+    const res = commitDone(s, id, doneSet, { sessions });
+    const gone = new Set(undone);
+    const readDays = (res.readDays ?? s.readDays ?? []).filter((date) => !(gone.has(currentDay(s, id, date)) && !otherTrackDoneToday(s, id, date)));
+    return { ...res, readDays };
   });
 }
 

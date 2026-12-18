@@ -6,7 +6,7 @@ import { isAllah, isRabb } from '../data/divine';
 import { timeFor } from '../device';
 import { groupPaused } from '../store';
 import { prolongKhatam, endKhatamHere, manualPause, resumePausedKhatam, resumeAbs } from '../store';
-import { daysBetween } from '../store';
+import { daysBetween, rewindTo } from '../store';
 import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
 import type { State, TrackId, CatchPlan } from '../store';
 import type { Session } from '../data/programmes';
@@ -422,7 +422,7 @@ export function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id
           {!isRamadan && !isGroup && <button class="btn teal" onClick={() => onNewKhatam()}>Commencer un nouveau khatm</button>}
         </div>
       ) : (
-        !isRamadan ? (todayDone && !next ? <DoneCard k={k} cur={cur} a={a} b={b} isGroup={isGroup} openReader={openReader} onUndo={() => setDayDone(cur, false, id)} /> : (
+        !isRamadan ? (todayDone && !next ? <DoneCard k={k} cur={cur} a={a} b={b} isGroup={isGroup} openReader={openReader} onUndo={() => setDayDone(cur, false, id)} stopLabel={stopLabel} onStop={() => setReading(true)} /> : (
         <div class={`dc ${isGroup ? 'group' : ''}`}>
           <div class="dc-top">
             <span class="dc-lab">{isGroup ? 'Ma part du jour' : `Jour ${cur} sur ${N}`}</span>
@@ -486,7 +486,7 @@ export function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id
             )}
             {isRamadan && s.ramadan?.niyya && <div class="rm-niyya">{s.ramadan.niyya}</div>}
             <div class="links">
-              {next && <button class="link" onClick={() => setReading(true)}>{stopLabel}</button>}
+              <button class="link" onClick={() => setReading(true)}>{stopLabel}</button>
               {!next && <button class="link" onClick={() => openReader(a)}>Relire la portion du jour</button>}
               {s.bookmark && <button class="link" onClick={() => openReader()}>Reprendre au marque-page</button>}
             </div>
@@ -494,10 +494,23 @@ export function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id
         )
       )}
 
-      {reading && next && (
+      {reading && (
         <ReadUpTo title={welcome ? `Où vous êtes-vous arrêté${s.gender === 'f' ? 'e' : ''} ?` : stopLabel}
           intro={welcome ? `Indiquez la dernière page ou le dernier verset lu dans votre mushaf. Tout ce qui précède sera coché, et votre lecture reprendra juste après.` : undefined}
-          from={nextFrom!} to={queue[queue.length - 1].s.b} onClose={() => { setReading(false); setWelcome(false); }} onSave={(abs) => {
+          min={portion(k, 1)[0]}
+          from={next ? nextFrom! : Math.min(queue.length ? queue[queue.length - 1].s.b + 1 : b + 1, TOTAL_VERSES + 1)}
+          to={next ? queue[queue.length - 1].s.b : Math.min(queue.length ? queue[queue.length - 1].s.b : b, TOTAL_VERSES)}
+          onClose={() => { setReading(false); setWelcome(false); }} onSave={(abs) => {
+          const here = next ? nextFrom! : (queue.length ? queue[queue.length - 1].s.b : b) + 1;
+          if (abs < here - 1) {
+            // En arrière (18/12/2026) : tout ce qui suit redevient à lire.
+            rewindTo(abs, (d) => sessionsFor(prog, portion(k, d)), id);
+            const resumeAt = Math.min(abs + 1, TOTAL_VERSES);
+            update({ readerAbs: resumeAt, readerTarget: s.reader.layout === 'page' ? { mode: 'page', page: pageOf(resumeAt) } : { mode: 'juz', juz: juzOf(resumeAt) } });
+            setReading(false); setWelcome(false);
+            toast(`Corrigé : votre lecture reprend page ${pageOf(resumeAt)}`);
+            return;
+          }
           const items: { day: number; index: number; total: number }[] = [];
           let partial: number | null = null;
           for (const q of queue.slice(pointer)) {
@@ -543,7 +556,7 @@ function Ring({ pct }: { pct: number }) {
 }
 
 /** Part du jour lue : carte verte et or, « Machallah », un verset (13:28, lu dans les fichiers), la part de demain. */
-function DoneCard({ k, cur, a, b, isGroup, openReader, onUndo }: { k: Plan & { days: number; name: string }; cur: number; a: number; b: number; isGroup: boolean; openReader: Props['openReader']; onUndo: () => void }) {
+function DoneCard({ k, cur, a, b, isGroup, openReader, onUndo, stopLabel, onStop }: { k: Plan & { days: number; name: string }; cur: number; a: number; b: number; isGroup: boolean; openReader: Props['openReader']; onUndo: () => void; stopLabel: string; onStop: () => void }) {
   const s = useStore();
   const [v, setV] = useState<{ ar: string; fr: string } | null>(null);
   useEffect(() => { Promise.all([loadArabic('ar-hafs'), loadFrench()]).then(([ar, fr]) => setV({ ar: ar[12][27], fr: fr[12][27] })).catch(() => {}); }, []);
@@ -568,6 +581,7 @@ function DoneCard({ k, cur, a, b, isGroup, openReader, onUndo }: { k: Plan & { d
       {tomorrow && <span class="dc-tom">Demain · {pagesRange(tomorrow[0], tomorrow[1])}</span>}
       <button class="dc-ghost light" onClick={() => openReader(Math.min(b + 1, TOTAL_VERSES))}>Continuer à lire</button>
       <button class="dc-link light" onClick={onUndo}>Annuler « jour terminé »</button>
+      <button class="dc-link light" onClick={onStop}>{stopLabel}</button>
     </div>
   );
 }
@@ -576,14 +590,19 @@ function DoneCard({ k, cur, a, b, isGroup, openReader, onUndo }: { k: Plan & { d
  * « Je me suis arrêtée à… » : pour qui lit dans un mushaf papier et s'arrête ailleurs que prévu.
  * On choisit la fin d'une page, ou une sourate et un verset, entre l'endroit où l'on en est et la fin de la lecture prévue.
  */
-function ReadUpTo({ title, intro, from, to, onClose, onSave }: { title: string; intro?: string; from: number; to: number; onClose: () => void; onSave: (abs: number) => void }) {
-  const p0 = pageOf(from), p1 = pageOf(to);
+/**
+ * « Je me suis arrêtée à… » : `from` = premier verset pas encore lu, `to` = fin de la lecture prévue,
+ * `min` = début du khatm. Depuis le 18/12/2026, on peut aussi revenir en arrière (entre `min` et `from`).
+ */
+function ReadUpTo({ title, intro, min, from, to, onClose, onSave }: { title: string; intro?: string; min: number; from: number; to: number; onClose: () => void; onSave: (abs: number) => void }) {
+  const p0 = pageOf(min), p1 = pageOf(to);
   const lastOfPage = (p: number) => Math.min(to, (p < TOTAL_PAGES ? pageFirstVerse(p + 1) : TOTAL_VERSES + 1) - 1);
   const [mode, setMode] = useState<'page' | 'verse'>('page');
-  const [page, setPage] = useState(p0);
-  const start = posOf(from);
-  const [sura, setSura] = useState(start.s);
-  const [verse, setVerse] = useState(String(start.n));
+  const here = Math.min(from, TOTAL_VERSES);
+  const [page, setPage] = useState(Math.min(Math.max(pageOf(here), p0), p1));
+  const start = posOf(min);
+  const [sura, setSura] = useState(posOf(here).s);
+  const [verse, setVerse] = useState(String(posOf(here).n));
   const swipe = useSwipeClose(onClose);
   const suras = Array.from({ length: posOf(to).s - start.s + 1 }, (_, i) => start.s + i);
   const vMin = sura === start.s ? start.n : 1;
@@ -592,7 +611,10 @@ function ReadUpTo({ title, intro, from, to, onClose, onSave }: { title: string; 
   // Verset tapé hors des limites : on le dit, sans le corriger en silence.
   const outOfRange = mode === 'verse' && Number.isFinite(vNum) && (vNum < vMin || vNum > vMax);
   const abs = mode === 'page' ? lastOfPage(page) : Number.isFinite(vNum) && !outOfRange ? absOf(sura, vNum) : null;
-  const ok = abs !== null && abs >= from && abs <= to;
+  const inRange = abs !== null && abs >= min && abs <= to;
+  const same = abs !== null && abs === from - 1;
+  const back = inRange && abs! < from - 1;
+  const ok = inRange && !same;
   return (
     <div class="sheet-backdrop" onClick={onClose}>
       <div class="sheet upto" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} {...swipe}>
@@ -620,12 +642,14 @@ function ReadUpTo({ title, intro, from, to, onClose, onSave }: { title: string; 
             </label>
           </div>
         )}
-        {ok ? (
+        {back ? (
+          <div class="res back"><b>Vous revenez en arrière de {pn(pagesBetween(abs! + 1, from - 1))} page{pagesBetween(abs! + 1, from - 1) > 1 ? 's' : ''}</b><span>Tout ce qui suit la page {pageOf(abs!)} redeviendra à lire, et les jours concernés sortiront de vos jours d'affilée.</span></div>
+        ) : same ? <p class="note">C'est là où vous en êtes déjà.</p> : ok ? (
           <div class="res"><b>{pn(pagesBetween(from, abs!))} page{pagesBetween(from, abs!) > 1 ? 's' : ''} de plus</b><span>{abs! >= to ? 'Toute la lecture prévue est faite.' : `La suite reprendra page ${pageOf(abs! + 1)}${pageOf(abs! + 1) === pageOf(abs!) ? ` (${SURAHS[posOf(abs! + 1).s - 1][1]} ${posOf(abs! + 1).n})` : ''}.`}</span></div>
         ) : outOfRange
-          ? <p class="block-msg">{vNum < vMin ? `Vous en êtes déjà au verset ${vMin} : choisissez un verset après.` : `La lecture prévue s'arrête au verset ${vMax} de cette sourate : choisissez entre ${vMin} et ${vMax}.`}</p>
+          ? <p class="block-msg">{vNum < vMin ? `Votre khatm commence au verset ${vMin} de cette sourate : choisissez entre ${vMin} et ${vMax}.` : `La lecture prévue s'arrête au verset ${vMax} de cette sourate : choisissez entre ${vMin} et ${vMax}.`}</p>
           : <p class="note">Choisissez un endroit entre la page {p0} et la page {p1}.</p>}
-        <button class="btn teal" disabled={!ok} onClick={() => ok && onSave(abs!)}>Enregistrer</button>
+        <button class={`btn ${back ? 'gold' : 'teal'}`} disabled={!ok} onClick={() => ok && onSave(abs!)}>{back ? `Revenir à la page ${pageOf(abs!)}` : 'Enregistrer'}</button>
       </div>
     </div>
   );
