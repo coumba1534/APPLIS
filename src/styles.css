@@ -1469,3 +1469,18 @@ body > .bs-backdrop { z-index: 20 }
 /* Aujourd'hui (18/12/2026, à sa demande) : dates sous le salam, avec un peu d'espace. */
 .top-today.salam-first small { margin-top: 6px }
 .top-today.salam-first small .hj { display: block; margin-top: 2px }
+/* Carte du jour mise en valeur (18/12/2026, choix C de la maquette https://claude.ai/artifact/KDL375FmxHdwpEtY3W17NX) :
+   liseré doré, ombre plus profonde, haut de la carte teinté de vert clair, bouton « Lire » plus grand. */
+.app.soft .dc:not(.dc-done) { --dc-tint: #DCEDE6; --dc-tint2: #EEF5F0; border: 1.5px solid #E0C48A; overflow: hidden; box-shadow: 0 22px 40px -18px rgba(60,40,10,.38) }
+.dc:not(.dc-done)::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 150px; background: linear-gradient(160deg, var(--dc-tint, transparent), var(--dc-tint2, transparent) 70%, transparent); pointer-events: none; z-index: 0 }
+.dc:not(.dc-done) > * { position: relative; z-index: 1 }
+.app.soft .dc:not(.dc-done) .dc-cta { min-height: 60px; font-size: 18px; border-radius: 20px }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app.soft .dc:not(.dc-done) { --dc-tint: rgba(60,140,120,.28); --dc-tint2: rgba(60,140,120,.08); border-color: rgba(217,178,106,.55) } }
+:root[data-theme="dark"] .app.soft .dc:not(.dc-done) { --dc-tint: rgba(60,140,120,.28); --dc-tint2: rgba(60,140,120,.08); border-color: rgba(217,178,106,.55) }
+/* Carte du jour mise en valeur (18/12/2026, version C de la maquette https://claude.ai/artifact/KDL375FmxHdwpEtY3W17NX, fondu sans trait) */
+.app.soft .dc:not(.dc-done) { --dc-glow: #DCEDE6; border: 1.5px solid #E0C48A; overflow: hidden; box-shadow: 0 2px 4px rgba(60,40,10,.05), 0 22px 40px -18px rgba(60,40,10,.38) }
+.app.soft .dc:not(.dc-done)::before { content: ""; position: absolute; inset: 0 0 auto; height: 190px; background: linear-gradient(180deg, var(--dc-glow) 0%, color-mix(in srgb, var(--dc-glow) 55%, transparent) 45%, transparent 100%); pointer-events: none; z-index: 0 }
+.app.soft .dc:not(.dc-done) > * { position: relative; z-index: 1 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app.soft .dc:not(.dc-done) { --dc-glow: rgba(60,140,120,.26); border-color: rgba(217,178,106,.5) } }
+:root[data-theme="dark"] .app.soft .dc:not(.dc-done) { --dc-glow: rgba(60,140,120,.26); border-color: rgba(217,178,106,.5) }
+.app.soft .dc-cta { min-height: 60px; font-size: 18px; border-radius: 20px }
