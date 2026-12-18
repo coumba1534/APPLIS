@@ -6,7 +6,7 @@
 // - Le khatm commence quand les 30 juz sont pris, ou quand l'admin le lance ; il dure `days` jours.
 // - Pas de « Quitter » : en cas de force majeure, on passe ses juz au groupe (avec son prénom) ; le premier qui le reprend le lit.
 // - La veille de la fin, un juz pas encore lu peut être repris par un autre membre (celui qui l'avait est prévenu).
-import { fb, lives } from './group';
+import { fb, lives, endingByMe } from './group';
 import type { Juz } from './group';
 import { getState, update, todayISO, addDays, groupEnd } from './store';
 import type { HistoryItem, State } from './store';
@@ -246,6 +246,7 @@ export async function relaunch(p: { days: number; intent: string }) {
 export async function deleteShared() {
   const g = sg();
   if (g.role !== 'admin') throw new Error('admin');
+  endingByMe(g.id);
   const { db, fs, uid } = await fb();
   const members = (await fs.getDocs(fs.collection(db, 'groups', g.id, 'members'))).docs.map((d) => d.id);
   const juz = (await fs.getDocs(fs.collection(db, 'groups', g.id, 'juz'))).docs.map((d) => d.id);

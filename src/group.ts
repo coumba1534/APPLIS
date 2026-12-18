@@ -261,6 +261,7 @@ export async function removeMember(slot: GroupSlot, memberUid: string, memberNam
 export async function leaveGroup(slot: GroupSlot, others: { uid: string; name: string; joinedOn: string }[]) {
   const g = getState()[slot];
   if (!g) return;
+  endingByMe(g.id);
   const { db, fs, uid } = await fb();
   const batch = fs.writeBatch(db);
   if (g.role === 'admin') {
@@ -303,7 +304,7 @@ export function useLive(slot: GroupSlot): Live {
 }
 
 /** Message à afficher à l'ouverture (accepté, refusé, retiré). */
-export type Notice = { type: 'accepted' | 'refused' | 'removed' | 'deleted'; groupName: string };
+export type Notice = { type: 'accepted' | 'refused' | 'removed' | 'deleted'; groupName: string; shared?: boolean };
 let onNotice: (n: Notice) => void = () => {};
 export const setNoticeHandler = (f: (n: Notice) => void) => { onNotice = f; };
 
@@ -312,6 +313,29 @@ const SLOTS: GroupSlot[] = ['group', 'rgroup', 'sgroup'];
 const watching: Record<string, Unsubscribe[]> = {};
 const pushTimer: Record<GroupSlot, number | undefined> = { group: undefined, rgroup: undefined, sgroup: undefined };
 const lastPushed: Record<GroupSlot, string> = { group: '', rgroup: '', sgroup: '' };
+
+/**
+ * Fin d'un groupe vue par un membre (18/12/2026, cycle revu à sa demande) : supprimé par l'admin, ou membre retiré.
+ * On le signale une seule fois, au moment où ça arrive (écoute en direct, ou à l'ouverture de l'appli), dans une
+ * feuille qui monte du bas. Les messages en attente (notices) qui arrivent ensuite, ou qui concernent un groupe
+ * qui n'est plus sur le téléphone, sont effacés sans rien afficher. Quitter soi-même ne signale rien.
+ */
+const selfEnding = new Set<string>();
+export const endingByMe = (gid: string) => { selfEnding.add(gid); };
+const signalled = new Set<string>();
+async function groupGone(slot: GroupSlot, g: GroupState) {
+  const clear = () => { if (getState()[slot]?.id === g.id) update({ [slot]: null } as Partial<State>); };
+  if (selfEnding.has(g.id) || signalled.has(g.id)) { clear(); return; }
+  signalled.add(g.id);
+  let type: 'deleted' | 'removed' = 'removed';
+  try {
+    const { db, fs } = await fb();
+    const d = await fs.getDocFromServer(fs.doc(db, 'groups', g.id));
+    if (!d.exists()) type = 'deleted';
+  } catch { /* hors connexion : on garde « retirée » */ }
+  clear();
+  onNotice({ type, groupName: g.name, shared: !!g.share });
+}
 
 /** Démarre la synchronisation : à appeler une fois au lancement de l'appli. */
 export function startGroupSync() {
@@ -379,7 +403,7 @@ async function sync() {
     if (!watching[key]) {
       const u: Unsubscribe[] = (watching[key] = []);
       u.push(fs.onSnapshot(fs.doc(db, 'groups', g.id), (d) => {
-        if (!d.exists()) { if (getState()[slot]?.id === g.id) update({ [slot]: null } as Partial<State>); return; }
+        if (!d.exists()) { if (!d.metadata.fromCache && getState()[slot]?.id === g.id) void groupGone(slot, getState()[slot]!); return; }
         const info = toInfo(d.id, d.data());
         const cur = getState()[slot];
         if (!cur || cur.id !== g.id) return;
@@ -410,7 +434,7 @@ async function sync() {
         setLive(slot, { members, online: true, me: uid });
         // Retiré du groupe : ma fiche a disparu.
         if (snap.metadata.fromCache === false && !members.some((m) => m.uid === uid) && getState()[slot]?.id === g.id) {
-          update({ [slot]: null } as Partial<State>);
+          void groupGone(slot, getState()[slot]!);
         }
       }, () => setLive(slot, { online: false })));
       u.push(fs.onSnapshot(fs.collection(db, 'groups', g.id, 'stats'), (snap) => {
@@ -483,7 +507,12 @@ async function handleOne(n: Notice, groupId: string, s: State, reqSlot: GroupSlo
     }
   }
   if (n.type === 'refused' && reqSlot) update({ [requestKey(reqSlot)]: null } as Partial<State>);
-  const memberSlot = SLOTS.find((sl) => s[sl]?.id === groupId);
-  if ((n.type === 'removed' || n.type === 'deleted') && memberSlot) update({ [memberSlot]: null } as Partial<State>);
+  if (n.type === 'removed' || n.type === 'deleted') {
+    // Message en retard ou déjà signalé : effacé sans rien afficher.
+    const memberSlot = SLOTS.find((sl) => getState()[sl]?.id === groupId);
+    if (!memberSlot) return;
+    await groupGone(memberSlot, getState()[memberSlot]!);
+    return;
+  }
   onNotice(n);
 }

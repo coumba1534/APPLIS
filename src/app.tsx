@@ -30,6 +30,8 @@ import { NewKhatam } from './screens/NewKhatam';
 import type { Choice } from './screens/NewKhatam';
 import { startReminders } from './device';
 import { Settings } from './screens/Settings';
+import { BigSheet } from './screens/BigSheet';
+import { createPortal } from 'preact/compat';
 
 type Tab = 'today' | 'read' | 'plan' | 'group';
 const TABS: [Tab, string][] = [['today', "Aujourd'hui"], ['read', 'Lire'], ['plan', 'Programme'], ['group', 'Groupe']];
@@ -168,14 +170,26 @@ export function App() {
         </div>
       </header>
       <main>
-        {notice && (
-          <div class={`card notice-card ${notice.type}`}>
-            <p>{notice.type === 'accepted' ? `Bienvenue dans le groupe « ${notice.groupName} », bismillah !`
-              : notice.type === 'refused' ? `Votre demande pour rejoindre « ${notice.groupName} » n'a pas été acceptée.`
-              : notice.type === 'deleted' ? `L'admin a supprimé le khatm partagé « ${notice.groupName} ». Vos autres lectures continuent.`
-              : `Vous ne faites plus partie du groupe « ${notice.groupName} ». Votre khatm personnel continue.`}</p>
+        {notice?.type === 'accepted' && (
+          <div class="card notice-card accepted">
+            <p>{`Bienvenue dans le groupe « ${notice.groupName} », bismillah !`}</p>
             <button class="ghost" style="justify-self:start" onClick={() => setNotice(null)}>Fermer</button>
           </div>
+        )}
+        {notice && notice.type !== 'accepted' && createPortal(
+          // Fin d'un groupe ou demande refusée (18/12/2026) : signalé tout de suite, dans une feuille qui monte du bas.
+          <BigSheet compact label="Message du groupe" onClose={() => setNotice(null)}>
+            <div class="cfs">
+              <h3>{notice.type === 'deleted' ? (notice.shared ? 'Khatm partagé supprimé' : 'Groupe supprimé')
+                : notice.type === 'removed' ? (s.gender === 'm' ? 'Retiré du groupe' : 'Retirée du groupe') : 'Demande non acceptée'}</h3>
+              <div class="cfs-tx"><p>{notice.type === 'deleted'
+                ? `L'admin a supprimé ${notice.shared ? 'le khatm partagé' : 'le groupe'} « ${notice.groupName || 'sans nom'} ». Vos autres lectures continuent.`
+                : notice.type === 'removed' ? `L'admin vous a ${s.gender === 'm' ? 'retiré' : 'retirée'} du groupe « ${notice.groupName || 'sans nom'} ». Vos autres lectures continuent.`
+                : `Votre demande pour rejoindre « ${notice.groupName || 'ce groupe'} » n'a pas été acceptée. Vous pouvez en rejoindre un autre ou créer le vôtre.`}</p></div>
+              <button class="btn teal" onClick={() => setNotice(null)}>J'ai compris</button>
+            </div>
+          </BigSheet>,
+          document.body,
         )}
         {tab === 'today' && <Today openReader={openReader} onNewKhatam={openNew} onGroup={() => { setTab('group'); window.scrollTo(0, 0); }} />}
         {tab === 'read' && <Reader target={target} setTarget={setTarget} onTitle={setReaderTitle} start={start} />}
