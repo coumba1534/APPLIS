@@ -106,8 +106,9 @@ try {
       && await page.locator('.dc').first().isVisible().catch(() => false));
 
     await tabs.getByRole('button', { name: 'Lire' }).click();
-    const lire = page.locator('.pgb, .mpage').first();
-    check('Lire : le texte du Coran s\'affiche', await lire.isVisible({ timeout: 10000 }).catch(() => false));
+    // Le texte arabe d'un verset (la machine de GitHub est plus lente : jusqu'à 30 s).
+    const shown = await page.waitForFunction(() => (document.querySelector('main')?.textContent.match(/[\u0621-\u064A]/g) || []).length > 300, null, { timeout: 30000 }).then(() => true, () => false);
+    check('Lire : le texte du Coran s\'affiche', shown, shown ? '' : (await page.locator('main').innerText().catch(() => '')).slice(0, 200));
 
     await tabs.getByRole('button', { name: 'Programme' }).click();
     check('Programme : « Mon khatm »', await page.getByText('Mon khatm').first().isVisible({ timeout: 5000 }).catch(() => false));
