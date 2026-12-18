@@ -24,7 +24,8 @@ import { GenderCard } from './Profile';
 import { AccountCard } from './Account';
 import { NotifCard } from './NotifCard';
 import { useLive } from '../group';
-import { sharedFacts, Alerts, MyJuz } from './Shared';
+import { sharedFacts, Alerts } from './Shared';
+import { progressIn, juzKey, groupKey, readFollowing, wantGroupView } from '../follow';
 import { juzVerses } from '../data/quran';
 import { inRamadanMonth } from '../group';
 
@@ -75,7 +76,7 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 const pagesRange = (a: number, b: number) => { const [x, y] = pageSpan(a, b); return x === y ? `p. ${x}` : `p. ${x}–${y}`; };
 
-type Props = { openReader: (abs?: number) => void; onNewKhatam: (choice?: Choice) => void; onGroup: () => void };
+export type Props = { openReader: (abs?: number) => void; onNewKhatam: (choice?: Choice) => void; onGroup: () => void };
 /** Une séance de la file de lecture. */
 type Item = { day: number; s: Session; ok: boolean; total: number };
 
@@ -123,14 +124,14 @@ export function Today(props: Props) {
           <h3>{s.group.name} · en pause</h3>
           <p>Le khatm du groupe est en pause pendant le Ramadan, pour tout le groupe. Il reprendra le {formatDate(addDays(ramadanEnd(), 1))}.</p>
         </div>
-      ) : <TrackCard id="group" {...props} />)}
+      ) : <GroupToday onGroup={props.onGroup} />)}
       {s.sgroup?.share && <SharedToday {...props} />}
       <InstallCard />
     </>
   );
 }
 
-function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: TrackId }) {
+export function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: TrackId }) {
   const s = useStore();
   const t = getTrack(s, id);
   const k = t?.khatam ?? null;
@@ -256,6 +257,11 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
   /** « J'ai tout lu » : toutes les séances de la file jusqu'à l'objectif du jour. */
   const allUntilGoal = () => queue.slice(Math.max(pointer, 0), goalAt + 1).filter((q) => !q.ok).map((q) => ({ day: q.day, index: q.s.index, total: q.total }));
 
+  // Groupe de lecture : suivi de la lecture dans la part à lire (18/12/2026), séparé du khatm personnel.
+  const follow = isGroup && s.group && next && nextFrom !== null && queue[goalAt] ? (() => {
+    const from = nextFrom, to = Math.max(queue[goalAt].s.b, from), key = groupKey(s.group!.id);
+    return { key, from, to, p: progressIn(key, from, to) };
+  })() : null;
   // Séances regroupées par jour, dans l'ordre.
   const groups: { day: number; items: { q: Item; i: number }[] }[] = [];
   queue.forEach((q, i) => {
@@ -418,7 +424,7 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
         !isRamadan ? (todayDone && !next ? <DoneCard k={k} cur={cur} a={a} b={b} isGroup={isGroup} openReader={openReader} onUndo={() => setDayDone(cur, false, id)} /> : (
         <div class={`dc ${isGroup ? 'group' : ''}`}>
           <div class="dc-top">
-            <span class="dc-lab">{isGroup ? `Groupe · ${k.name}` : `Jour ${cur} sur ${N}`}{isGroup ? <small>Jour {cur} sur {N}</small> : null}</span>
+            <span class="dc-lab">{isGroup ? 'Ma part du jour' : `Jour ${cur} sur ${N}`}</span>
             <Ring pct={Math.round((pagesRead(s, id, day) / TOTAL_PAGES) * 100)} />
           </div>
           <div class="dc-sura">
@@ -428,11 +434,15 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
           {plan && <p class="dc-goal">{daysBetween(plan.since, todayISO()) + 1 === plan.days
             ? `Rattrapage sur ${plan.days} jours · dernier jour : ce soir, vous serez à jour`
             : `Rattrapage sur ${plan.days} jours · jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · aujourd'hui jusqu'à la page ${queue[goalAt].s.pageTo}`}</p>}
+          {follow && follow.p.mark !== null && follow.p.mark > follow.from && <>
+            <div class="mj-bar dc-fbar" aria-hidden="true"><i style={{ width: `${follow.p.pct}%` }} /></div>
+            <p class="dc-fl">Arrêtée page {pageOf(follow.p.mark)} · <b>encore {pagesLabel(Math.max(1, Math.round(pagesBetween(follow.p.mark, follow.to))))}</b></p>
+          </>}
           {path}
           {next && nextFrom !== null && (
-            <button class="dc-cta" onClick={() => openReader(nextFrom)}>
+            <button class="dc-cta" onClick={() => (follow ? readFollowing(follow.key, follow.from, follow.to, 'Groupe') : openReader(nextFrom))}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13" /></svg>
-              Lire <small>· page {pageOf(nextFrom)}</small>
+              {follow && follow.p.mark !== null && follow.p.mark > follow.from ? <>Reprendre <small>· page {pageOf(follow.p.mark)}</small></> : <>Lire <small>· page {pageOf(nextFrom)}</small></>}
             </button>
           )}
           {next && (
@@ -503,7 +513,7 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
         }} />
       )}
 
-      <div class="dc-stats">
+      {!isGroup && <div class="dc-stats">
         <div class="dc-nums">
           {k.prolonged ? <div><b>{cur}/{N}</b><small>jours · prolongé</small></div> : <div><b>{tDone.length}/{N}</b><small>jours lus</small></div>}
           <div><b>{pagesRead(s, id, day)}</b><small>pages sur {TOTAL_PAGES}</small></div>
@@ -511,7 +521,7 @@ function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id: Track
         </div>
         <div class="dc-bar"><i style={`width:${Math.min(100, (pagesRead(s, id, day) / TOTAL_PAGES) * 100)}%`} /></div>
         <div class="dc-barl"><span>Al-Fatiha</span><span>An-Nas</span></div>
-      </div>
+      </div>}
       {id === 'personal' && <DailyVerse openReader={openReader} />}
     </>
   );
@@ -858,6 +868,43 @@ function bestStreak(s: State, since: string) {
   return best;
 }
 
+/** Groupe de lecture sur Aujourd'hui (18/12/2026) : carte simple, la lecture et les séances sont dans l'onglet Groupe. */
+function GroupToday({ onGroup }: { onGroup: () => void }) {
+  const s = useStore();
+  const g = s.group!;
+  const t = getTrack(s, 'group');
+  const k = t?.khatam;
+  if (!k) return null;
+  const N = k.days;
+  const day = currentDay(s, 'group');
+  const go = () => { wantGroupView('group'); onGroup(); };
+  const head = <div class="row"><span class="ts-lab">{day >= 1 && day <= N ? `Groupe · Jour ${day} sur ${N}` : 'Groupe de lecture'}</span><span class="pill">{g.name}</span></div>;
+  let main = '', sub = '', pct: number | null = null;
+  if (day < 1) { main = day === 0 ? 'Le khatm du groupe commence demain' : `Le khatm du groupe commence dans ${1 - day} jours`; sub = `Le ${formatDate(k.start)}, in shaa Allah`; }
+  else if (k.finishedOn || t!.done.length >= N) { main = 'Khatm du groupe terminé, machallah ✓'; }
+  else {
+    const cur = Math.min(day, N);
+    const late = Array.from({ length: day > N ? N : cur - 1 }, (_, i) => i + 1).filter((d) => !t!.done.includes(d)).length;
+    const todayDone = day <= N && t!.done.includes(cur);
+    const [a, b] = portion(k, cur);
+    const p = progressIn(groupKey(g.id), a, b);
+    const sura = SURAHS[posOf(p.mark ?? a).s - 1][1];
+    if (todayDone && !late) { main = 'Part du jour lue, machallah ✓'; sub = 'Demain, la suite avec le groupe'; }
+    else {
+      main = p.mark !== null && p.mark > a ? `${sura} · arrêtée p. ${pageOf(p.mark)}` : `${sura} · ${pagesRange(a, b)}`;
+      sub = late ? `${late} jour${late > 1 ? 's' : ''} de retard · à la suite` : p.mark !== null && p.mark > a ? `Encore ${pagesLabel(Math.max(1, Math.round(pagesBetween(p.mark, b))))} aujourd'hui` : `Part du jour · ${pagesLabel(portionPages(a, b))}`;
+      pct = p.pct;
+    }
+  }
+  return (
+    <button class="card today-shared ts-go" onClick={go}>
+      {head}
+      <div class="ts-main"><div><b>{main}</b>{sub && <small>{sub}</small>}</div><span class="ts-chev" aria-hidden="true">›</span></div>
+      {pct !== null && <div class="mj-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>}
+    </button>
+  );
+}
+
 /** Khatm partagé sur Aujourd'hui : mes juz à lire (avec « Lire » et « J'ai lu mon juz »), juz passés à reprendre. */
 function SharedToday({ openReader, onGroup }: Props) {
   const s = useStore();
@@ -881,16 +928,25 @@ function SharedToday({ openReader, onGroup }: Props) {
     </div>
   );
   const unread = f.mine.filter((n) => !f.get(n)?.done);
+  // Carte simple (18/12/2026) : où j'en suis dans mon prochain juz ; la toucher ouvre le khatm partagé dans Groupe.
+  const first = unread[0];
+  const p = first ? progressIn(juzKey(g.id, sh.round, first), ...juzVerses(first)) : null;
+  const begun = !!p && p.mark !== null && p.mark > juzVerses(first)[0];
+  const go = () => { wantGroupView('sgroup'); onGroup(); };
   return (
     <>
       <Alerts f={f} isAdmin={false} female={g.gender !== 'm'} max={1} />
-      <div class="card today-shared">
-        {head}
-        <p class="ts-line"><b>{f.read} juz lus sur 30</b> · {sh.deadline ? (f.today > sh.deadline ? 'délai passé' : sh.deadline === f.today ? "dernier jour aujourd'hui" : `fin le ${formatDate(sh.deadline, false)}`) : ''}{inRamadanMonth() ? ' · pause du Ramadan' : ''}</p>
-        {f.mine.length > 0 && unread.length === 0 && <p>Vos juz sont lus, machallah ✓</p>}
-        <button class="link" onClick={onGroup}>Voir la grille</button>
-      </div>
-      {unread.length > 0 && <MyJuz f={f} onRead={(n) => openReader(juzVerses(n)[0])} />}
+      <button class="card today-shared ts-go" onClick={go}>
+        <div class="row"><span class="ts-lab">Khatm partagé</span><span class="pill">{g.name}</span></div>
+        <div class="ts-main">
+          <div>
+            <b>{first ? (begun ? `Juz ${first} · arrêtée p. ${pageOf(p!.mark!)}` : `Juz ${first} à commencer`) : f.mine.length ? 'Vos juz sont lus, machallah ✓' : `${f.read} juz lus sur 30`}</b>
+            <small>{unread.length > 1 ? (unread.length === 2 ? `Juz ${unread[1]} ensuite` : `Puis ${unread.length - 1} autres juz`) : ''}{unread.length > 1 ? ' · ' : ''}{f.read} juz lus sur 30{sh.deadline ? (f.today > sh.deadline ? ' · délai passé' : sh.deadline === f.today ? " · dernier jour aujourd'hui" : ` · fin le ${formatDate(sh.deadline, false)}`) : ''}{inRamadanMonth() ? ' · pause du Ramadan' : ''}</small>
+          </div>
+          <span class="ts-chev" aria-hidden="true">›</span>
+        </div>
+        {p && <div class="mj-bar" aria-hidden="true"><i style={{ width: `${p.pct}%` }} /></div>}
+      </button>
     </>
   );
 }

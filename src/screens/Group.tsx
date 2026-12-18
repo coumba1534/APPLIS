@@ -1,4 +1,6 @@
 import { BackPage } from './EdgeBack';
+import { takeGroupView, openPlain } from '../follow';
+import { TrackCard } from './Today';
 import { useEffect, useState } from 'preact/hooks';
 import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, requestKey, groupCrossesRamadan, groupEnd } from '../store';
 import type { Gender, GroupSlot } from '../store';
@@ -54,7 +56,7 @@ type Mode = null | { form: 'create' | 'guided' | 'join'; purpose: 'ramadan' | 'r
 export function Group() {
   const s = useStore();
   const [mode, setMode] = useState<Mode>(pendingCode ? { form: 'join', purpose: 'reading' } : null);
-  const [view, setView] = useState<GroupSlot>(() => (s.rgroup ? 'rgroup' : (s.sgroup || s.sgroupRequest) && !s.group ? 'sgroup' : 'group'));
+  const [view, setView] = useState<GroupSlot>(() => takeGroupView() ?? (s.rgroup ? 'rgroup' : (s.sgroup || s.sgroupRequest) && !s.group ? 'sgroup' : 'group'));
 
   // Ouverture festive d'un groupe tout juste créé ou rejoint.
   if (s.rgroup && !s.rgroup.welcomed) return <GroupWelcome slot="rgroup" />;
@@ -395,6 +397,8 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         )}
         {!live.online && <p class="note">Hors connexion : la liste se mettra à jour au retour du réseau.</p>}
       </div>)}
+
+      {!isR && slot === 'group' && !groupPaused(s) && <div class="gr-mine"><TrackCard id="group" openReader={openPlain} onNewKhatam={() => {}} onGroup={() => {}} /></div>}
 
       {isAdmin && live.requests.length > 0 && (
         <div class="card requests-card">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { registerOpener, stopFollow } from './follow';
 import { useStore, currentDay, update, syncRamadanStart, closeRamadanIfOver, ramadanActive, isCurrentSeason, canJoinRamadan, joinRamadan } from './store';
 import { loadConfig, useConfig } from './config';
 import { absOf, juzOf, pageOf } from './data/quran';
@@ -134,6 +135,7 @@ export function App() {
 
   /** Ouvre Lire : au verset demandé (début de la portion du jour), sinon au marque-page. */
   const openReader = (abs?: number) => {
+    stopFollow();
     if (abs !== undefined) {
       update({ readerAbs: abs });
       setTarget(s.reader.layout === 'page' ? { mode: 'page', page: pageOf(abs) } : { mode: 'juz', juz: juzOf(abs) });
@@ -146,6 +148,7 @@ export function App() {
     setTab('read');
   };
 
+  registerOpener(openReader);
   const n = streak(s);
   return (
     <div class={`app tab-${tab}${tab === 'today' || tab === 'plan' || tab === 'group' ? ' soft' : ''}`}>
@@ -181,7 +184,7 @@ export function App() {
       </main>
       <nav class="tabs" aria-label="Navigation">
         {TABS.map(([id, label]) => (
-          <button aria-current={tab === id ? 'page' : undefined} onClick={() => { if (id === 'read' && tab === 'read') return; setStart('resume'); setTab(id); window.scrollTo(0, 0); }}>{icons[id]}{label}</button>
+          <button aria-current={tab === id ? 'page' : undefined} onClick={() => { if (id === 'read' && tab === 'read') return; stopFollow(); setStart('resume'); setTab(id); window.scrollTo(0, 0); }}>{icons[id]}{label}</button>
         ))}
       </nav>
       {(!s.onboarded || welcome) && <Onboarding onDone={() => { setWelcome(false); setTab('today'); }} />}

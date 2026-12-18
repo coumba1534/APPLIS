@@ -227,6 +227,9 @@ export interface State {
   reminders: { sessions: boolean; lateEvening: boolean };
   /** Rappels déjà affichés, pour ne pas les répéter : `${date}:${clé}`. */
   shown: string[];
+  /** Où l'on s'est arrêté dans chaque khatm de groupe (18/12/2026) : `g:<groupe>` (groupe de lecture),
+   *  `s:<groupe>:<tour>:<juz>` (khatm partagé) → verset (numéro absolu). Séparé de la lecture libre. */
+  marks?: Record<string, number>;
 }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

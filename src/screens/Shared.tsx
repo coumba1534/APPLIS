@@ -12,6 +12,8 @@ import { toast } from '../ui';
 import { StarBurst } from './RamadanArt';
 import { shareInvite, colorOf, InviteCode } from './Group';
 import { APP_NAME } from '../brand';
+import { readFollowing, progressIn, juzKey } from '../follow';
+import { juzVerses, pageOf, posOf, SURAHS } from '../data/quran';
 
 /**
  * Khatm partagé (cadrage du 14/12/2026) : les 30 juz répartis entre les membres, pris dans l'ordre ;
@@ -46,7 +48,7 @@ export function sharedFacts(g: GroupState, live: Live) {
   const passed = ALL.filter((n) => get(n)?.passed && !get(n)?.owner);
   const late = lastDays ? ALL.filter((n) => { const j = get(n); return j && j.owner && j.owner !== me && !j.done; }) : [];
   const alone = live.members.filter((m) => m.uid !== me).length === 0;
-  return { sh, get, me, mine, free, read, started, lastDays, passed, late, today, alone };
+  return { gid: g.id, sh, get, me, mine, free, read, started, lastDays, passed, late, today, alone };
 }
 
 export function SharedView() {
@@ -267,16 +269,30 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
       <h3>Vos juz</h3>
       {f.mine.map((k) => {
         const done = !!f.get(k)?.done;
-        return (
+        if (done) return (
           <div class="myjuz" key={k}>
-            <span class={`n ${done ? 'ok' : ''}`}>{k}</span>
-            <span><b>Juz {k}</b><small>{done ? 'Lu, machallah' : f.sh.deadline ? `À lire avant le ${formatDate(f.sh.deadline, false)}` : 'À lire'}</small></span>
-            {done
-              ? <button class="okt" onClick={() => run(() => markRead(k, false), 'Impossible pour le moment.')}>✓ Lu</button>
-              : <span class="mj-act">
-                  {onRead && <button class="ghost" onClick={() => onRead(k)}>Lire</button>}
-                  <button class="btn teal" disabled={busy} onClick={() => run(async () => { await markRead(k); toast('Machallah ! Juz ' + k + ' lu'); }, 'Impossible pour le moment : vérifiez la connexion.')}>J'ai lu mon juz</button>
-                </span>}
+            <span class="n ok">{k}</span>
+            <span><b>Juz {k}</b><small>Lu, machallah</small></span>
+            <button class="okt" onClick={() => run(() => markRead(k, false), 'Impossible pour le moment.')}>✓ Lu</button>
+          </div>
+        );
+        // Suivi de lecture (18/12/2026) : où l'on s'est arrêtée dans ce juz, et « Reprendre ».
+        const [from, to] = juzVerses(k);
+        const key = juzKey(f.gid, f.sh.round, k);
+        const p = progressIn(key, from, to);
+        const started = p.mark !== null && p.mark > from;
+        return (
+          <div class="myjuz mjf" key={k}>
+            <div class="mj-top">
+              <span class={`n ${started ? '' : 'off'}`}>{k}</span>
+              <span><b>Juz {k}</b><small>{started ? `Arrêtée page ${pageOf(p.mark!)} · ${SURAHS[posOf(p.mark!).s - 1][1]}` : 'Pas encore commencé'}{f.sh.deadline ? ` · avant le ${formatDate(f.sh.deadline, false)}` : ''}</small></span>
+            </div>
+            <div class="mj-bar" aria-hidden="true"><i style={{ width: `${p.pct}%` }} /></div>
+            <small class="mj-pages">{p.read} page{p.read > 1 ? 's' : ''} lue{p.read > 1 ? 's' : ''} sur {p.total}</small>
+            <span class="mj-act">
+              <button class={`btn ${started ? '' : 'mj-start'}`} onClick={() => readFollowing(key, from, to, `Juz ${k}`)}>{started ? 'Reprendre' : 'Commencer'} <small>· p. {pageOf(p.mark ?? from)}</small></button>
+              <button class="ghost" disabled={busy} onClick={() => run(async () => { await markRead(k); toast('Machallah ! Juz ' + k + ' lu'); }, 'Impossible pour le moment : vérifiez la connexion.')}>J'ai lu ce juz</button>
+            </span>
           </div>
         );
       })}
