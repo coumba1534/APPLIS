@@ -1,4 +1,5 @@
-# Met l'appli en ligne sur GitHub Pages à chaque envoi sur la branche main.
+# Met l'appli en ligne sur GitHub Pages à chaque envoi sur la branche main,
+# seulement si la construction et les vérifications (tests/smoke.mjs) réussissent.
 name: Mise en ligne (GitHub Pages)
 
 on:
@@ -26,6 +27,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Vérifications automatiques : en cas d'échec, rien n'est mis en ligne.
+      - name: Navigateur de test
+        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Vérifications avant mise en ligne
+        run: npm test
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
