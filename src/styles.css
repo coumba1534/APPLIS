@@ -1536,3 +1536,9 @@ body > .bs-backdrop { z-index: 20 }
 .upto .res.back { background: var(--saffron-soft); color: var(--ink) }
 .upto .res.back b { color: var(--saffron) }
 .btn.gold { background: var(--saffron); color: #fff; border-color: var(--saffron) }
+/* Boutons à contour → vert foncé plein (18/12/2026, à sa demande : « en couleur foncée, c'est mieux ») */
+.dc-ghost:not(.light), .app.soft .dc-ghost:not(.light), .ghost.wide, .my-juz .ghost.wide, .gh-replay, .myjuz.mjf .ghost {
+  background: var(--teal); color: var(--on-teal); border-color: var(--teal);
+}
+.app.soft .guided-card .dc-ghost { background: var(--saffron); color: #fff; border-color: var(--saffron) }
+.dc-ghost:not(.light):disabled, .ghost.wide:disabled, .myjuz.mjf .ghost:disabled { opacity: .55 }
