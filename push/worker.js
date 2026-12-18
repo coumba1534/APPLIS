@@ -136,6 +136,12 @@ async function notify(env, b) {
       : b.type === 'refused'
         ? { title: name, body: `Votre demande pour rejoindre « ${name} » n'a pas été acceptée.`, tag: `groupe-${gid}` }
         : { title: name, body: `Vous ne faites plus partie du groupe « ${name} ». Votre khatm personnel continue.`, tag: `groupe-${gid}` };
+  } else if (b.type === 'start') {
+    // L'administrateur d'un groupe de lecture a changé la date de début (18/12/2026) : tout le groupe est prévenu.
+    const start = group.fields?.start?.stringValue || '';
+    if (uid !== adminUid || group.fields?.share?.booleanValue === true || !/^\d{4}-\d{2}-\d{2}$/.test(start)) throw new Error('refusé');
+    msg = { title: name, body: `Le groupe « ${name} » commence maintenant le ${frDate(start)}. Votre calendrier est à jour.`, tag: `debut-${gid}` };
+    return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
   } else if (b.type === 'deleted') {
     // L'administrateur supprime un khatm partagé : tous les membres sont prévenus (avant l'effacement du groupe).
     if (uid !== adminUid || group.fields?.share?.booleanValue !== true) throw new Error('refusé');

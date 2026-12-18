@@ -258,6 +258,20 @@ export async function removeMember(slot: GroupSlot, memberUid: string, memberNam
  * Quitter le groupe. L'administrateur qui part confie le groupe au membre arrivé le plus tôt ;
  * s'il était seul, le groupe et son code disparaissent.
  */
+/**
+ * L'admin d'un groupe de lecture change la date de début, tant que le groupe n'a pas commencé (18/12/2026).
+ * La durée ne change pas ; les membres sont prévenus.
+ */
+export async function changeGroupStart(start: string) {
+  const g = getState().group;
+  if (!g || g.role !== 'admin' || g.purpose !== 'reading' || g.share) throw new Error('admin');
+  if (!(g.khatam.start > todayISO()) || start < todayISO()) throw new Error('commencé');
+  const { db, fs, auth } = await fb();
+  await fs.updateDoc(fs.doc(db, 'groups', g.id), { start });
+  update({ group: { ...g, khatam: { ...g.khatam, start } } });
+  try { await pushGroupMessage({ idToken: await auth.currentUser!.getIdToken(), target: '', type: 'start', groupId: g.id }); } catch { /* les membres le verront dans l'appli */ }
+}
+
 export async function leaveGroup(slot: GroupSlot, others: { uid: string; name: string; joinedOn: string }[]) {
   const g = getState()[slot];
   if (!g) return;

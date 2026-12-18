@@ -1,6 +1,7 @@
 import { ConfirmSheet } from './ConfirmSheet';
 import { BigSheet } from './BigSheet';
 import { createPortal } from 'preact/compat';
+import { changeGroupStart } from '../group';
 import { BackPage } from './EdgeBack';
 import { takeGroupView, openPlain } from '../follow';
 import { TrackCard } from './Today';
@@ -358,6 +359,33 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
   );
 }
 
+/** L'admin change la date de début d'un groupe de lecture pas encore commencé (18/12/2026). */
+function StartSheet({ start, days, onClose }: { start: string; days: number; onClose: () => void }) {
+  const [d, setD] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const ok = d >= todayISO() && d !== start;
+  return createPortal(
+    <BigSheet compact label="Date de début" onClose={onClose}>
+      <div class="cfs">
+        <h3>Date de début du groupe</h3>
+        <div class="cfs-tx"><p>Possible tant que le groupe n'a pas commencé. La durée reste de {days} jours ; les membres seront prévenus.</p></div>
+        <label class="field">Nouvelle date
+          <input type="date" value={d} min={todayISO()} onInput={(e) => setD((e.target as HTMLInputElement).value)} />
+        </label>
+        {d >= todayISO() && <p class="note">Du {formatDate(d, false)} au {formatDate(groupEnd(d, days), false)}{groupCrossesRamadan(d, days) ? ', avec la pause du Ramadan' : ''}.</p>}
+        <button class="btn teal" disabled={!ok || busy} onClick={async () => {
+          setBusy(true);
+          try { await changeGroupStart(d); toast('Date changée : les membres sont prévenus'); onClose(); }
+          catch (e) { toast((e as Error).message === 'commencé' ? 'Le groupe a déjà commencé : la date ne peut plus changer.' : 'Impossible pour le moment : vérifiez la connexion.'); }
+          finally { setBusy(false); }
+        }}>{busy ? 'Un instant…' : 'Enregistrer la date'}</button>
+        <button class="cfs-no" onClick={onClose}>Annuler</button>
+      </div>
+    </BigSheet>,
+    document.body,
+  );
+}
+
 function Pending({ slot }: { slot: GroupSlot }) {
   const s = useStore();
   const r = s[requestKey(slot)]!;
@@ -401,6 +429,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
   const [tab, setTab] = useState<Gender>(g.section);
   const [menu, setMenu] = useState<Member | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [dating, setDating] = useState(false);
 
   const counted = live.stats.length;
   const upToDate = isR
@@ -424,6 +453,8 @@ function GroupView({ slot }: { slot: GroupSlot }) {
           {isAdmin && <span class="pill">{g.kind === 'guided' ? 'Vous encadrez' : 'Admin'}</span>}
         </div>
         <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {day < 1 ? `commence le ${formatDate(g.khatam.start, false)}` : `jusqu'au ${formatDate(endDate(g.khatam), false)}`}</p>
+        {isAdmin && !isR && !g.share && day < 1 && <button class="ghost wide gr-start" onClick={() => setDating(true)}>Changer la date de début</button>}
+        {dating && <StartSheet start={g.khatam.start} days={N} onClose={() => setDating(false)} />}
         {counted > 0 && day >= 1 && <>
           <div class="gr-segs" aria-hidden="true">{live.stats.map((x) => <i class={x.doneCount >= Math.min(Math.max(day, 0), N) ? 'on' : ''} />)}</div>
           <p class="gr-segl"><b>{upToDate} sur {counted}</b> {upToDate > 1 ? 'sont' : 'est'} à jour aujourd'hui</p>

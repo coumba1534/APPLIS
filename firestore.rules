@@ -18,6 +18,9 @@ service cloud.firestore {
     function maxFor(kind) { return kind == 'guided' ? 40 : 15; }
     function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function validName(n) { return n is string && n.size() >= 1 && n.size() <= 60; }
+    // Une date « AAAA-MM-JJ » en horodatage (minuit UTC).
+    function dayOf(d) { return timestamp.date(int(d[0:4]), int(d[5:7]), int(d[8:10])); }
+    function isDay(d) { return d is string && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
 
     // Code d'invitation → groupe. Lisible avec le code exact seulement (pas de liste).
     match /codes/{code} {
@@ -47,6 +50,12 @@ service cloud.firestore {
           && onlyChanged(['memberCount', 'adminUid', 'adminName', 'name'])
           && request.resource.data.memberCount <= maxFor(resource.data.kind)
           && validName(request.resource.data.name))
+        // Groupe de lecture, l'administrateur : changer la date de début tant que le groupe n'a pas commencé (18/12/2026).
+        || (isAdmin(gid) && resource.data.get('share', false) == false && resource.data.get('purpose', 'reading') == 'reading'
+          && onlyChanged(['start']) && isDay(request.resource.data.start)
+          && dayOf(resource.data.start) + duration.value(14, 'h') > request.time
+          && dayOf(request.resource.data.start) + duration.value(14, 'h') > request.time
+          && dayOf(request.resource.data.start) < request.time + duration.value(400, 'd'))
         // Un membre qui s'en va : le nombre de membres baisse de 1.
         || (isMember(gid) && onlyChanged(['memberCount'])
           && request.resource.data.memberCount == resource.data.memberCount - 1)
