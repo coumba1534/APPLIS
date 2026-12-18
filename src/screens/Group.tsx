@@ -1,3 +1,4 @@
+import { ConfirmSheet } from './ConfirmSheet';
 import { BackPage } from './EdgeBack';
 import { takeGroupView, openPlain } from '../follow';
 import { TrackCard } from './Today';
@@ -453,31 +454,24 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         <p class="note">{isAdmin ? 'Vous recevrez une demande à accepter pour chaque personne.' : "L'administrateur accepte chaque nouvelle personne."} {g.kind === 'guided' ? `${MAX_MEMBERS.guided} membres au plus.` : `Groupe de ${sectionWord(g.gender ?? 'f')}, ${MAX_MEMBERS.classic} membres au plus.`}</p>
       </div>}
 
-      {ended ? null : !leaving ? <button class="link stop-link" onClick={() => setLeaving(true)}>Quitter le groupe</button> : (
-        <div class="confirm">
-          <p>Quitter « {g.name} » ? {isR ? 'Vous continuerez votre khatm du Ramadan seul, sans le groupe.' : 'Votre progression dans ce groupe sera perdue.'}{isAdmin ? (live.members.length > 1 ? ' Le groupe sera confié au membre arrivé le plus tôt.' : ' Vous êtes seul : le groupe sera supprimé.') : ''}</p>
-          <div class="actions-row">
-            <button class="btn danger-fill" onClick={async () => {
-              try { await leaveGroup(slot, live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); toast('Vous avez quitté le groupe'); }
-              catch { toast("Impossible pour le moment : vérifiez la connexion."); }
-            }}>Quitter</button>
-            <button class="ghost" onClick={() => setLeaving(false)}>Annuler</button>
-          </div>
-        </div>
+      {!ended && <button class="link stop-link" onClick={() => setLeaving(true)}>Quitter le groupe</button>}
+      {leaving && !ended && (
+        <ConfirmSheet title={`Quitter « ${g.name} » ?`} confirm="Quitter le groupe" danger onClose={() => setLeaving(false)} onConfirm={async () => {
+          try { await leaveGroup(slot, live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); setLeaving(false); toast('Vous avez quitté le groupe'); }
+          catch { toast("Impossible pour le moment : vérifiez la connexion."); }
+        }}>
+          <p>{isR ? 'Vous continuerez votre khatm du Ramadan seul, sans le groupe.' : 'Votre progression dans ce groupe sera perdue.'}{isAdmin ? (live.members.length > 1 ? ' Le groupe sera confié au membre arrivé le plus tôt.' : ' Vous êtes seul : le groupe sera supprimé.') : ''}</p>
+        </ConfirmSheet>
       )}
 
       {menu && (
-        <div class="sheet-backdrop" onClick={() => setMenu(null)}>
-          <div class="sheet vmenu" role="dialog" aria-label={menu.name} onClick={(e) => e.stopPropagation()}>
-            <div class="sheet-head"><b>{menu.name}</b><button class="close" aria-label="Fermer" onClick={() => setMenu(null)}>✕</button></div>
-            <p class="note">{menu.done?.length ?? 0} jours lus sur {N} · dans le groupe depuis le {formatDate(menu.joinedOn, false)}</p>
-            <button class="vact danger" onClick={async () => {
-              const m = menu; setMenu(null);
-              try { await removeMember(slot, m.uid); toast(`${m.name} ne fait plus partie du groupe`); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
-            }}>Retirer du groupe</button>
-            <p class="note">{menu.name} recevra une notification. Son khatm personnel n'est pas touché.</p>
-          </div>
-        </div>
+        <ConfirmSheet title={`Retirer ${menu.name} du groupe ?`} confirm="Retirer du groupe" danger onClose={() => setMenu(null)} onConfirm={async () => {
+          const m = menu;
+          try { await removeMember(slot, m.uid); setMenu(null); toast(`${m.name} ne fait plus partie du groupe`); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+        }}>
+          <p>{menu.done?.length ?? 0} jours lus sur {N} · dans le groupe depuis le {formatDate(menu.joinedOn, false)}.</p>
+          <p>{menu.name} recevra une notification. Son khatm personnel n'est pas touché.</p>
+        </ConfirmSheet>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { ConfirmSheet } from './ConfirmSheet';
 import { useEffect, useState } from 'preact/hooks';
 import { useStore, formatDate, todayISO, addDays, groupCrossesRamadan } from '../store';
 import type { GroupState } from '../store';
@@ -135,17 +136,13 @@ export function SharedView() {
 
       {assign !== null && <AssignSheet n={assign} f={f} live={live} onClose={() => setAssign(null)} />}
       {menu && (
-        <div class="sheet-backdrop" onClick={() => setMenu(null)}>
-          <div class="sheet vmenu" role="dialog" aria-label={menu.name} onClick={(e) => e.stopPropagation()}>
-            <div class="sheet-head"><b>{menu.name}</b><button class="close" aria-label="Fermer" onClick={() => setMenu(null)}>✕</button></div>
-            <p class="note">{juzOf(live, menu.uid).length ? `A les ${juzList(juzOf(live, menu.uid))}.` : "N'a pas encore de juz."} Dans le groupe depuis le {formatDate(menu.joinedOn, false)}.</p>
-            <button class="vact danger" onClick={async () => {
-              const m = menu; setMenu(null);
-              try { await removeMember('sgroup', m.uid, m.name); toast(`${m.name} ne fait plus partie du groupe`); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
-            }}>Retirer du groupe</button>
-            <p class="note">{menu.name} recevra une notification. Ses juz pas encore lus seront passés au groupe.</p>
-          </div>
-        </div>
+        <ConfirmSheet title={`Retirer ${menu.name} du groupe ?`} confirm="Retirer du groupe" danger onClose={() => setMenu(null)} onConfirm={async () => {
+          const m = menu;
+          try { await removeMember('sgroup', m.uid, m.name); setMenu(null); toast(`${m.name} ne fait plus partie du groupe`); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+        }}>
+          <p>{juzOf(live, menu.uid).length ? `A les ${juzList(juzOf(live, menu.uid))}.` : "N'a pas encore de juz."} Dans le groupe depuis le {formatDate(menu.joinedOn, false)}.</p>
+          <p>{menu.name} recevra une notification. Ses juz pas encore lus seront passés au groupe.</p>
+        </ConfirmSheet>
       )}
     </>
   );
@@ -213,6 +210,7 @@ export function Alerts({ f, isAdmin, onAssign, female, max = 3 }: { f: Facts; is
 /** Mes juz : les prendre (dans l'ordre), les modifier avant le début, « J'ai lu mon juz », les passer. */
 export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void }) {
   const [want, setWant] = useState(1);
+  const [giving, setGiving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [passing, setPassing] = useState<number[] | null>(null);
@@ -258,7 +256,12 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
         <p class="note">{blocked ? `Le juz ${blocked} est déjà pris par ${f.get(blocked)?.name || 'un autre membre'} : vous ne pouvez pas en prendre plus à la suite.` : 'En moins : vos derniers juz redeviennent libres. En plus : vous prenez ceux qui suivent.'}</p>
         <button class="btn" disabled={busy} onClick={() => run(async () => { await setMyCount(w); setEditing(false); }, 'Impossible pour le moment : vérifiez la connexion.')}>Valider : {juzList(ALL.slice(f.mine[0] - 1, f.mine[0] - 1 + w))}</button>
         <button class="ghost" onClick={() => setEditing(false)}>Annuler</button>
-        <button class="link danger-link" disabled={busy} onClick={() => run(async () => { await giveBackAll(); setEditing(false); setWant(1); toast('Vos juz sont rendus'); }, 'Impossible pour le moment : vérifiez la connexion.')}>Rendre tous mes juz</button>
+        <button class="link danger-link" disabled={busy} onClick={() => setGiving(true)}>Rendre tous mes juz</button>
+        {giving && (
+          <ConfirmSheet title="Rendre tous vos juz ?" confirm="Rendre mes juz" danger onClose={() => setGiving(false)} onConfirm={() => run(async () => { await giveBackAll(); setGiving(false); setEditing(false); setWant(1); toast('Vos juz sont rendus'); }, 'Impossible pour le moment : vérifiez la connexion.')}>
+            <p>Vos {juzList(f.mine)} redeviendront libres. Vous pourrez en reprendre tant que le khatm n'a pas commencé.</p>
+          </ConfirmSheet>
+        )}
       </div>
     );
   }
@@ -448,18 +451,15 @@ function SharedEnd() {
         </div>
       ))}
       {isAdmin && <DeleteShared name={g.name} female={g.gender !== 'm'} />}
-      {!closing ? <button class="link stop-link" onClick={() => setClosing(true)}>Ranger dans l'historique et quitter le groupe</button> : (
-        <div class="confirm">
-          <p>Le khatm sera gardé dans votre historique, et vous quitterez « {g.name} ».{isAdmin ? (live.members.length > 1 ? ' Le groupe sera confié au membre arrivé le plus tôt, qui pourra refaire un khatm.' : ' Vous êtes seul : le groupe sera supprimé.') : " Si l'admin refait un khatm, vous n'en ferez plus partie."}</p>
-          <div class="actions-row">
-            <button class="btn" onClick={async () => {
-              keepInHistory();
-              try { await leaveGroup('sgroup', live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); toast('Gardé dans l\'historique'); }
-              catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
-            }}>Ranger et quitter</button>
-            <button class="ghost" onClick={() => setClosing(false)}>Annuler</button>
-          </div>
-        </div>
+      <button class="link stop-link" onClick={() => setClosing(true)}>Ranger dans l'historique et quitter le groupe</button>
+      {closing && (
+        <ConfirmSheet title={`Ranger et quitter « ${g.name} » ?`} confirm="Ranger et quitter" onClose={() => setClosing(false)} onConfirm={async () => {
+          keepInHistory();
+          try { await leaveGroup('sgroup', live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); toast('Gardé dans l\'historique'); }
+          catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+        }}>
+          <p>Le khatm sera gardé dans votre historique, et vous quitterez le groupe.{isAdmin ? (live.members.length > 1 ? ' Le groupe sera confié au membre arrivé le plus tôt, qui pourra refaire un khatm.' : ' Vous êtes seul : le groupe sera supprimé.') : " Si l'admin refait un khatm, vous n'en ferez plus partie."}</p>
+        </ConfirmSheet>
       )}
     </>
   );
@@ -504,19 +504,17 @@ async function drawSharedCard(name: string, intent: string, readers: number): Pr
 /** L'admin peut supprimer le khatm partagé à tout moment (décidé le 14/12/2026), avec confirmation. */
 function DeleteShared({ name, female }: { name: string; female: boolean }) {
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  if (!asking) return <button class="link stop-link" onClick={() => setAsking(true)}>Supprimer ce khatm partagé</button>;
   return (
-    <div class="confirm">
-      <p>Supprimer « {name} » ? {female ? 'Toutes les membres seront prévenues' : 'Tous les membres seront prévenus'}, la grille et le groupe seront effacés. C'est définitif.</p>
-      <div class="actions-row">
-        <button class="btn danger-fill" disabled={busy} onClick={async () => {
-          setBusy(true);
+    <>
+      <button class="link stop-link" onClick={() => setAsking(true)}>Supprimer ce khatm partagé</button>
+      {asking && (
+        <ConfirmSheet title={`Supprimer « ${name} » ?`} confirm="Supprimer" danger onClose={() => setAsking(false)} onConfirm={async () => {
           try { await deleteShared(); toast('Le khatm partagé a été supprimé'); }
-          catch { toast('Impossible pour le moment : vérifiez la connexion.'); setBusy(false); }
-        }}>Supprimer</button>
-        <button class="ghost" onClick={() => setAsking(false)}>Annuler</button>
-      </div>
-    </div>
+          catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+        }}>
+          <p>{female ? 'Toutes les membres seront prévenues' : 'Tous les membres seront prévenus'}, la grille et le groupe seront effacés. C'est définitif.</p>
+        </ConfirmSheet>
+      )}
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { ConfirmSheet } from './ConfirmSheet';
 import { useEffect, useState } from 'preact/hooks';
 import type { Choice } from './NewKhatam';
 import { loadArabic, loadFrench } from '../data/quran';
@@ -686,16 +687,9 @@ function EndCard({ from }: { from: number }) {
       )}
 
       {mode === 'end' && (
-        <div class="sheet-backdrop" onClick={() => setMode(null)}>
-          <div class="sheet" role="dialog" aria-label="Terminer ici" onClick={(e) => e.stopPropagation()} {...swipe}>
-            <div class="sheet-head"><b>Terminer ici ?</b><button class="close" aria-label="Fermer" onClick={() => setMode(null)}>✕</button></div>
-            <p class="end-warn">C'est définitif : ce khatm passe dans l'historique et ne pourra pas être repris.</p>
-            <div class="end-actions">
-              <button class="ghost" onClick={() => setMode(null)}>Annuler</button>
-              <button class="btn danger-fill" onClick={() => { setMode(null); endKhatamHere(); }}>Terminer</button>
-            </div>
-          </div>
-        </div>
+        <ConfirmSheet title="Terminer ici ?" confirm="Terminer" danger onClose={() => setMode(null)} onConfirm={() => { setMode(null); endKhatamHere(); }}>
+          <p>C'est définitif : ce khatm passe dans l'historique et ne pourra pas être repris.</p>
+        </ConfirmSheet>
       )}
     </>
   );
