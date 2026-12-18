@@ -76,7 +76,7 @@ export async function takeJuz(count: number): Promise<number[]> {
     if (starts) tx.update(gref, await startFields(Number(gd.days)));
     return { got, starts, before: !gd.startedOn };
   });
-  if (res.before) await tellOrg(res.starts, 'take', res.got);
+  if (res.before) void tellOrg(res.starts, 'take', res.got);
   return res.got;
 }
 
@@ -112,7 +112,7 @@ export async function setMyCount(count: number) {
     if (starts) tx.update(gref, await startFields(Number(gd.days)));
     return { starts, now: now.sort((a, b) => a - b), changed: now.length !== mine.length };
   });
-  if (res.changed || res.starts) await tellOrg(res.starts, 'modify', res.now);
+  if (res.changed || res.starts) void tellOrg(res.starts, 'modify', res.now);
 }
 
 /** Avant le début : rendre tous ses juz. */
@@ -123,7 +123,7 @@ export async function giveBackAll() {
   const mine = lives.sgroup.juz.filter((j) => j.owner === uid && !j.done).map((j) => j.n);
   for (const n of mine) batch.delete(fs.doc(db, 'groups', g.id, 'juz', String(n)));
   await batch.commit();
-  await tellOrg(false, 'giveback', mine);
+  void tellOrg(false, 'giveback', mine);
 }
 
 /** L'admin lance le khatm sans attendre que les 30 juz soient pris (les juz libres restent à prendre). */
@@ -137,12 +137,16 @@ export async function launchNow() {
 /** « J'ai lu mon juz » (ou annuler). Le dernier juz lu termine le khatm du groupe. */
 export async function markRead(n: number, done = true) {
   const g = sg();
-  const { db, fs } = await fb();
+  const { db, fs, uid } = await fb();
+  // Ses juz se lisent dans l'ordre : pas de juz coché tant qu'un des siens d'avant n'est pas lu.
+  const mine = lives.sgroup.juz.filter((j) => j.owner === uid);
+  if (done && mine.some((j) => j.n < n && !j.done)) throw new Error('ordre');
+  if (!done && mine.some((j) => j.n > n && j.done)) throw new Error('ordre');
   await fs.updateDoc(fs.doc(db, 'groups', g.id, 'juz', String(n)), { done });
   if (!done) return;
   // Étapes 10 et 20 juz lus : tout le groupe est prévenu (30 = khatm terminé, message à part).
   const count = lives.sgroup.juz.filter((j) => j.done || j.n === n).length;
-  if (count === 10 || count === 20) await send('milestone', { count });
+  if (count === 10 || count === 20) void send('milestone', { count });
   await checkComplete();
 }
 
@@ -165,12 +169,17 @@ export async function checkComplete() {
 export async function passJuz(ns: number[]) {
   const g = sg();
   const { db, fs, uid } = await fb();
+  // Seulement par un bout : les premiers ou les derniers de ses juz pas encore lus.
+  const unread = lives.sgroup.juz.filter((j) => j.owner === uid && !j.done).map((j) => j.n).sort((a, b) => a - b);
+  const want = [...ns].sort((a, b) => a - b), c = want.length;
+  const same = (xs: number[]) => xs.length === c && xs.every((x, i) => x === want[i]);
+  if (!c || !(same(unread.slice(0, c)) || same(unread.slice(-c)))) throw new Error('bout');
   const batch = fs.writeBatch(db);
   for (const n of ns) {
     batch.update(fs.doc(db, 'groups', g.id, 'juz', String(n)), { owner: null, name: '', passed: true, passedBy: uid, passedName: myName(), passedAt: fs.serverTimestamp(), alerted: false });
   }
   await batch.commit();
-  await send('passed', { juz: ns });
+  void send('passed', { juz: ns });
 }
 
 /** Reprendre un juz passé, ou en retard la veille de la fin. Celui qui l'avait est prévenu. */

@@ -1528,3 +1528,7 @@ body > .bs-backdrop { z-index: 20 }
 .gr-rpick button b { font-size: 14.5px }
 .gr-rpick button small { color: var(--muted); font-size: 12px }
 .gr-rpick button.on { border-color: var(--teal); background: var(--teal-soft) }
+/* Juz à la suite (18/12/2026) */
+.myjuz.locked { opacity: .6 }
+.myjuz.locked .dc-lock { color: var(--muted) }
+.myjuz .okt.still { opacity: .7 }

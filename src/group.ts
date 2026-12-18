@@ -305,6 +305,35 @@ export function startGroupSync() {
   const run = () => { void sync(); };
   subscribe(run);
   run();
+  // Demande acceptée « hyper en retard » (18/12/2026) : quand l'iPhone remet l'appli au premier plan, la connexion
+  // en direct de Firestore reste parfois figée un long moment. Au retour (après 3 s ou plus en arrière-plan),
+  // on la relance tout de suite, puis on vérifie nous-mêmes les demandes en attente.
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < 3000) return;
+    hiddenAt = 0;
+    void (async () => {
+      if (!Object.keys(watching).length) return;
+      try { const { db, fs } = await fb(); await fs.disableNetwork(db); await fs.enableNetwork(db); } catch { /* */ }
+      await checkPending();
+    })();
+  });
+}
+
+async function checkPending() {
+  const s = getState();
+  const pending = SLOTS.map((sl) => s[requestKey(sl)]).filter(Boolean);
+  if (!pending.length) return;
+  try {
+    const { db, fs, uid } = await fb();
+    for (const r of pending) {
+      const m = await fs.getDoc(fs.doc(db, 'groups', r!.groupId, 'members', uid));
+      if (m.exists()) { await handleNotice({ type: 'accepted', groupName: r!.name }, r!.groupId); continue; }
+      const q = await fs.getDoc(fs.doc(db, 'groups', r!.groupId, 'requests', uid));
+      if (!q.exists()) await handleNotice({ type: 'refused', groupName: r!.name }, r!.groupId);
+    }
+  } catch { /* sans réseau : l'écoute en direct prendra le relais */ }
 }
 
 function unwatch(key: string) { (watching[key] ?? []).forEach((u) => u()); delete watching[key]; }
@@ -417,6 +446,15 @@ function progressOf(s: State, slot: GroupSlot): { done: number[]; sessions: Reco
 async function handleNotice(n: Notice, groupId: string) {
   const s = getState();
   const reqSlot = SLOTS.find((sl) => s[requestKey(sl)]?.groupId === groupId);
+  // Déjà traitée par la vérification directe (ou l'inverse) : pas de second message.
+  if ((n.type === 'accepted' || n.type === 'refused') && !reqSlot) return;
+  if (handling.has(groupId)) return;
+  handling.add(groupId);
+  try { await handleOne(n, groupId, s, reqSlot); } finally { handling.delete(groupId); }
+}
+const handling = new Set<string>();
+
+async function handleOne(n: Notice, groupId: string, s: State, reqSlot: GroupSlot | undefined) {
   if (n.type === 'accepted' && reqSlot) {
     const { db, fs, uid } = await fb();
     const g = await fs.getDoc(fs.doc(db, 'groups', groupId));

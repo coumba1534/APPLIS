@@ -213,7 +213,8 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
   const [giving, setGiving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [passing, setPassing] = useState<number[] | null>(null);
+  // Passer ses juz par un bout seulement (18/12/2026) : les premiers à lire ou les derniers.
+  const [passing, setPassing] = useState<{ side: 'first' | 'last'; count: number } | null>(null);
   const run = async (fn: () => Promise<unknown>, fallback: string) => {
     setBusy(true);
     try { await fn(); } catch (e) { err(e, fallback); } finally { setBusy(false); }
@@ -266,7 +267,11 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
     );
   }
   // Pendant le khatm : « J'ai lu mon juz », et « Je ne peux pas lire mes juz ».
+  // Vos juz se lisent dans l'ordre (18/12/2026) : seul le prochain se coche, seul le dernier lu se décoche.
   const unread = f.mine.filter((k) => !f.get(k)?.done);
+  const next = unread[0];
+  const undoable = [...f.mine].reverse().find((k) => f.get(k)?.done && (next === undefined || k < next));
+  const toPass = passing ? (passing.side === 'first' ? unread.slice(0, passing.count) : unread.slice(-passing.count)) : [];
   return (
     <div class="card my-juz">
       <h3>Vos juz</h3>
@@ -276,9 +281,10 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
           <div class="myjuz" key={k}>
             <span class="n ok">{k}</span>
             <span><b>Juz {k}</b><small>Lu, machallah</small></span>
-            <button class="okt" onClick={() => run(() => markRead(k, false), 'Impossible pour le moment.')}>✓ Lu</button>
+            {k === undoable ? <button class="okt" disabled={busy} onClick={() => run(() => markRead(k, false), 'Impossible pour le moment.')}>✓ Lu</button> : <span class="okt still" aria-label="Lu">✓</span>}
           </div>
         );
+        if (k !== next) return null;
         // Suivi de lecture (18/12/2026) : où l'on s'est arrêtée dans ce juz, et « Reprendre ».
         const [from, to] = juzVerses(k);
         const key = juzKey(f.gid, f.sh.round, k);
@@ -299,7 +305,14 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
           </div>
         );
       })}
-      {unread.length > 0 && <button class="ghost wide" onClick={() => setPassing([])}>Je ne peux pas lire mes juz</button>}
+      {unread.length > 1 && (
+        <div class="myjuz locked">
+          <span class="n off">{unread.length - 1}</span>
+          <span><b>Ensuite, à la suite</b><small>{juzList(unread.slice(1)).replace(/^juz/, 'Juz')} · après le juz {next}</small></span>
+          <svg class="dc-lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+        </div>
+      )}
+      {unread.length > 0 && <button class="ghost wide" onClick={() => setPassing({ side: 'last', count: 1 })}>Je ne peux pas lire mes juz</button>}
       {f.free.length > 0 && <div class="free-take">{take(`${f.free.length} juz encore libre${f.free.length > 1 ? 's' : ''}`, "Personne ne les a pris : vous pouvez en lire d'autres, dans l'ordre.")}</div>}
       {f.passed.some((k) => f.get(k)?.passedBy === f.me) && (
         <p class="note">Vous avez passé le {juzList(f.passed.filter((k) => f.get(k)?.passedBy === f.me))} : en attente que quelqu'un le reprenne.</p>
@@ -309,16 +322,16 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
           <div class="sheet vmenu" role="dialog" aria-label="Passer vos juz" onClick={(e) => e.stopPropagation()}>
             <div class="sheet-head"><b>Passer vos juz</b><button class="close" aria-label="Fermer" onClick={() => setPassing(null)}>✕</button></div>
             <p class="note">{f.alone ? 'Personne n\'a encore rejoint le groupe : ces juz seront proposés aux membres qui arriveront. Pas besoin de vous justifier.' : 'Le groupe pourra les reprendre. Pas besoin de vous justifier.'}</p>
-            {unread.map((k) => {
-              const on = passing.includes(k);
-              return (
-                <button class={`opt-card ${on ? 'on' : ''}`} onClick={() => setPassing(on ? passing.filter((x) => x !== k) : [...passing, k])}>
-                  <span class="oc-ic">{k}</span><span><b>Juz {k}</b><small>{on ? (f.alone ? 'Sera libéré' : 'Sera passé au groupe') : (f.alone ? 'Touchez pour le libérer' : 'Touchez pour le passer')}</small></span>
-                </button>
-              );
-            })}
+            {unread.length > 1 && (['first', 'last'] as const).map((side) => (
+              <button class={`opt-card ${passing.side === side ? 'on' : ''}`} onClick={() => setPassing({ ...passing, side })}>
+                <span class="oc-ic">{side === 'first' ? unread[0] : unread[unread.length - 1]}</span>
+                <span><b>{side === 'first' ? 'Les premiers' : 'Les derniers'}</b><small>{side === 'first' ? `À partir du juz ${unread[0]}, le prochain à lire` : `En partant du juz ${unread[unread.length - 1]}, le dernier`}</small></span>
+              </button>
+            ))}
+            <Stepper value={passing.count} min={1} max={unread.length} onChange={(count) => setPassing({ ...passing, count })} label={juzList([...toPass].sort((a, b) => a - b))} />
+            <p class="note">Vos juz restent à la suite : on ne passe que par un bout, jamais un juz au milieu.</p>
             <p class="note">{f.alone ? 'Vos juz déjà lus restent à vous. Vous restez dans le groupe.' : 'Le groupe verra votre prénom et le juz, et sera prévenu. Vos juz déjà lus restent à vous. Vous restez dans le groupe.'}</p>
-            <button class="btn" disabled={!passing.length || busy} onClick={() => run(async () => { await passJuz([...passing].sort((a, b) => a - b)); setPassing(null); toast(f.alone ? 'Juz libérés : ils attendent les prochains membres' : 'Le groupe a été prévenu'); }, 'Impossible pour le moment : vérifiez la connexion.')}>{f.alone ? 'Libérer ces juz' : 'Passer au groupe'}</button>
+            <button class="btn" disabled={!toPass.length || busy} onClick={() => run(async () => { await passJuz([...toPass].sort((a, b) => a - b)); setPassing(null); toast(f.alone ? 'Juz libérés : ils attendent les prochains membres' : 'Le groupe a été prévenu'); }, 'Impossible pour le moment : vérifiez la connexion.')}>{f.alone ? 'Libérer ces juz' : 'Passer au groupe'}</button>
           </div>
         </div>
       )}
