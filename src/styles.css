@@ -1466,3 +1466,6 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .bs { will-change: transform }
 /* Feuilles placées dans <body> (Se déconnecter, Supprimer mon compte) : au-dessus de la page Réglages. */
 body > .bs-backdrop { z-index: 20 }
+/* Aujourd'hui (18/12/2026, à sa demande) : dates sous le salam, avec un peu d'espace. */
+.top-today.salam-first small { margin-top: 6px }
+.top-today.salam-first small .hj { display: block; margin-top: 2px }

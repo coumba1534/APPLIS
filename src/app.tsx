@@ -151,7 +151,7 @@ export function App() {
     <div class={`app tab-${tab}${tab === 'today' || tab === 'plan' || tab === 'group' ? ' soft' : ''}`}>
       <header class="top" ref={header}>
         {tab === 'today'
-          ? <div class="top-today"><small>{todayLabel()}{hijriLabel() && <span class="hj"> · {hijriLabel()}</span>}</small><b>{titles.today[0]}</b></div>
+          ? <div class="top-today salam-first"><b>{titles.today[0]}</b><small>{todayLabel()}{hijriLabel() && <span class="hj">{hijriLabel()}</span>}</small></div>
           : tab === 'plan' || tab === 'group' ? <div class="top-today"><small>{titles[tab][1]}</small><b>{titles[tab][0]}</b></div>
           : <div><b>{titles[tab][0]}</b><small>{titles[tab][1]}</small></div>}
         <div class="top-right">
