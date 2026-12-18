@@ -61,6 +61,12 @@ export function Group() {
   const [mode, setMode] = useState<Mode>(pendingCode ? { form: 'join', purpose: 'reading' } : null);
   const [adding, setAdding] = useState<'reading' | 'shared' | null>(null);
   const [view, setView] = useState<GroupSlot>(() => takeGroupView() ?? (s.rgroup ? 'rgroup' : (s.sgroup || s.sgroupRequest) && !s.group ? 'sgroup' : 'group'));
+  // Pastilles dans l'ordre où l'on est entré dans chaque groupe : le premier reste le premier (18/12/2026).
+  const present = (['rgroup', 'sgroup', 'group'] as GroupSlot[]).filter((sl) => sl === 'rgroup' ? !!s.rgroup : sl === 'group' ? !!(s.group || s.groupRequest) : !!(s.sgroup || s.sgroupRequest));
+  const known = (s.slotOrder ?? []).filter((sl) => present.includes(sl));
+  const since = (sl: GroupSlot) => (sl === 'rgroup' ? s.rgroup : sl === 'group' ? s.group : s.sgroup)?.joinedOn ?? '9999';
+  const order = [...known, ...present.filter((sl) => !known.includes(sl)).sort((a, b) => since(a).localeCompare(since(b)))];
+  useEffect(() => { if (order.join() !== (s.slotOrder ?? []).join()) update({ slotOrder: order }); }, [order.join()]);
 
   // Ouverture festive d'un groupe tout juste créé ou rejoint.
   if (s.rgroup && !s.rgroup.welcomed) return <GroupWelcome slot="rgroup" />;
@@ -87,10 +93,8 @@ export function Group() {
   // Pastilles des groupes en haut (18/12/2026, maquette https://claude.ai/artifact/8XHqGUbNjAtyiiJoAdqjja) :
   // une par groupe (ce sont les onglets quand il y en a plusieurs), plus « + Créer un … » pour l'autre type
   // (remplace les cartes « Groupe de lecture » / « Khatm partagé » qui étaient tout en bas).
-  const tabs: [GroupSlot, string][] = [];
-  if (s.rgroup) tabs.push(['rgroup', '🌙 Ramadan']);
-  if (hasReading) tabs.push(['group', 'Groupe de lecture']);
-  if (hasShared) tabs.push(['sgroup', 'Khatm partagé']);
+  const LABEL: Record<GroupSlot, string> = { rgroup: '🌙 Ramadan', group: 'Groupe de lecture', sgroup: 'Khatm partagé' };
+  const tabs: [GroupSlot, string][] = order.map((sl) => [sl, LABEL[sl]]);
   const add: 'reading' | 'shared' | null = inRamadanMonth() ? null
     : !hasReading && (hasShared || s.rgroup) ? 'reading'
     : s.group && !hasShared ? 'shared' : null;
