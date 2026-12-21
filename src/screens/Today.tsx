@@ -56,10 +56,21 @@ export function pagesRead(s: State, id: TrackId, day: number) {
   if (!t) return 0;
   const N = t.khatam.days;
   let pages = 0;
+  void day;
   for (const d of t.done) { const [a, b] = portion(t.khatam, d); if (b >= a) pages += portionPages(a, b); }
-  if (day >= 1 && day <= N && !t.done.includes(day)) {
-    const checked = new Set(t.sessions[day] ?? []);
-    for (const x of sessionsFor(programmeOf(s, id), portion(t.khatam, day))) if (checked.has(x.index)) pages += x.pages;
+  // Séances cochées de tous les jours pas encore entièrement lus (retard compris), puis l'arrêt au milieu
+  // d'une séance (« Je me suis arrêtée à… ») : sinon le total ne correspondait pas à la page de reprise.
+  const prog = programmeOf(s, id);
+  const upTo = t.sessions[UPTO_KEY]?.[0] ?? null;
+  let first = true;
+  for (let d = 1; d <= N; d++) {
+    if (t.done.includes(d)) continue;
+    const checked = new Set(t.sessions[d] ?? []);
+    for (const x of sessionsFor(prog, portion(t.khatam, d))) {
+      if (checked.has(x.index)) { pages += x.pages; continue; }
+      if (first && upTo !== null && upTo >= x.a && upTo < x.b) pages += pagesBetween(x.a, upTo);
+      first = false;
+    }
   }
   return Math.min(Math.round(pages), TOTAL_PAGES);
 }
