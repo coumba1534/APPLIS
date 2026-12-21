@@ -6,7 +6,7 @@ import { BackPage } from './EdgeBack';
 import { takeGroupView, openPlain } from '../follow';
 import { TrackCard } from './Today';
 import { useEffect, useState } from 'preact/hooks';
-import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, requestKey, groupCrossesRamadan, groupEnd } from '../store';
+import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, groupWaiting, requestKey, groupCrossesRamadan, groupEnd } from '../store';
 import type { Gender, GroupSlot } from '../store';
 import { BUILT_IN, programmeById } from '../data/programmes';
 import { dayLabel } from '../data/khatam';
@@ -430,6 +430,10 @@ function GroupView({ slot }: { slot: GroupSlot }) {
   const [menu, setMenu] = useState<Member | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [dating, setDating] = useState(false);
+  // Au moins 2 pour commencer (21/12/2026) : seule le jour du début, le groupe attend la 2e personne.
+  const waiting = !isR && slot === 'group' && groupWaiting(s);
+  const alone = !isR && slot === 'group' && (g.memberCount ?? 2) < 2;
+  const someone = g.kind === 'guided' ? 'un membre' : g.gender === 'm' ? 'un frère' : 'une sœur';
 
   const counted = live.stats.length;
   const upToDate = isR
@@ -449,13 +453,15 @@ function GroupView({ slot }: { slot: GroupSlot }) {
       {isR ? <RamadanHead slot={slot} day={day} N={N} ended={ended} upToDate={upToDate} counted={counted} finished={live.stats.filter((x) => x.doneCount >= N).length} isAdmin={isAdmin} /> : (
       <div class="card group-head gr-hero">
         <div class="gr-hrow">
-          <h2 class="gr-big">{day === 0 ? 'Demain, bismillah' : day < 1 ? `Dans ${1 - day} jours` : day > N ? 'Période finie' : <>Jour {day} <span>sur {N}</span></>}</h2>
+          <h2 class="gr-big">{waiting ? 'En attente' : day === 0 ? 'Demain, bismillah' : day < 1 ? `Dans ${1 - day} jours` : day > N ? 'Période finie' : <>Jour {day} <span>sur {N}</span></>}</h2>
           {isAdmin && <span class="pill">{g.kind === 'guided' ? 'Vous encadrez' : 'Admin'}</span>}
         </div>
-        <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {day < 1 ? `commence le ${formatDate(g.khatam.start, false)}` : `jusqu'au ${formatDate(endDate(g.khatam), false)}`}</p>
+        {waiting ? <p class="note gr-wait">Il faut être au moins deux pour commencer. Le groupe commencera le jour où {someone} le rejoindra, pour {N} jours. Invitez vos proches avec le code ci-dessous.</p>
+          : <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {day < 1 ? `commence le ${formatDate(g.khatam.start, false)}` : `jusqu'au ${formatDate(endDate(g.khatam), false)}`}</p>}
+        {alone && !waiting && day < 1 && <p class="note gr-wait">Il faut être au moins deux pour commencer : si personne n'a rejoint le groupe d'ici là, il attendra {someone}.</p>}
         {isAdmin && !isR && !g.share && day < 1 && <button class="ghost wide gr-start" onClick={() => setDating(true)}>Changer la date de début</button>}
         {dating && <StartSheet start={g.khatam.start} days={N} onClose={() => setDating(false)} />}
-        {counted > 0 && day >= 1 && <>
+        {counted > 0 && day >= 1 && !waiting && <>
           <div class="gr-segs" aria-hidden="true">{live.stats.map((x) => <i class={x.doneCount >= Math.min(Math.max(day, 0), N) ? 'on' : ''} />)}</div>
           <p class="gr-segl"><b>{upToDate} sur {counted}</b> {upToDate > 1 ? 'sont' : 'est'} à jour aujourd'hui</p>
         </>}
@@ -466,7 +472,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         {!live.online && <p class="note">Hors connexion : la liste se mettra à jour au retour du réseau.</p>}
       </div>)}
 
-      {!isR && slot === 'group' && !groupPaused(s) && <div class="gr-mine"><TrackCard id="group" openReader={openPlain} onNewKhatam={() => {}} onGroup={() => {}} /></div>}
+      {!isR && slot === 'group' && !groupPaused(s) && !waiting && <div class="gr-mine"><TrackCard id="group" openReader={openPlain} onNewKhatam={() => {}} onGroup={() => {}} /></div>}
       {!isR && slot === 'group' && !ended && <MyRhythm />}
 
       {isAdmin && live.requests.length > 0 && (
@@ -496,7 +502,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         <p class="pg-lab">{g.kind === 'guided' && !isAdmin ? `Section ${g.section === 'f' ? 'Sœurs' : 'Frères'}` : 'Le groupe'} · {shown.length} membre{shown.length > 1 ? 's' : ''}</p>
         {shown.length === 0 && <p class="note">{live.online ? 'Personne pour le moment. Partagez le code pour inviter.' : 'Chargement…'}</p>}
         {shown.map((m) => {
-          const st = status(m.done?.length ?? 0, day, N, isR, m.done ?? []);
+          const st = status(m.done?.length ?? 0, waiting ? 0 : day, N, isR, m.done ?? []);
           const nd = m.done?.length ?? 0;
           const me = m.uid === live.me;
           return (

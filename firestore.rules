@@ -56,6 +56,14 @@ service cloud.firestore {
           && dayOf(resource.data.start) + duration.value(14, 'h') > request.time
           && dayOf(request.resource.data.start) + duration.value(14, 'h') > request.time
           && dayOf(request.resource.data.start) < request.time + duration.value(400, 'd'))
+        // Groupe de lecture resté seul après sa date de début (au moins 2 pour commencer, 21/12/2026) : en acceptant
+        // la 2e personne, l'administrateur fait commencer le groupe aujourd'hui (14 h de marge pour les fuseaux).
+        || (isAdmin(gid) && resource.data.get('share', false) == false && resource.data.get('purpose', 'reading') == 'reading'
+          && onlyChanged(['memberCount', 'start']) && resource.data.memberCount == 1 && request.resource.data.memberCount == 2
+          && isDay(request.resource.data.start)
+          && dayOf(request.resource.data.start) > dayOf(resource.data.start)
+          && dayOf(request.resource.data.start) + duration.value(14, 'h') > request.time
+          && dayOf(request.resource.data.start) < request.time + duration.value(14, 'h'))
         // Un membre qui s'en va : le nombre de membres baisse de 1.
         || (isMember(gid) && onlyChanged(['memberCount'])
           && request.resource.data.memberCount == resource.data.memberCount - 1)
@@ -65,9 +73,12 @@ service cloud.firestore {
           && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 365
           && request.resource.data.intent is string && request.resource.data.intent.size() <= 120
           && (request.resource.data.round == resource.data.round
-            || (request.resource.data.round == resource.data.round + 1 && request.resource.data.startedOn == null && request.resource.data.completedOn == null)))
+            || (request.resource.data.round == resource.data.round + 1 && request.resource.data.startedOn == null && request.resource.data.completedOn == null))
+          // Lancer : au moins 2 membres (21/12/2026).
+          && (request.resource.data.startedOn == resource.data.startedOn || request.resource.data.startedOn == null || resource.data.memberCount >= 2))
         // Khatm partagé, un membre : le khatm commence quand les 30 juz sont pris ; il se termine quand les 30 sont lus.
         || (isMember(gid) && resource.data.get('share', false) == true && resource.data.startedOn == null
+          && resource.data.memberCount >= 2
           && onlyChanged(['startedOn', 'deadline', 'lateFrom']))
         || (isMember(gid) && resource.data.get('share', false) == true && resource.data.startedOn != null && resource.data.completedOn == null
           && onlyChanged(['completedOn']));

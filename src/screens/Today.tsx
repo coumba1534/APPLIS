@@ -4,7 +4,7 @@ import type { Choice } from './NewKhatam';
 import { loadArabic, loadFrench } from '../data/quran';
 import { isAllah, isRabb } from '../data/divine';
 import { timeFor } from '../device';
-import { groupPaused } from '../store';
+import { groupPaused, groupWaiting } from '../store';
 import { prolongKhatam, endKhatamHere, manualPause, resumePausedKhatam, resumeAbs } from '../store';
 import { daysBetween, rewindTo } from '../store';
 import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
@@ -896,9 +896,10 @@ function GroupToday({ onGroup }: { onGroup: () => void }) {
   const N = k.days;
   const day = currentDay(s, 'group');
   const go = () => { wantGroupView('group'); onGroup(); };
-  const head = <div class="row"><span class="ts-lab">{day >= 1 && day <= N ? `Groupe · Jour ${day} sur ${N}` : 'Groupe de lecture'}</span><span class="pill">{g.name}</span></div>;
+  const head = <div class="row"><span class="ts-lab">{day >= 1 && day <= N && !groupWaiting(s) ? `Groupe · Jour ${day} sur ${N}` : 'Groupe de lecture'}</span><span class="pill">{g.name}</span></div>;
   let main = '', sub = '', pct: number | null = null;
-  if (day < 1) { main = day === 0 ? 'Le khatm du groupe commence demain' : `Le khatm du groupe commence dans ${1 - day} jours`; sub = `Le ${formatDate(k.start)}, in shaa Allah`; }
+  if (groupWaiting(s)) { main = 'Le groupe attend un 2e membre'; sub = `Il commencera le jour où ${g.kind === 'guided' ? 'un membre' : g.gender === 'm' ? 'un frère' : 'une sœur'} le rejoindra`; }
+  else if (day < 1) { main = day === 0 ? 'Le khatm du groupe commence demain' : `Le khatm du groupe commence dans ${1 - day} jours`; sub = `Le ${formatDate(k.start)}, in shaa Allah`; }
   else if (k.finishedOn || t!.done.length >= N) { main = 'Khatm du groupe terminé, machallah ✓'; }
   else {
     const cur = Math.min(day, N);

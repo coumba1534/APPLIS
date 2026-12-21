@@ -182,7 +182,8 @@ export function buildSchedule(s: State = getState()): Item[] {
     const inRamadan = date >= rStart && date <= addDays(rStart, RAMADAN_KHATAM_DAYS - 1);
     if (s.ramadan && inRamadan) dayItems(s, 'ramadan', date, daysBetween(s.ramadan.khatam.start, date) + 1, items);
     else if (s.khatam && !personalPausedOn(s, date)) dayItems(s, 'personal', date, pDay, items);
-    if (s.group) {
+    // Groupe de lecture : pas de rappels tant qu'il n'y a pas 2 membres (il ne commence qu'avec la 2e personne).
+    if (s.group && !(s.group.purpose === 'reading' && (s.group.memberCount ?? 2) < 2)) {
       const gDay = daysBetween(s.group.khatam.start, date) + 1;
       if (!(date >= rStart && date <= rEnd)) dayItems(s, 'group', date, gDay, items);
     }

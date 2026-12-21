@@ -72,7 +72,8 @@ export async function takeJuz(count: number): Promise<number[]> {
     const got = free.slice(0, Math.max(1, count));
     if (!got.length) throw new Error('complet');
     for (const n of got) tx.set(fs.doc(db, 'groups', g.id, 'juz', String(n)), { owner: uid, name: myName(), done: false, passed: false, passedBy: '', passedName: '', passedAt: null, alerted: false });
-    const starts = !gd.startedOn && free.length === got.length;
+    // Au moins 2 membres pour commencer (21/12/2026).
+    const starts = !gd.startedOn && free.length === got.length && Number(gd.memberCount ?? 0) >= 2;
     if (starts) tx.update(gref, await startFields(Number(gd.days)));
     return { got, starts, before: !gd.startedOn };
   });
@@ -108,7 +109,7 @@ export async function setMyCount(count: number) {
     }
     const others = snaps.filter((d) => d.exists() && ((d.data().owner && d.data().owner !== uid) || d.data().passed)).length;
     const kept = mine.filter((n) => n < first + want).length;
-    const starts = others + kept + added >= 30;
+    const starts = others + kept + added >= 30 && Number(gd.memberCount ?? 0) >= 2;
     if (starts) tx.update(gref, await startFields(Number(gd.days)));
     return { starts, now: now.sort((a, b) => a - b), changed: now.length !== mine.length };
   });
@@ -129,9 +130,19 @@ export async function giveBackAll() {
 /** L'admin lance le khatm sans attendre que les 30 juz soient pris (les juz libres restent à prendre). */
 export async function launchNow() {
   const g = sg();
+  if ((g.memberCount ?? 2) < 2) throw new Error('seule');
   const { db, fs } = await fb();
   await fs.updateDoc(fs.doc(db, 'groups', g.id), await startFields(g.khatam.days));
   await send('launched');
+}
+
+/** Une 2e personne vient d'être acceptée : si les 30 juz étaient déjà pris, le khatm commence maintenant. */
+export async function startIfFull() {
+  const g = sg();
+  if (g.share?.startedOn) return;
+  const juz = lives.sgroup.juz;
+  if (juz.filter((j) => j.owner || j.passed).length < 30) return;
+  await launchNow();
 }
 
 /** « J'ai lu mon juz » (ou annuler). Le dernier juz lu termine le khatm du groupe. */

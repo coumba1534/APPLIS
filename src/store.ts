@@ -109,6 +109,8 @@ export interface GroupState {
   sessions: Record<string, number[]>;
   catchPlan: CatchPlan | null;
   joinedOn: string;
+  /** Nombre de membres (copie du groupe en ligne) : il faut être au moins 2 pour commencer (21/12/2026). */
+  memberCount?: number;
   /** Khatm partagé (les 30 juz répartis entre les membres) : copie locale de ce qui est dans Firestore. */
   share?: SharedInfo;
 }
@@ -451,6 +453,16 @@ export const groupEnd = (start: string, days: number) => {
   return groupCrossesRamadan(start, days) ? addDays(plain, ramadanDaysBetween(start, ramadanEnd())) : plain;
 };
 /** Vrai si le khatm du groupe est en pause aujourd'hui (Ramadan). */
+/**
+ * Groupe de lecture en attente (21/12/2026, à sa demande : au moins 2 membres pour commencer) : la date de début
+ * est arrivée mais personne n'a encore rejoint. Il commence le jour où la 2e personne est acceptée (`acceptRequest`).
+ * Un groupe déjà commencé seul (avant cette règle, avec des parts lues) continue.
+ */
+export function groupWaiting(s: State = state) {
+  const g = s.group;
+  return !!g && g.purpose === 'reading' && !g.share && (g.memberCount ?? 2) < 2 && todayISO() >= g.khatam.start && !g.done.length;
+}
+
 export function groupPaused(s: State = state) {
   const t = todayISO();
   return !!s.group && t >= s.group.khatam.start && t >= ramadanStart() && t <= ramadanEnd();

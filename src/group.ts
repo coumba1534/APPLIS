@@ -94,7 +94,7 @@ function localGroup(info: GroupInfo, role: 'admin' | 'member', section: Gender, 
     adminUid: info.adminUid, adminName: info.adminName, programmeId: info.programmeId,
     myProgramme: role === 'admin' ? info.programmeId : undefined,
     khatam: { id: `groupe-${info.id}`, kind: 'group', name: info.name, start: info.start, days: info.days },
-    done: [], sessions: {}, catchPlan: null, joinedOn, share: shareOf(info),
+    done: [], sessions: {}, catchPlan: null, joinedOn, share: shareOf(info), memberCount: info.memberCount,
   };
 }
 
@@ -215,17 +215,28 @@ export async function acceptRequest(slot: GroupSlot, reqUid: string, req: { name
   const g = getState()[slot];
   if (!g || g.role !== 'admin') return;
   const { db, fs } = await fb();
-  await fs.runTransaction(db, async (tx) => {
+  const today = todayISO();
+  const run = (allowRestart: boolean) => fs.runTransaction(db, async (tx) => {
     const gref = fs.doc(db, 'groups', g.id);
     const snap = await tx.get(gref);
-    const count = Number(snap.data()?.memberCount ?? 0);
+    const gd = snap.data();
+    const count = Number(gd?.memberCount ?? 0);
     if (count >= MAX_MEMBERS[g.kind]) throw new Error('complet');
+    // Au moins 2 pour commencer (21/12/2026) : un groupe de lecture resté seul après sa date de début
+    // commence aujourd'hui, avec la 2e personne (même durée). Sauf s'il avait déjà commencé seul (parts lues).
+    const restart = allowRestart && count === 1 && gd?.purpose === 'reading' && gd?.share !== true && String(gd?.start) < today && !g.done.length;
     tx.set(fs.doc(db, 'groups', g.id, 'members', reqUid), { name: req.name, gender: req.gender, section: req.gender, role: 'member', joinedOn: todayISO(), done: [], sessions: {} });
     tx.set(fs.doc(db, 'groups', g.id, 'stats', reqUid), { section: req.gender, doneCount: 0, done: [] });
     tx.delete(fs.doc(db, 'groups', g.id, 'requests', reqUid));
-    tx.update(gref, { memberCount: count + 1 });
+    tx.update(gref, restart ? { memberCount: count + 1, start: today } : { memberCount: count + 1 });
+    return { restart, count: count + 1 };
   });
+  // Règles en ligne pas encore à jour : on accepte quand même, sans changer la date.
+  const res = await run(true).catch((e) => ((e as { code?: string }).code === 'permission-denied' ? run(false) : Promise.reject(e)));
+  const cur = getState()[slot];
+  if (cur?.id === g.id) update({ [slot]: { ...cur, memberCount: res.count, khatam: res.restart ? { ...cur.khatam, start: today } : cur.khatam } } as Partial<State>);
   await notifyMember(reqUid, 'accepted', g);
+  if (slot === 'sgroup' && res.count === 2) { try { const { startIfFull } = await import('./shared'); await startIfFull(); } catch { /* l'admin pourra le lancer */ } }
 }
 
 export async function refuseRequest(slot: GroupSlot, reqUid: string) {
@@ -422,7 +433,7 @@ async function sync() {
         const cur = getState()[slot];
         if (!cur || cur.id !== g.id) return;
         const role = info.adminUid === uid ? 'admin' : 'member';
-        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, khatam: { ...cur.khatam, name: info.name, start: info.start, days: info.days }, share: shareOf(info, cur.share) } } as Partial<State>);
+        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, memberCount: info.memberCount, khatam: { ...cur.khatam, name: info.name, start: info.start, days: info.days }, share: shareOf(info, cur.share) } } as Partial<State>);
       }));
       // Khatm partagé : les 30 juz, en direct ; on garde aussi ses propres juz sur le téléphone (rappels, Aujourd'hui).
       if (slot === 'sgroup') {

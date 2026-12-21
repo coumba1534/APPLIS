@@ -78,7 +78,7 @@ export function SharedView() {
             <h2 class="gr-big">{f.started ? f.read : 30 - f.free.length} juz <span>{f.started ? 'lus' : 'pris'} sur 30</span></h2>
             <p class="note">{f.started
               ? (end && f.today > end ? `Le délai est passé (${formatDate(end, false)})` : end === f.today ? "Dernier jour aujourd'hui" : `Jusqu'au ${formatDate(end!, false)}`)
-              : `Le khatm commence quand les 30 juz sont pris${isAdmin ? ', ou quand vous le lancez' : ''}.`}{f.free.length ? ` · ${f.free.length} juz libre${f.free.length > 1 ? 's' : ''}` : ''}</p>
+              : (g.memberCount ?? 2) < 2 ? 'Le khatm commencera dès que vous serez au moins deux.' : `Le khatm commence quand les 30 juz sont pris${isAdmin ? ', ou quand vous le lancez' : ''}.`}{f.free.length ? ` · ${f.free.length} juz libre${f.free.length > 1 ? 's' : ''}` : ''}</p>
           </div>
           <SharedRing n={f.started ? f.read : 30 - f.free.length} />
         </div>
@@ -121,8 +121,10 @@ export function SharedView() {
       {isAdmin && !f.started && (
         <div class="card">
           <h3>Lancer le khatm</h3>
-          <p class="note">Il commence tout seul quand les 30 juz sont pris. Vous pouvez aussi le lancer maintenant : {f.free.length > 0 ? `les ${f.free.length} juz libre${f.free.length > 1 ? 's' : ''} pourront encore être pris pendant le khatm, ` : ''}chacun aura {plural(g.khatam.days, 'jour')} pour lire.</p>
-          <button class="ghost" onClick={async () => { try { await launchNow(); toast('Le khatm commence. Bismillah !'); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); } }}>Lancer le khatm maintenant</button>
+          {(g.memberCount ?? 2) < 2
+            ? <p class="note gr-wait">Il faut être au moins deux pour lancer le khatm : invitez vos proches avec le code ci-dessous. {f.free.length === 0 ? 'Les 30 juz sont pris : le khatm commencera dès que quelqu\'un vous rejoindra.' : 'Ensuite, il commencera tout seul quand les 30 juz seront pris, ou quand vous le lancerez.'}</p>
+            : <><p class="note">Il commence tout seul quand les 30 juz sont pris. Vous pouvez aussi le lancer maintenant : {f.free.length > 0 ? `les ${f.free.length} juz libre${f.free.length > 1 ? 's' : ''} pourront encore être pris pendant le khatm, ` : ''}chacun aura {plural(g.khatam.days, 'jour')} pour lire.</p>
+            <button class="ghost" onClick={async () => { try { await launchNow(); toast('Le khatm commence. Bismillah !'); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); } }}>Lancer le khatm maintenant</button></>}
         </div>
       )}
 
