@@ -28,6 +28,14 @@ const juzList = (ns: number[]) => {
   if (contiguous) return `juz ${ns[0]} à ${ns[ns.length - 1]}`;
   return `juz ${ns.slice(0, -1).join(', ')} et ${ns[ns.length - 1]}`;
 };
+/** Bouton de « Rendre ou ajouter des juz » : dit exactement ce qui va changer. */
+const changeLabel = (mine: number[], w: number) => {
+  const n = mine.length;
+  if (w === n) return 'Choisissez combien en garder';
+  const ns = w < n ? mine.slice(w) : Array.from({ length: w - n }, (_, i) => mine[n - 1] + 1 + i);
+  const list = ns.length === 1 ? `le juz ${ns[0]}` : `les juz ${ns.slice(0, -1).join(', ')} et ${ns[ns.length - 1]}`;
+  return `${w < n ? 'Rendre' : 'Prendre'} ${list}`;
+};
 const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`;
 const err = (e: unknown, fallback: string) => {
   const m = (e as Error)?.message;
@@ -248,16 +256,16 @@ export function MyJuz({ f, onRead }: { f: Facts; onRead?: (n: number) => void })
     if (!editing) return (
       <div class="card my-juz">
         <h3>Vos juz : {juzList(f.mine).replace('juz ', '')}</h3>
-        <p class="note">Pris dans l'ordre, à la suite de ceux des autres. Vous pouvez les modifier jusqu'au début du khatm.</p>
-        <button class="ghost" onClick={() => { setWant(n); setEditing(true); }}>Modifier</button>
+        <p class="note">Pris dans l'ordre, à la suite de ceux des autres. Jusqu'au début du khatm, vous pouvez en rendre ou en ajouter.</p>
+        <button class="ghost" onClick={() => { setWant(n); setEditing(true); }}>Rendre ou ajouter des juz</button>
       </div>
     );
     return (
       <div class="card my-juz">
-        <h3>Combien de juz gardez-vous ?</h3>
+        <h3>Rendre ou ajouter des juz</h3>
         <Stepper value={w} min={1} max={max} onChange={setWant} label={juzList(ALL.slice(f.mine[0] - 1, f.mine[0] - 1 + w))} />
         <p class="note">{blocked ? `Le juz ${blocked} est déjà pris par ${f.get(blocked)?.name || 'un autre membre'} : vous ne pouvez pas en prendre plus à la suite.` : 'En moins : vos derniers juz redeviennent libres. En plus : vous prenez ceux qui suivent.'}</p>
-        <button class="btn" disabled={busy} onClick={() => run(async () => { await setMyCount(w); setEditing(false); }, 'Impossible pour le moment : vérifiez la connexion.')}>Valider : {juzList(ALL.slice(f.mine[0] - 1, f.mine[0] - 1 + w))}</button>
+        <button class="btn" disabled={busy || w === n} onClick={() => run(async () => { await setMyCount(w); setEditing(false); toast(w < n ? 'Juz rendus' : 'Juz ajoutés'); }, 'Impossible pour le moment : vérifiez la connexion.')}>{changeLabel(f.mine, w)}</button>
         <button class="ghost" onClick={() => setEditing(false)}>Annuler</button>
         <button class="link danger-link" disabled={busy} onClick={() => setGiving(true)}>Rendre tous mes juz</button>
         {giving && (
