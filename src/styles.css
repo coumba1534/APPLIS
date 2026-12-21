@@ -1547,3 +1547,9 @@ body > .bs-backdrop { z-index: 20 }
 .reinstall .ri-ok { color: var(--teal); font-weight: 700 }
 .reinstall .ri-warn { color: var(--saffron, #8A6A3A); font-weight: 700 }
 .reinstall .ri-steps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink); font-size: 15px; line-height: 1.45 }
+
+/* Signaler un problème (Réglages) */
+.st-report textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; padding: 12px; font: inherit; font-size: 16px; background: var(--bg); color: var(--ink); resize: vertical; min-height: 140px }
+.st-report b { font-size: 17px }
+.gr-min { background: var(--td-card, var(--surface)); border: 1px dashed #C9A24A; border-radius: 14px; padding: 10px 12px }
+.gw-min { color: #F3DFA8; font-size: 14.5px; line-height: 1.45; margin: 4px 8px 12px; text-align: center }

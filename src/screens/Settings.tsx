@@ -21,7 +21,7 @@ import { emailVerified, resendVerification, resetPassword, ACCOUNT_ERRORS } from
 import { LogOutSheet, DeleteAccountSheet } from './AccountPage';
 import { streak, pagesRead } from './Today';
 
-type View = 'main' | 'account' | 'times' | 'sources' | 'privacy';
+type View = 'main' | 'account' | 'times' | 'sources' | 'privacy' | 'report';
 
 const P: Record<string, string> = {
   bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
@@ -35,6 +35,7 @@ const P: Record<string, string> = {
   key: 'M8 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 11l8.5-8.5M16 6l2.5 2.5M14 8l2 2',
   out: 'M14 4.5h4.5v15H14M10 8l-4 4 4 4M6 12h9',
   trash: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13',
+  flag: 'M5.5 21V4.5M5.5 5h11l-2 4 2 4h-11',
   aa: 'M3.5 18 8 6l4.5 12M5.2 13.8h5.6M15 12.6a3 3 0 0 1 5 .9V18m0-2.6c-.4 1.6-1.4 2.6-2.9 2.6-1.3 0-2.1-.8-2.1-1.8 0-1.4 1.3-2 3.3-2H20',
 };
 const Icon = ({ k }: { k: string }) => (
@@ -123,6 +124,44 @@ function AccountView() {
   );
 }
 
+/** « Signaler un problème » : texte libre, envoyé avec quelques informations pour comprendre (src/report.ts). */
+function ReportView({ onDone }: { onDone: () => void }) {
+  const s = useStore();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const ok = text.trim().length >= 3;
+  const send = async () => {
+    setBusy(true);
+    try {
+      const { sendReport } = await import('../report');
+      await sendReport(text);
+      setSent(true);
+    } catch (e) {
+      toast((e as Error)?.message === 'offline' ? "Pas de connexion : le message n'est pas parti. Réessayez plus tard." : "Le message n'est pas parti. Réessayez dans un instant.");
+    }
+    setBusy(false);
+  };
+  if (sent) return (
+    <div class="st-box pad st-report">
+      <b>Merci, message bien reçu 🤍</b>
+      <p class="note">{s.accountEmail ? `Si besoin, nous vous répondrons à ${s.accountEmail}.` : 'Il nous aide à améliorer l\'appli.'}</p>
+      <button class="btn" onClick={onDone}>Revenir aux réglages</button>
+    </div>
+  );
+  return (
+    <>
+      <p class="st-intro">Dites-nous ce qui s'est passé : sur quel écran, ce que vous avez touché, ce que vous attendiez.</p>
+      <div class="st-box pad st-report">
+        <textarea rows={7} maxLength={3000} placeholder="Par exemple : en touchant « J'ai lu ce juz », rien ne se passe…" value={text}
+          onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} aria-label="Votre message" />
+        <p class="note">Envoyé avec : votre prénom{s.accountEmail ? ', l\'e-mail de votre compte (pour vous répondre)' : ''}, la version de l'appli, le modèle de téléphone et l'état de votre lecture (jour, groupes). Rien d'autre.</p>
+        <button class="btn" disabled={!ok || busy} onClick={send}>{busy ? 'Un instant…' : 'Envoyer'}</button>
+      </div>
+    </>
+  );
+}
+
 /** Confidentialité : même texte que la page publique public/confidentialite.html. */
 function PrivacyView() {
   const [html, setHtml] = useState('');
@@ -167,7 +206,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
   // Glisser depuis le bord gauche pour revenir, comme sur iPhone (sur cette page seulement, pas sur toute l'appli).
   const { inner, handlers } = useEdgeBack(back);
-  const titles: Record<View, string> = { main: 'Réglages', account: 'Mon compte', times: 'Heures des séances', sources: 'Sources du texte', privacy: 'Confidentialité' };
+  const titles: Record<View, string> = { main: 'Réglages', account: 'Mon compte', times: 'Heures des séances', sources: 'Sources du texte', privacy: 'Confidentialité', report: 'Signaler un problème' };
 
   let reminders: ComponentChildren;
   if (!notificationsSupported()) {
@@ -240,6 +279,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
             <div class="st-sec">À propos</div>
             <div class="st-box">
+              <Row icon="flag" tone="o" title="Signaler un problème" sub="Une erreur, quelque chose d'étrange : dites-le-nous" onClick={() => setView('report')} end={<Chev />} />
               <Row icon="book" tone="o" title="Sources du texte" sub="Mushaf de Médine, traduction Hamidullah" onClick={() => setView('sources')} end={<Chev />} />
               <Row icon="shield" tone="o" title="Confidentialité" sub="Ce que l'appli garde, et où" onClick={() => setView('privacy')} end={<Chev />} />
             </div>
@@ -250,6 +290,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
         {view === 'account' && <AccountView />}
         {view === 'privacy' && <PrivacyView />}
+        {view === 'report' && <ReportView onDone={() => setView('main')} />}
 
         {view === 'times' && (
           <>

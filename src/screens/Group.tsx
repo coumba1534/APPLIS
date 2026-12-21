@@ -258,6 +258,7 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
         <p class="note ramadan-cross">🌙 Ce khatm croise le Ramadan (estimé du {formatDate(ramadanStart(), false)} au {formatDate(ramadanEnd(), false)}). Pendant le mois, seuls les groupes du Ramadan (29 jours) sont possibles : le groupe fera une pause, puis reprendra après l'Aïd. Il se terminera donc vers le <b>{formatDate(groupEnd(start, days), false)}</b> au lieu du {formatDate(addDays(start, days - 1), false)}.</p>
       )}
       </>)}
+      {!isR && <p class="note gr-min">👥 <b>Il faut être au moins deux pour commencer.</b> Une fois le groupe créé, partagez son code à vos proches.</p>}
       <button class="btn" disabled={!valid || busy} onClick={submit}>{busy ? 'Création…' : kind === 'guided' ? 'Créer le groupe encadré' : 'Créer le groupe'}</button>
     </div>
     </BackPage>
@@ -732,6 +733,11 @@ function GroupWelcome({ slot }: { slot: GroupSlot }) {
           : isR
           ? `Ensemble pour le khatm du ${ramadanName()} : le Coran en entier en ${RAMADAN_KHATAM_DAYS} nuits, à partir du ${formatDate(ramadanStart())}, chacun à son rythme.`
           : `Ensemble pour un khatm de ${g.khatam.days} jours, à partir du ${formatDate(g.khatam.start)}.`}</p>
+        {creator && !isR && (
+          <p class="gw-min">{isS
+            ? 'Il faut être au moins deux pour lancer le khatm : invitez vos proches dès maintenant.'
+            : `Il faut être au moins deux pour commencer : si personne ne vous a rejoint${g.khatam.start > todayISO() ? ` d'ici le ${formatDate(g.khatam.start)}` : ''}, le groupe attendra. Invitez vos proches dès maintenant.`}</p>
+        )}
         {creator && (
           <div class="gw-code"><small>Code du groupe</small><b>{g.code}</b></div>
         )}

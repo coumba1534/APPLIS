@@ -118,6 +118,7 @@ try {
 
     await page.getByRole('button', { name: 'Réglages' }).click();
     check('Réglages : la page s\'ouvre', await page.locator('.st').first().isVisible({ timeout: 5000 }).catch(() => false));
+    check('Réglages : « Signaler un problème » est là', await page.getByRole('button', { name: /Signaler un problème/ }).isVisible().catch(() => false));
 
     check('Onglets et réglages : aucune erreur', errors.length === 0, errors[0]);
 
