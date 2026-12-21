@@ -70,9 +70,11 @@ export function Group() {
   useEffect(() => { if (order.join() !== (s.slotOrder ?? []).join()) update({ slotOrder: order }); }, [order.join()]);
 
   // Ouverture festive d'un groupe tout juste créé ou rejoint.
+  // Création d'un groupe de lecture ou d'un khatm partagé (21/12/2026) : plus d'écran vert, on arrive dans le groupe
+  // (bandeau « Votre groupe est prêt » + carte « Prochaine étape »). L'écran vert reste pour le Ramadan et pour qui rejoint.
   if (s.rgroup && !s.rgroup.welcomed) return <GroupWelcome slot="rgroup" />;
-  if (s.group && !s.group.welcomed) return <GroupWelcome slot="group" />;
-  if (s.sgroup && !s.sgroup.welcomed) return <GroupWelcome slot="sgroup" />;
+  if (s.group && !s.group.welcomed && s.group.role !== 'admin') return <GroupWelcome slot="group" />;
+  if (s.sgroup && !s.sgroup.welcomed && s.sgroup.role !== 'admin') return <GroupWelcome slot="sgroup" />;
   if (!s.gender) {
     return (
       <div class="card">
@@ -449,17 +451,22 @@ function GroupView({ slot }: { slot: GroupSlot }) {
     ? `Assalamou alaykoum ! Faisons notre khatm du Ramadan ensemble avec « ${g.name} » : le Coran en entier en ${N} nuits, à partir du ${formatDate(ramadanStart())}.`
     : `Assalamou alaykoum ! Je lance un khatm du Coran avec « ${g.name} » : ${N} jours, à partir du ${formatDate(g.khatam.start)}.`, g.code);
 
+  const nextStep = !isR && isAdmin && alone && !ended;
   return (
     <>
+      {!isR && isAdmin && !g.welcomed && <CreatedHero slot={slot} sub={`Khatm de ${N} jours · à partir du ${formatDate(g.khatam.start)}`} />}
+      {nextStep && <NextStep slot={slot} code={g.code} onShare={share} note={waiting
+        ? `Le groupe commencera le jour où ${someone} le rejoindra, pour ${N} jours.`
+        : `Le groupe commencera le ${formatDate(g.khatam.start)} si quelqu'un vous a rejoint d'ici là, sinon le jour de son arrivée.`} />}
       {isR ? <RamadanHead slot={slot} day={day} N={N} ended={ended} upToDate={upToDate} counted={counted} finished={live.stats.filter((x) => x.doneCount >= N).length} isAdmin={isAdmin} /> : (
       <div class="card group-head gr-hero">
         <div class="gr-hrow">
           <h2 class="gr-big">{waiting ? 'En attente' : day === 0 ? 'Demain, bismillah' : day < 1 ? `Dans ${1 - day} jours` : day > N ? 'Période finie' : <>Jour {day} <span>sur {N}</span></>}</h2>
           {isAdmin && <span class="pill">{g.kind === 'guided' ? 'Vous encadrez' : 'Admin'}</span>}
         </div>
-        {waiting ? <p class="note gr-wait">Il faut être au moins deux pour commencer. Le groupe commencera le jour où {someone} le rejoindra, pour {N} jours. Invitez vos proches avec le code ci-dessous.</p>
+        {waiting && !nextStep ? <p class="note gr-wait">Il faut être au moins deux pour commencer. Le groupe commencera le jour où {someone} le rejoindra, pour {N} jours. Invitez vos proches avec le code ci-dessous.</p>
           : <p class="note">{kindLabel(g.kind, g.gender, g.adminName)} · {day < 1 ? `commence le ${formatDate(g.khatam.start, false)}` : `jusqu'au ${formatDate(endDate(g.khatam), false)}`}</p>}
-        {alone && !waiting && day < 1 && <p class="note gr-wait">Il faut être au moins deux pour commencer : si personne n'a rejoint le groupe d'ici là, il attendra {someone}.</p>}
+        {alone && !waiting && !nextStep && day < 1 && <p class="note gr-wait">Il faut être au moins deux pour commencer : si personne n'a rejoint le groupe d'ici là, il attendra {someone}.</p>}
         {isAdmin && !isR && !g.share && day < 1 && <button class="ghost wide gr-start" onClick={() => setDating(true)}>Changer la date de début</button>}
         {dating && <StartSheet start={g.khatam.start} days={N} onClose={() => setDating(false)} />}
         {counted > 0 && day >= 1 && !waiting && <>
@@ -523,7 +530,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         })}
       </div>
 
-      {!ended && <div class="card invite-card">
+      {!ended && !nextStep && <div class="card invite-card">
         <p class="pg-lab">Inviter</p>
         <InviteCode code={g.code} onShare={share} />
         <p class="note">{isAdmin ? 'Vous recevrez une demande à accepter pour chaque personne.' : "L'administrateur accepte chaque nouvelle personne."} {g.kind === 'guided' ? `${MAX_MEMBERS.guided} membres au plus.` : `Groupe de ${sectionWord(g.gender ?? 'f')}, ${MAX_MEMBERS.classic} membres au plus.`}</p>
@@ -551,6 +558,48 @@ function GroupView({ slot }: { slot: GroupSlot }) {
     </>
   );
 }
+
+/**
+ * Haut de l'onglet Groupe juste après la création (21/12/2026, maquette https://claude.ai/artifact/1qaRW1tQasUAuEUvgVpCF2,
+ * C + haut de A) : médaille, « Votre groupe est prêt », nom. Affiché jusqu'à ce qu'on quitte l'onglet ou qu'on invite.
+ */
+export function CreatedHero({ slot, sub }: { slot: GroupSlot; sub: string }) {
+  const s = useStore();
+  const g = s[slot]!;
+  useEffect(() => () => markWelcomed(slot), []);
+  return (
+    <div class="gr-made">
+      <span class="gr-medal" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+      <small>Votre groupe est prêt</small>
+      <h2>{g.name}</h2>
+      <p>{sub}</p>
+    </div>
+  );
+}
+const markWelcomed = (slot: GroupSlot) => update((st) => { const cur = st[slot]; return cur && !cur.welcomed ? { [slot]: { ...cur, welcomed: true } } : {}; });
+
+/** « Prochaine étape » : tant que l'admin est seule, inviter une première personne (au moins deux pour commencer). */
+export function NextStep({ slot, code, onShare, note }: { slot: GroupSlot; code: string; onShare: () => void; note: string }) {
+  const s = useStore();
+  const g = s[slot]!;
+  const who = g.kind === 'guided' ? 'une première personne' : g.gender === 'm' ? 'un premier frère' : 'une première sœur';
+  return (
+    <div class="card gr-next">
+      <p class="pg-lab">Prochaine étape</p>
+      <div class="gr-nrow">
+        <span class="gr-pair" aria-hidden="true"><i style={{ background: colorOf(getStateUid(g)) }}>{(s.name || '?').slice(0, 1).toUpperCase()}</i><i class="q">?</i></span>
+        <span><b>Invitez {who}</b><small>Il faut être au moins deux pour commencer</small></span>
+      </div>
+      <div class="gr-ncode">{code}</div>
+      <button class="btn teal gr-nshare" onClick={() => { markWelcomed(slot); onShare(); }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
+        Inviter mes proches
+      </button>
+      <p class="note">{note} Cette carte disparaît dès la première arrivée.</p>
+    </div>
+  );
+}
+const getStateUid = (g: { adminUid?: string; id: string }) => g.adminUid ?? g.id;
 
 /** Code d'invitation en grand, avec le bouton de partage à côté (17/12/2026). */
 export function InviteCode({ code, onShare }: { code: string; onShare: () => void }) {
@@ -733,11 +782,6 @@ function GroupWelcome({ slot }: { slot: GroupSlot }) {
           : isR
           ? `Ensemble pour le khatm du ${ramadanName()} : le Coran en entier en ${RAMADAN_KHATAM_DAYS} nuits, à partir du ${formatDate(ramadanStart())}, chacun à son rythme.`
           : `Ensemble pour un khatm de ${g.khatam.days} jours, à partir du ${formatDate(g.khatam.start)}.`}</p>
-        {creator && !isR && (
-          <p class="gw-min">{isS
-            ? 'Il faut être au moins deux pour lancer le khatm : invitez vos proches dès maintenant.'
-            : `Il faut être au moins deux pour commencer : si personne ne vous a rejoint${g.khatam.start > todayISO() ? ` d'ici le ${formatDate(g.khatam.start)}` : ''}, le groupe attendra. Invitez vos proches dès maintenant.`}</p>
-        )}
         {creator && (
           <div class="gw-code"><small>Code du groupe</small><b>{g.code}</b></div>
         )}

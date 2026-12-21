@@ -1552,8 +1552,25 @@ body > .bs-backdrop { z-index: 20 }
 .st-report textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; padding: 12px; font: inherit; font-size: 16px; background: var(--bg); color: var(--ink); resize: vertical; min-height: 140px }
 .st-report b { font-size: 17px }
 .gr-min { background: var(--td-card, var(--surface)); border: 1px dashed #C9A24A; border-radius: 14px; padding: 10px 12px }
-.gw-min { color: #F3DFA8; font-size: 14.5px; line-height: 1.45; margin: 4px 8px 12px; text-align: center }
 /* Où vous êtes-vous arrêtée ? (suivi des groupes) */
 .fa-step { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center; text-align: center }
 .fa-step button { height: 52px; font-size: 22px; font-weight: 700 }
 .fa-step b { font: 800 26px var(--display) }
+
+/* Groupe juste créé (21/12/2026) : bandeau « Votre groupe est prêt » + carte « Prochaine étape » */
+.gr-made { text-align: center; padding: 0 16px 8px }
+.gr-medal { width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #DCEAE5; color: #1F4D44; border: 2px solid #D9B26A; margin-bottom: 8px; animation: gr-pop .45s cubic-bezier(.2,1.4,.4,1) both }
+@keyframes gr-pop { from { transform: scale(.6); opacity: 0 } }
+.gr-made small { display: block; color: #B08A3E; font-weight: 700; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase }
+.gr-made h2 { margin: 2px 0 2px; font-size: 22px; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 700 }
+.gr-made p { margin: 0; color: var(--muted); font-size: 14.5px }
+.gr-next { border: 1.5px solid #D9B26A }
+.gr-nrow { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px }
+.gr-nrow b { display: block; font-size: 17px }
+.gr-nrow small { color: var(--muted); font-size: 14px }
+.gr-pair { display: flex; flex: none }
+.gr-pair i { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-style: normal; font-weight: 700; font-size: 17px; border: 2px solid var(--card, #fff) }
+.gr-pair i.q { background: transparent; color: #B08A3E; border: 2px dashed #D9B26A; margin-left: -10px }
+.gr-ncode { font-size: 30px; font-weight: 800; letter-spacing: .22em; text-align: center; padding: 12px 0 10px 0.22em; border: 2px dashed #D9B26A; border-radius: 14px; margin-bottom: 12px; font-variant-numeric: tabular-nums }
+.gr-nshare { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px }
+.gr-next .note { margin: 10px 0 0 }

@@ -11,7 +11,7 @@ import {
 import { ramadanEnd, ramadanStart } from '../config';
 import { toast } from '../ui';
 import { StarBurst } from './RamadanArt';
-import { shareInvite, colorOf, InviteCode } from './Group';
+import { shareInvite, colorOf, InviteCode, CreatedHero, NextStep } from './Group';
 import { APP_NAME } from '../brand';
 import { readFollowing, progressIn, juzKey } from '../follow';
 import { juzVerses, pageOf, posOf, SURAHS } from '../data/quran';
@@ -76,9 +76,14 @@ export function SharedView() {
   if (f.sh.completedOn) return <SharedEnd />;
   const invite = () => shareInvite(`Assalamou alaykoum ! Partageons-nous le Coran avec « ${g.name} » : chacun prend quelques juz, et on fait un khatm ensemble.${f.sh.intent ? ` Intention : ${f.sh.intent}.` : ''}`, g.code);
   const end = f.sh.deadline;
+  const nextStep = isAdmin && (g.memberCount ?? 2) < 2;
 
   return (
     <>
+      {isAdmin && !g.welcomed && <CreatedHero slot="sgroup" sub={`Khatm partagé · ${plural(g.khatam.days, 'jour')} pour lire`} />}
+      {nextStep && <NextStep slot="sgroup" code={g.code} onShare={invite} note={f.free.length === 0
+        ? 'Les 30 juz sont pris : le khatm commencera dès que quelqu\'un vous rejoindra.'
+        : 'Le khatm pourra être lancé dès que vous serez deux.'} />}
       <div class="card group-head shared-head gr-hero">
         {f.sh.intent && <span class="gr-int">{f.sh.intent}</span>}
         <div class="gr-hrow">
@@ -126,7 +131,7 @@ export function SharedView() {
 
       <Members f={f} live={live} isAdmin={isAdmin} onMenu={setMenu} />
 
-      {isAdmin && !f.started && (
+      {isAdmin && !f.started && !nextStep && (
         <div class="card">
           <h3>Lancer le khatm</h3>
           {(g.memberCount ?? 2) < 2
@@ -136,11 +141,11 @@ export function SharedView() {
         </div>
       )}
 
-      <div class="card invite-card">
+      {!nextStep && <div class="card invite-card">
         <p class="pg-lab">Inviter</p>
         <InviteCode code={g.code} onShare={invite} />
         <p class="note">{isAdmin ? 'Vous recevrez une demande à accepter pour chaque personne.' : "L'administrateur accepte chaque nouvelle personne."} Groupe de {g.gender === 'm' ? 'frères' : 'sœurs'}, {MAX_MEMBERS.classic} membres au plus.</p>
-      </div>
+      </div>}
       <p class="note center">Un khatm partagé ne se quitte pas : c'est un engagement envers le groupe. En cas d'empêchement, passez vos juz.</p>
       {isAdmin && <DeleteShared name={g.name} female={g.gender !== 'm'} />}
 
