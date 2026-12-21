@@ -1553,3 +1553,7 @@ body > .bs-backdrop { z-index: 20 }
 .st-report b { font-size: 17px }
 .gr-min { background: var(--td-card, var(--surface)); border: 1px dashed #C9A24A; border-radius: 14px; padding: 10px 12px }
 .gw-min { color: #F3DFA8; font-size: 14.5px; line-height: 1.45; margin: 4px 8px 12px; text-align: center }
+/* Où vous êtes-vous arrêtée ? (suivi des groupes) */
+.fa-step { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center; text-align: center }
+.fa-step button { height: 52px; font-size: 22px; font-weight: 700 }
+.fa-step b { font: 800 26px var(--display) }

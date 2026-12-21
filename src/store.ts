@@ -23,6 +23,8 @@ import { ramadanStart, ramadanName, ramadanEnd, ramadanTest, setRamadanTest, day
 export type CatchPlan = SpreadPlan;
 /** Clé spéciale dans `sessions` : « J'ai lu jusqu'à… » arrêté au milieu d'une séance (numéro absolu du dernier verset lu). */
 export const UPTO_KEY = 'u';
+/** Suivi de lecture d'un groupe : part suivie, page vue en dernier (src/follow.ts). */
+export type FollowAsk = { key: string; from: number; to: number; label: string; seen: number };
 export interface ReaderPrefs { script: string; size: number; spacing: number | null; paper: boolean; french: boolean; layout?: 'scroll' | 'page'; frSize?: number }
 
 /** 'shared' : khatm partagé d'un groupe (les 30 juz répartis), gardé seulement dans l'historique : ce n'est pas un khatm personnel. */
@@ -234,6 +236,8 @@ export interface State {
   /** Où l'on s'est arrêté dans chaque khatm de groupe (18/12/2026) : `g:<groupe>` (groupe de lecture),
    *  `s:<groupe>:<tour>:<juz>` (khatm partagé) → verset (numéro absolu). Séparé de la lecture libre. */
   marks?: Record<string, number>;
+  /** Question « Où vous êtes-vous arrêtée ? » en attente (suivi des groupes, src/follow.ts). */
+  followAsk?: FollowAsk | null;
   /** Ordre des pastilles de l'onglet Groupe : ordre d'arrivée dans les groupes (18/12/2026, à sa demande). */
   slotOrder?: GroupSlot[];
 }

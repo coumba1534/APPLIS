@@ -32,6 +32,7 @@ import { startReminders } from './device';
 import { Settings } from './screens/Settings';
 import { BigSheet } from './screens/BigSheet';
 import { Reinstall } from './screens/Reinstall';
+import { FollowAskSheet } from './screens/FollowAsk';
 import { createPortal } from 'preact/compat';
 
 type Tab = 'today' | 'read' | 'plan' | 'group';
@@ -138,7 +139,7 @@ export function App() {
 
   /** Ouvre Lire : au verset demandé (début de la portion du jour), sinon au marque-page. */
   const openReader = (abs?: number) => {
-    stopFollow();
+    stopFollow(false);
     if (abs !== undefined) {
       update({ readerAbs: abs });
       setTarget(s.reader.layout === 'page' ? { mode: 'page', page: pageOf(abs) } : { mode: 'juz', juz: juzOf(abs) });
@@ -193,6 +194,7 @@ export function App() {
           document.body,
         )}
         {!welcome && <Reinstall />}
+        {s.onboarded && !welcome && tab !== 'read' && <FollowAskSheet />}
         {tab === 'today' && <Today openReader={openReader} onNewKhatam={openNew} onGroup={() => { setTab('group'); window.scrollTo(0, 0); }} />}
         {tab === 'read' && <Reader target={target} setTarget={setTarget} onTitle={setReaderTitle} start={start} />}
         {tab === 'plan' && <Programme onNewKhatam={openNew} openReader={openReader} />}

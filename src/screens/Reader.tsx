@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, VNode } from 'preact';
 import { useStore, update, getState } from '../store';
+import { followingAt, stopHere } from '../follow';
 import {
   SURAHS, JUZ_NAMES, BISMILLAH, TOTAL_PAGES, juzVerses, surahVerses, posOf, pageOf, juzOf, absOf, pageFirstVerse, hizbOf,
   loadArabic, loadFrench, toArabicDigits,
@@ -646,6 +647,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
           <div class="sheet-backdrop" onClick={close}>
             <div class="sheet vmenu" role="dialog" aria-label={`Verset ${vs}:${vn}`} onClick={(e) => e.stopPropagation()} {...verseSwipe}>
               <div class="sheet-head"><b>{SURAHS[vs - 1][1]} · verset {vn}</b><button class="close" aria-label="Fermer" onClick={close}>✕</button></div>
+              {followingAt(v) && <button class="vact" onClick={() => { stopHere(v); close(); }}>Je me suis {s.gender === 'm' ? 'arrêté' : 'arrêtée'} ici</button>}
               <button class="vact" onClick={() => { mark(v); close(); }}>{v === markAbs ? 'Retirer le marque-page' : 'Poser le marque-page ici'}</button>
               <button class="vact" onClick={async () => {
                 try { await navigator.clipboard.writeText(text()); toast('Verset copié'); } catch { toast("La copie n'a pas pu se faire"); }
