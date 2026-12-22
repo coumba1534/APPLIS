@@ -142,6 +142,18 @@ async function notify(env, b) {
     if (uid !== adminUid || group.fields?.share?.booleanValue === true || !/^\d{4}-\d{2}-\d{2}$/.test(start)) throw new Error('refusé');
     msg = { title: name, body: `Le groupe « ${name} » commence maintenant le ${frDate(start)}. Votre calendrier est à jour.`, tag: `debut-${gid}` };
     return { ok: true, sent: await toMembers(env, doc, gid, uid, msg) };
+  } else if (b.type === 'left') {
+    // Un membre s'en va (22/12/2026), prévenu juste avant son départ : il doit encore être membre.
+    // Simple membre → l'administrateur est prévenu ; administrateur → le membre qui reprend le groupe.
+    const me = await doc(`groups/${gid}/members/${uid}`);
+    if (!me || target === uid || !(await doc(`groups/${gid}/members/${target}`))) throw new Error('refusé');
+    const who = clip(me.fields?.name?.stringValue, 30) || 'Un membre';
+    if (uid === adminUid) {
+      msg = { title: name, body: `${who} a quitté le groupe « ${name} » et vous le confie : vous en êtes maintenant l'admin. C'est vous qui acceptez les demandes.`, tag: `admin-${gid}` };
+    } else {
+      if (target !== adminUid) throw new Error('refusé');
+      msg = { title: name, body: `${who} a quitté le groupe « ${name} ».`, tag: `depart-${gid}-${uid}` };
+    }
   } else if (b.type === 'deleted') {
     // L'administrateur supprime un khatm partagé : tous les membres sont prévenus (avant l'effacement du groupe).
     if (uid !== adminUid || group.fields?.share?.booleanValue !== true) throw new Error('refusé');

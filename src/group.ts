@@ -287,10 +287,16 @@ export async function leaveGroup(slot: GroupSlot, others: { uid: string; name: s
   const g = getState()[slot];
   if (!g) return;
   endingByMe(g.id);
-  const { db, fs, uid } = await fb();
+  const { db, fs, uid, auth } = await fb();
   const batch = fs.writeBatch(db);
+  // Prévenir avant de partir (22/12/2026) : l'admin qu'un membre s'en va, ou le membre qui reprend le groupe.
+  // Envoyé avant, car le programme des notifications vérifie qu'on est encore membre.
+  const tell = async (target: string) => {
+    try { await pushGroupMessage({ idToken: await auth.currentUser!.getIdToken(), target, type: 'left', groupId: g.id }); } catch { /* sans réseau : la liste des membres se met à jour dans l'appli */ }
+  };
   if (g.role === 'admin') {
     const next = [...others].filter((m) => m.uid !== uid).sort((a, b) => a.joinedOn.localeCompare(b.joinedOn))[0];
+    if (next) await tell(next.uid);
     if (next) {
       batch.update(fs.doc(db, 'groups', g.id), { adminUid: next.uid, adminName: next.name, memberCount: fs.increment(-1) });
       batch.update(fs.doc(db, 'groups', g.id, 'members', next.uid), { role: 'admin' });
@@ -299,6 +305,9 @@ export async function leaveGroup(slot: GroupSlot, others: { uid: string; name: s
       batch.delete(fs.doc(db, 'groups', g.id));
     }
   } else {
+    // L'admin a pu changer depuis l'arrivée : on lit celui d'aujourd'hui.
+    const admin = await fs.getDoc(fs.doc(db, 'groups', g.id)).then((d) => String(d.data()?.adminUid || ''), () => g.adminUid);
+    if (admin && admin !== uid) await tell(admin);
     batch.update(fs.doc(db, 'groups', g.id), { memberCount: fs.increment(-1) });
   }
   batch.delete(fs.doc(db, 'groups', g.id, 'members', uid));
