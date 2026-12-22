@@ -58,7 +58,7 @@ PWA (Vite + Preact + TypeScript), hors connexion grâce au service worker (`publ
 
 ## Signaler un problème (21/12/2026, à sa demande, v135)
 
-- Réglages › À propos › « Signaler un problème » (`ReportView` dans `Settings.tsx`, `src/report.ts`) : texte libre (3 à 3000 caractères), envoyé dans Firestore `reports` avec prénom, e-mail du compte (pour répondre), version (`BUILD`), téléphone (userAgent), onglet ouvert et un résumé de l'état (jour du khatm, jours lus, pause, groupes, thème, en ligne). Choix d'elle : Firebase (lecture dans la console : Firestore › `reports`), texte + infos automatiques (pas de capture). Hors connexion : message « le message n'est pas parti ». Personne ne lit `reports` depuis l'appli. **Règle `reports` à publier par elle.** Confidentialité mise à jour. Tests : `scratchpad/rep/t.mjs` (appli), `rules.mjs` (6 règles).
+- Réglages › À propos › « Signaler un problème » (`ReportView` dans `Settings.tsx`, `src/report.ts`) : texte libre (3 à 3000 caractères), envoyé dans Firestore `reports` avec prénom, e-mail du compte (pour répondre), version (`BUILD`), téléphone (userAgent), onglet ouvert et un résumé de l'état (jour du khatm, jours lus, pause, groupes, thème, en ligne). Choix d'elle : Firebase (lecture dans la console : Firestore › `reports`), texte + infos automatiques (pas de capture). Hors connexion : message « le message n'est pas parti ». Personne ne lit `reports` depuis l'appli. Règle `reports` publiée par elle (confirmé le 22/12/2026). Confidentialité mise à jour. Tests : `scratchpad/rep/t.mjs` (appli), `rules.mjs` (6 règles).
 
 ## Revue complète avant le lancement (22/12/2026, à sa demande, v138)
 
