@@ -58,11 +58,12 @@ service cloud.firestore {
           && dayOf(request.resource.data.start) < request.time + duration.value(400, 'd'))
         // Groupe de lecture resté seul après sa date de début (au moins 2 pour commencer, 21/12/2026) : en acceptant
         // la 2e personne, l'administrateur fait commencer le groupe aujourd'hui (14 h de marge pour les fuseaux).
+        // « Aujourd'hui » vaut toute la journée : 24 h + 14 h (22/12/2026 : avec 14 h seulement, refusé après 14 h à Dakar).
         || (isAdmin(gid) && resource.data.get('share', false) == false && resource.data.get('purpose', 'reading') == 'reading'
           && onlyChanged(['memberCount', 'start']) && resource.data.memberCount == 1 && request.resource.data.memberCount == 2
           && isDay(request.resource.data.start)
           && dayOf(request.resource.data.start) > dayOf(resource.data.start)
-          && dayOf(request.resource.data.start) + duration.value(14, 'h') > request.time
+          && dayOf(request.resource.data.start) + duration.value(38, 'h') > request.time
           && dayOf(request.resource.data.start) < request.time + duration.value(14, 'h'))
         // Un membre qui s'en va : le nombre de membres baisse de 1.
         || (isMember(gid) && onlyChanged(['memberCount'])
