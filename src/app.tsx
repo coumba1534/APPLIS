@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { registerOpener, stopFollow } from './follow';
 import { useStore, currentDay, update, syncRamadanStart, closeRamadanIfOver, ramadanActive, isCurrentSeason, canJoinRamadan, joinRamadan } from './store';
+import { todayISO } from './dates';
 import { loadConfig, useConfig } from './config';
 import { absOf, juzOf, pageOf } from './data/quran';
 import { portion } from './data/khatam';
@@ -110,6 +111,18 @@ export function App() {
   }, []);
   // La date du Ramadan peut changer (annonce de la lune) : les khatams concernés suivent.
   useEffect(() => { syncRamadanStart(); closeRamadanIfOver(); }, [config.ramadan.start, config.ramadan.days]);
+  // Changement de jour, l'appli restée ouverte ou en arrière-plan (22/12/2026, revue : après minuit, Aujourd'hui
+  // restait sur la veille) : la date est vérifiée chaque minute et au retour dans l'appli ; si elle a changé, tout l'écran
+  // est recalculé (part du jour, retard, date de l'en-tête).
+  const [, setDay] = useState(todayISO());
+  useEffect(() => {
+    const check = () => setDay((d) => { const now = todayISO(); if (now !== d) closeRamadanIfOver(); return now; });
+    const id = window.setInterval(check, 60_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', check);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', check); };
+  }, []);
   // Fin du Ramadan : vérifiée à l'ouverture et quand on revient dans l'appli.
   useEffect(() => {
     closeRamadanIfOver();

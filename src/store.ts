@@ -359,7 +359,11 @@ function read(): State {
       const st = dropLegacyRamadan(splitGroups(renameKhatm(data.version === 2 ? { ...initial, ...data } : migrate(data))));
       return Array.isArray(data.readDays) ? st : { ...st, readDays: undefined as unknown as string[] };
     }
-  } catch { /* stockage indisponible : on repart de zéro */ }
+  } catch {
+    // Données illisibles : on repart de zéro, mais on garde une copie de côté (revue du 22/12/2026) pour pouvoir
+    // les récupérer à la main si besoin, au lieu de les écraser à la première modification.
+    try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEY + '-secours', raw); } catch { /* ignoré */ }
+  }
   return initial;
 }
 

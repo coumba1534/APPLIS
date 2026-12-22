@@ -1574,3 +1574,12 @@ body > .bs-backdrop { z-index: 20 }
 .gr-ncode { font-size: 30px; font-weight: 800; letter-spacing: .22em; text-align: center; padding: 12px 0 10px 0.22em; border: 2px dashed #D9B26A; border-radius: 14px; margin-bottom: 12px; font-variant-numeric: tabular-nums }
 .gr-nshare { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px }
 .gr-next .note { margin: 10px 0 0 }
+
+/* Très petits écrans (320 points : ancien iPhone SE, iPhone réglé en « zoom d'affichage ») — revue du 22/12/2026 :
+   les boutons côte à côte et les onglets du rattrapage passent sur deux lignes au lieu de pousser la carte hors de l'écran. */
+@media (max-width: 350px) {
+  .dc-duo { grid-template-columns: 1fr 1fr }
+  .dc-duo .dc-ghost, .dc-ghost { white-space: normal; line-height: 1.2; padding: 6px 10px; min-width: 0 }
+  .dc-seg button { white-space: normal; line-height: 1.15; font-size: 12.5px; min-width: 0 }
+  .dc-seg { grid-auto-columns: minmax(0, 1fr) }
+}

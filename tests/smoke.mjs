@@ -130,6 +130,20 @@ try {
     check('Hors connexion : l\'appli se rouvre', await page.locator('nav.tabs').isVisible({ timeout: 8000 }).catch(() => false));
     await ctx.close();
   }
+
+  // Minuit passe, l'appli restée ouverte : Aujourd'hui passe au jour suivant (revue du 22/12/2026).
+  {
+    const { ctx, page, errors } = await phone({ seed: { ...state, khatam: { ...state.khatam, start: '2026-12-10' }, done: Array.from({ length: 13 }, (_, i) => i + 1) } });
+    await page.clock.install({ time: new Date('2026-12-22T23:58:00') });
+    await page.goto(URL_);
+    await page.clock.runFor(5000);
+    const before = (await page.locator('main').innerText().catch(() => '')).includes('Votre part du jour est lue');
+    await page.clock.runFor(7 * 60 * 1000);
+    const after = await page.locator('main').innerText().catch(() => '');
+    check('Minuit : Aujourd\'hui passe au jour suivant', before && /JOUR 14 SUR 60/i.test(after), after.slice(0, 80));
+    check('Minuit : aucune erreur', errors.length === 0, errors[0]);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   server.close();
