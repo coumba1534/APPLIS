@@ -61,6 +61,12 @@ h1 em { font-style: normal; color: var(--g) }
 .big-logo { width: 300px; height: 300px; border-radius: 66px; box-shadow: 0 30px 70px rgba(12,42,37,.25); margin-top: 20px }
 .ar { font: 700 64px Amiri, serif; color: var(--g); margin-top: 10px; direction: rtl }
 .sand .ar { color: #B8741F }
+.scr.shot { zoom: 1; background-color: #F7F2E8; background-repeat: no-repeat; background-size: 100% auto; background-position: center top; position: relative }
+.notif { position: absolute; left: 22px; right: 22px; top: 26px; background: rgba(250,248,242,.96); border-radius: 30px; padding: 22px 26px; box-shadow: 0 14px 40px rgba(0,0,0,.25); display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: center; text-align: left }
+.notif img { width: 64px; height: 64px; border-radius: 15px }
+.notif b { display: block; font: 700 27px var(--body); color: #1d2b28 }
+.notif span { font-size: 25px; color: #3d4b47; line-height: 1.3 }
+.notif small { position: absolute; right: 26px; top: 22px; font-size: 21px; color: #7a8a86 }
 </style></head><body>
 
 <!-- 1. Statut : la promesse -->
@@ -69,13 +75,7 @@ h1 em { font-style: normal; color: var(--g) }
   <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
   <h1 style="margin-top:80px">Lisez le Coran <em>en entier</em>, à votre rythme.</h1>
   <p class="sub">Votre part du jour, prête chaque matin. Un rappel au bon moment. Jusqu'au khatm.</p>
-  <div class="phone"><div class="scr">
-    <div class="top"><b>Assalamou alayki, Aïcha</b><span>Jour 12 sur 60</span></div>
-    <div class="body">
-      <div class="card nightc"><div class="row"><b>Mon khatm · 2 mois</b><small>12 / 60</small></div><div class="bar"><i style="width:20%"></i></div><div class="mini" data-moons="10,2"></div></div>
-      <div class="card"><b>Aujourd'hui · pages 111 à 120</b><div class="chk on"><i>✓</i>Après Fajr · p. 111 à 115</div><div class="chk lock"><i></i>Avant de dormir · p. 116 à 120 🔒</div></div>
-    </div>
-  </div></div>
+  <div class="phone"><div class="scr shot" style="height:820px;background-image:url(videos/shots/today.png)"></div></div>
   <div class="pills"><span>Gratuit</span><span>Sans publicité</span><span>Sans abonnement</span></div>
   <div class="foot">Lien dans la légende</div>
 </div>
@@ -86,13 +86,7 @@ h1 em { font-style: normal; color: var(--g) }
   <div class="kick" style="color:#B8741F">Chaque jour</div>
   <h1>Votre part du jour, <em>toute prête</em>.</h1>
   <p class="sub">Le Coran découpé sur la durée que vous choisissez : un mois, deux mois, un an. Toujours à la suite, page après page.</p>
-  <div class="phone" style="transform:rotate(2deg)"><div class="scr">
-    <div class="top"><b>Aujourd'hui</b><span>Jour 12 · juz 6</span></div>
-    <div class="body">
-      <div class="card"><b>Pages 111 à 120</b><div class="chk on"><i>✓</i>Après Fajr · 5 pages</div><div class="chk"><i></i>Avant de dormir · 5 pages</div></div>
-      <div class="card" style="background:#F4E6D1;border-color:#EBCFA6"><b style="color:#7A4A0F">🔔 Avant de dormir · Jour 12</b><span style="font-size:22px">Pages 116 à 120. Bismillah !</span></div>
-    </div>
-  </div></div>
+  <div class="phone" style="transform:rotate(2deg)"><div class="scr shot" style="height:820px;background-image:url(videos/shots/today-checked.png)"><div class="notif"><img src="logo.png" alt=""><div><b>Avant de dormir · Jour 12</b><span>Pages 117 à 121 (5 pages). Bismillah !</span></div><small>22:30</small></div></div></div>
   <div class="pills"><span>Rappels à l'heure choisie</span><span>Mushaf de Médine</span></div>
   <div class="foot">Lien dans la légende</div>
 </div>
@@ -103,16 +97,8 @@ h1 em { font-style: normal; color: var(--g) }
   <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
   <div class="kick">En groupe</div>
   <h1>Lire ensemble, <em>entre sœurs</em>.</h1>
-  <p class="sub">Un même rythme, chacune son khatm. On voit qui a lu aujourd'hui, on s'encourage.</p>
-  <div class="phone"><div class="scr">
-    <div class="top"><b>Les sœurs du quartier</b><span>Groupe de sœurs · 9 sur 12 à jour</span></div>
-    <div class="body"><div class="card" style="gap:18px">
-      <div class="mem"><span class="av" style="background:#1F5C52">A</span><span><b>Aïcha</b><small>Jour 12 lu</small></span><span data-moon="0.4"></span></div>
-      <div class="mem"><span class="av" style="background:#B8741F">M</span><span><b>Mariam</b><small>Jour 12 lu</small></span><span data-moon="0.4"></span></div>
-      <div class="mem"><span class="av" style="background:#7A5BA5">F</span><span><b>Fatou</b><small>Pas encore aujourd'hui</small></span><span data-moon="0.37"></span></div>
-      <div class="mem"><span class="av" style="background:#3C7EA6">K</span><span><b>Khadija</b><small>Jour 12 lu</small></span><span data-moon="0.4"></span></div>
-    </div></div>
-  </div></div>
+  <p class="sub">Un même calendrier, chacune son rythme. On voit qui a lu aujourd'hui, on s'encourage.</p>
+  <div class="phone"><div class="scr shot" style="height:800px;background-image:url(videos/shots/groupe-membres.png)"></div></div>
   <div class="pills"><span>Groupes non mixtes</span><span>Jusqu'à 15 sœurs</span></div>
   <div class="foot">Lien dans la légende</div>
 </div>
@@ -123,16 +109,8 @@ h1 em { font-style: normal; color: var(--g) }
   <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
   <div class="kick">En groupe</div>
   <h1>Lire ensemble, <em>entre frères</em>.</h1>
-  <p class="sub">Un même rythme, chacun son khatm. On voit qui a lu aujourd'hui, on s'encourage.</p>
-  <div class="phone"><div class="scr">
-    <div class="top"><b>Les frères du quartier</b><span>Groupe de frères · 7 sur 10 à jour</span></div>
-    <div class="body"><div class="card" style="gap:18px">
-      <div class="mem"><span class="av" style="background:#1F5C52">I</span><span><b>Ibrahima</b><small>Jour 20 lu</small></span><span data-moon="0.66"></span></div>
-      <div class="mem"><span class="av" style="background:#B8741F">O</span><span><b>Omar</b><small>Jour 20 lu</small></span><span data-moon="0.66"></span></div>
-      <div class="mem"><span class="av" style="background:#3C7EA6">M</span><span><b>Moussa</b><small>Pas encore aujourd'hui</small></span><span data-moon="0.63"></span></div>
-      <div class="mem"><span class="av" style="background:#5E7A3A">Y</span><span><b>Youssouf</b><small>Jour 20 lu</small></span><span data-moon="0.66"></span></div>
-    </div></div>
-  </div></div>
+  <p class="sub">Un même calendrier, chacun son rythme. On voit qui a lu aujourd'hui, on s'encourage.</p>
+  <div class="phone"><div class="scr shot" style="height:800px;background-image:url(videos/shots/freres-membres.png)"></div></div>
   <div class="pills"><span>Groupes non mixtes</span><span>Jusqu'à 15 frères</span></div>
   <div class="foot">Lien dans la légende</div>
 </div>

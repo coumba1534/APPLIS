@@ -1,0 +1,1 @@
+window.TAPS = {"today-lire":[195,404],"reader-suivante":[51,546],"today-coche":[53,269],"groupe-creer":[195,476],"ram-preparer":[195,619],"cont-encours":[132,494],"cont-enregistrer":[195,622],"cont-lire":[195,404],"rat-3jours":[235,224],"rat-modifier":[195,145],"sig-reglages":[352,40],"sig-signaler":[195,387],"sig-envoyer":[195,439]};

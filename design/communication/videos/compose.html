@@ -47,28 +47,32 @@ body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Atkinson H
   <div id="phone"><div id="screen"></div></div>
   <div id="end" hidden></div>
 </div>
+<script src="shots/taps.js"></script>
+<script src="shots/code.js"></script>
 <script>
 const P = 'shots/';
 const sx = (x) => (x / 390) * 700, sy = (y) => (y / 664) * 1192;
+// Touches : [nom enregistré par les scripts de captures (shots/taps.js), instant dans la scène].
 const VIDEOS = {
   part: { bg: 'night', scenes: [
     { d: 3, shot: 'splash', cap: 'Lire le Coran <em>en entier</em>, à mon rythme' },
-    { d: 4.5, shot: 'today', cap: 'Chaque matin, ma part du jour <em>est prête</em>', tap: [327, 280, 3.9] },
-    { d: 3.5, shot: 'reader-1', cap: 'Le mushaf s\'ouvre <em>à la bonne page</em>', tap: [73, 556, 2.9] },
+    { d: 4.5, shot: 'today', cap: 'Chaque matin, ma part du jour <em>est prête</em>', tap: ['today-lire', 3.9] },
+    { d: 3.5, shot: 'reader-1', cap: 'Le mushaf s\'ouvre <em>à la bonne page</em>', tap: ['reader-suivante', 2.9] },
     { d: 3.5, shot: 'reader-2', enter: 'slide', cap: 'Page après page, <em>même sans réseau</em>' },
-    { d: 3.5, shot: 'today-checked', cap: 'Je coche, <em>l\'appli s\'en souvient</em>', tapAt0: [62, 280] },
+    { d: 3.5, shot: 'today-checked', cap: 'Je coche, <em>l\'appli s\'en souvient</em>', tap: ['today-coche', 0.05] },
     { d: 3.5, end: { t: 'Lisez le Coran en entier, à votre rythme.', pills: ['Gratuit', 'Sans publicité', 'Sans abonnement'] } },
   ] },
   groupe: { bg: 'night', scenes: [
-    { d: 4, shot: 'groupe-accueil', cap: 'Et si on lisait le Coran <em>ensemble</em> ?', tap: [195, 294, 3.3] },
-    { d: 4, shot: 'groupe-creer', cap: 'Je crée notre groupe <em>en quelques secondes</em>' },
-    { d: 4, shot: 'groupe-bienvenue', cap: 'Je partage <em>le code</em> à mes sœurs' },
+    { d: 4, shot: 'groupe-accueil', cap: 'Et si on lisait le Coran <em>ensemble</em> ?', tap: ['groupe-creer', 3.3] },
+    { d: 3.5, shot: 'groupe-creer', cap: 'Je crée notre groupe <em>en quelques secondes</em>' },
+    { d: 4, shot: 'groupe-pret', cap: 'Je partage <em>le code</em> à mes sœurs' },
     { d: 3.5, chat: true, cap: 'Elles nous rejoignent <em>avec le code</em>' },
-    { d: 4.5, shot: 'groupe-vue', cap: 'On voit qui a lu aujourd\'hui, <em>on s\'encourage</em>' },
+    { d: 3.5, shot: 'groupe-vue', cap: 'Notre khatm commence, <em>ensemble</em>' },
+    { d: 4, shot: 'groupe-membres', cap: 'On voit qui a lu aujourd\'hui, <em>on s\'encourage</em>' },
     { d: 3.5, end: { t: 'Lire ensemble, entre sœurs ou entre frères.', pills: ['Groupes non mixtes', 'Gratuit'] } },
   ] },
   ramadan: { bg: 'night', scenes: [
-    { d: 4, shot: 'ram-1-accueil', cap: 'Ce Ramadan, lisez le Coran <em>en entier</em>' },
+    { d: 4, shot: 'ram-1-accueil', cap: 'Ce Ramadan, lisez le Coran <em>en entier</em>', tap: ['ram-preparer', 3.3] },
     { d: 4, shot: 'ram-2-defi', cap: '29 nuits, <em>environ 21 pages</em> par nuit' },
     { d: 3, shot: 'ram-4-etoiles', cap: 'Bismillah, <em>c\'est parti</em>' },
     { d: 4, shot: 'ram-6-nuit12', cap: 'Une lune de plus <em>chaque soir</em>' },
@@ -76,18 +80,18 @@ const VIDEOS = {
     { d: 3.5, end: { t: 'Faites votre khatm du Ramadan, seul ou en groupe.', pills: ['Ramadan 1448', 'Gratuit'] } },
   ] },
   continuer: { bg: 'night', scenes: [
-    { d: 3.8, shot: 'cont-1-duree', cap: 'Déjà commencé votre khatm <em>sur votre mushaf</em> ?', tap: [120, 432, 3.0] },
+    { d: 3.8, shot: 'cont-1-duree', cap: 'Déjà commencé votre khatm <em>sur votre mushaf</em> ?', tap: ['cont-encours', 3.0] },
     { d: 4.5, shot: 'cont-2-encours', cap: 'Indiquez sa durée et <em>sa date de début</em>' },
-    { d: 4.5, shot: 'cont-3-arret', cap: 'Puis la page <em>où vous vous êtes arrêtée</em>', tap: [195, 621, 3.8] },
-    { d: 4, shot: 'cont-4-today', cap: 'Tout ce qui précède est coché, <em>on reprend à la suite</em>', tap: [327, 271, 3.3] },
+    { d: 4.5, shot: 'cont-3-arret', cap: 'Puis la page <em>où vous vous êtes arrêtée</em>', tap: ['cont-enregistrer', 3.8] },
+    { d: 4, shot: 'cont-4-today', cap: 'Tout ce qui précède est coché, <em>on reprend à la suite</em>', tap: ['cont-lire', 3.3] },
     { d: 3.5, shot: 'cont-5-lire', cap: 'Le mushaf s\'ouvre <em>à la bonne page</em>' },
     { d: 3.5, end: { t: 'Continuez votre khatm dans l\'appli, là où vous en êtes.', pills: ['Gratuit', 'Sans abonnement', 'Hors connexion'] } },
   ] },
   rattrapage: { bg: 'sand', scenes: [
-    { d: 4, shot: 'rat-1-choix', cap: 'Quelques jours de retard ? <em>Pas de panique</em>', tap: [195, 363, 3.1] },
+    { d: 4, shot: 'rat-1-choix', cap: 'Quelques jours de retard ? <em>Pas de panique</em>', tap: ['rat-3jours', 3.1] },
     { d: 4.5, shot: 'rat-2-plan', cap: 'Rattrapez <em>sur 2, 3 ou 4 jours</em>' },
     { d: 4, shot: 'rat-3-seances', cap: 'Votre lecture est répartie, <em>toujours à la suite</em>' },
-    { d: 4.5, shot: 'rat-4-lendemain', cap: 'Un jour plus léger ? <em>Le reste passe aux jours suivants</em>', tap: [195, 137, 3.6] },
+    { d: 4.5, shot: 'rat-4-lendemain', cap: 'Un jour plus léger ? <em>Le reste passe aux jours suivants</em>', tap: ['rat-modifier', 3.6] },
     { d: 3.5, shot: 'rat-5-modifier', cap: 'Changez de rythme <em>quand vous voulez</em>' },
     { d: 3.5, end: { t: 'Rattrapez à votre rythme, sans tout lire d\'un coup.', pills: ['Gratuit', 'Sans abonnement', 'Hors connexion'] } },
   ] },
@@ -98,6 +102,13 @@ const VIDEOS = {
     { d: 3, shot: 'splash', cap: 'Bismillah, <em>votre khatm commence</em>' },
     { d: 3.5, shot: 'today', cap: 'Votre part du jour, <em>chaque jour</em>' },
     { d: 3.5, end: { t: 'Installez Khatm en 30 secondes.', pills: ['Gratuit', 'Sans publicité', 'Hors connexion'] } },
+  ] },
+  signaler: { bg: 'sand', scenes: [
+    { d: 3.2, shot: 'sig-1-today', cap: 'Un souci dans l\'appli ? <em>Dites-le-nous</em>', tap: ['sig-reglages', 2.5] },
+    { d: 3, shot: 'sig-2-reglages', cap: 'Réglages, puis <em>Signaler un problème</em>', tap: ['sig-signaler', 2.3] },
+    { d: 3.3, shot: 'sig-4-message', cap: 'Racontez ce qui s\'est passé, <em>en quelques mots</em>', tap: ['sig-envoyer', 2.6] },
+    { d: 3, shot: 'sig-5-merci', cap: 'C\'est envoyé, <em>merci !</em>' },
+    { d: 3.5, end: { t: 'Votre message arrive directement à l\'équipe, avec les infos utiles. Pas besoin de capture d\'écran.', pills: ['Réponse par e-mail', 'Gratuit'] } },
   ] },
 };
 const V = VIDEOS[new URLSearchParams(location.search).get('v') || 'part'];
@@ -113,7 +124,9 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 if (!sand) document.getElementById('stars').innerHTML = Array.from({ length: 60 }, () => `<i style="left:${rnd() * 100}%;top:${rnd() * 30}%;opacity:${(0.2 + rnd() * 0.6).toFixed(2)}"></i>`).join('');
 
 const homeHTML = () => `<div class="layer home">${['Photos', 'Météo', 'Notes', 'Horloge', 'Calendrier', 'Musique', 'Plans', 'Rappels'].map((n) => `<div class="app"><div class="ico"></div>${n}</div>`).join('')}<div class="app" id="khico"><div class="ico"><img src="../com/logo.png" alt=""></div>Khatm</div></div>`;
-const chatHTML = () => `<div class="layer chat"><div class="bub me">Assalamou alaykoum ! Faisons notre khatm ensemble avec « Les sœurs du quartier ».\n\n1. Installe l'appli Khatm (gratuite)\n2. Groupe › Rejoindre un groupe › code :\n<span class="code">2J72Y9</span><small>08:15</small></div><div class="bub">Machallah, je suis dedans !<small>08:17</small></div><div class="bub">Bismillah, moi aussi 🤍<small>08:19</small></div></div>`.replace(' 🤍', '');
+const chatHTML = () => `<div class="layer chat"><div class="bub me">Assalamou alaykoum ! Faisons notre khatm ensemble avec « Les sœurs du quartier ».\n\n1. Installe l'appli Khatm (gratuite)\n2. Groupe › Rejoindre un groupe › code :\n<span class="code">${window.CODE}</span><small>08:15</small></div><div class="bub">Machallah, je suis dedans !<small>08:17</small></div><div class="bub">Bismillah, moi aussi 🤍<small>08:19</small></div></div>`.replace(' 🤍', '');
+// Espace insécable avant ? ! : (typographie française : jamais seuls en début de ligne).
+const nb = (t) => t.replace(/ ([?!:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const ease = (x) => (x < 0 ? 0 : x > 1 ? 1 : 1 - Math.pow(1 - x, 3));
 let lastKey = '';
 function layerFor(s) { return s.home ? homeHTML() : s.chat ? chatHTML() : `<img src="${P}${s.shot}.png" alt="">`; }
@@ -127,7 +140,7 @@ window.render = (t) => {
     phone.style.opacity = String(1 - ease(lt / 0.4)); cap.style.opacity = phone.style.opacity; brand.style.opacity = phone.style.opacity;
     endEl.hidden = false; endEl.style.opacity = String(ease((lt - 0.2) / 0.5)); endEl.style.transform = `translateY(${(1 - ease((lt - 0.2) / 0.5)) * 40}px)`;
     endEl.style.color = sand ? '#173A33' : '#F4EAD6';
-    endEl.innerHTML = `<img src="../com/logo.png" alt=""><h1>Khatm al-Qur'an</h1><p>${s.end.t}</p><div class="pills">${s.end.pills.map((x) => `<span style="${sand ? 'color:#1F5C52;border-color:#D8C8A6;background:#FBF7EE' : ''}">${x}</span>`).join('')}</div><div class="link">Lien en légende</div>`;
+    endEl.innerHTML = `<img src="../com/logo.png" alt=""><h1>Khatm al-Qur'an</h1><p>${nb(s.end.t)}</p><div class="pills">${s.end.pills.map((x) => `<span style="${sand ? 'color:#1F5C52;border-color:#D8C8A6;background:#FBF7EE' : ''}">${x}</span>`).join('')}</div><div class="link">Lien en légende</div>`;
     return;
   }
   endEl.hidden = true; phone.style.opacity = '1'; brand.style.opacity = '1';
@@ -141,12 +154,11 @@ window.render = (t) => {
   else { lc.style.opacity = String(k); lc.style.transform = 'none'; if (lp) { lp.style.opacity = '1'; lp.style.transform = 'none'; } }
   // phrase : apparition douce
   const c = ease((lt - 0.1) / 0.5);
-  cap.innerHTML = s.cap; cap.style.opacity = String(c); cap.style.transform = `translateY(${(1 - c) * 30}px)`;
+  cap.innerHTML = nb(s.cap); cap.style.opacity = String(c); cap.style.transform = `translateY(${(1 - c) * 30}px)`;
   // touche simulée : un rond qui s'agrandit et s'efface
   const tap = document.getElementById('tap');
   let tx = null, ty = null, tt = null;
-  if (s.tap) { [tx, ty, tt] = s.tap; }
-  if (s.tapAt0) { [tx, ty] = s.tapAt0; tt = 0.05; }
+  if (s.tap) { const [n, at] = s.tap; if (!window.TAPS[n]) throw new Error('touche ' + n); [tx, ty] = window.TAPS[n]; tt = at; }
   if (s.tapHome) { tx = 195 + 0; ty = 0; tt = s.tapHome; }
   if (tt !== null && lt >= tt && lt < tt + 0.7) {
     const p = (lt - tt) / 0.7, r = 40 + p * 60;

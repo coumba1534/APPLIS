@@ -1,0 +1,20 @@
+// Vidéo « signaler un problème » : Réglages › À propos › Signaler un problème (émulateur Firebase).
+import { browser, phone, base, iso, range, shot, tap, W } from './lib.mjs';
+const st = { ...base, khatam: { id: 'k1', kind: 'personal', name: 'Khatm de 2 mois', start: iso(-11), days: 60 }, done: range(1, 11), sessions: {}, readDays: range(1, 11).map((i) => iso(-12 + i)) };
+const p = await phone(st, { emu: true });
+await p.evaluate(() => scrollTo(0, 0)); await W(300);
+const gear = p.getByRole('button', { name: /Réglages/ }).first();
+await shot(p, 'sig-1-today'); await tap('sig-reglages', gear);
+await gear.click(); await W(900);
+const rep = p.getByRole('button', { name: /Signaler un problème/ });
+await rep.evaluate((e) => e.scrollIntoView({ block: 'center' })); await W(600);
+await shot(p, 'sig-2-reglages'); await tap('sig-signaler', rep);
+await rep.click(); await W(700);
+await shot(p, 'sig-3-vide');
+await p.getByLabel('Votre message').fill("Le rappel du soir n'arrive plus depuis hier. Merci !"); await W(300);
+await p.getByLabel('Votre message').blur(); await W(300);
+const send = p.getByRole('button', { name: 'Envoyer', exact: true });
+await shot(p, 'sig-4-message'); await tap('sig-envoyer', send);
+await send.click(); await p.getByText('Merci, message bien reçu').waitFor({ timeout: 15000 }); await W(800);
+await shot(p, 'sig-5-merci');
+await browser.close();
