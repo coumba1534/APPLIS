@@ -174,7 +174,7 @@ Idée qu'on lui a proposée (fréquente dans les groupes WhatsApp) : les 30 juz 
 - Stores (rappel donné le 26/11) : Apple 99 $/an (nom légal affiché si compte personnel), Google 25 $ une fois + 12 testeurs pendant 14 jours pour un compte personnel ; Capacitor, pas besoin de Mac.
 - **Piste retenue pour plus tard** (elle y réfléchit) : **App Store d'abord** (ses connaissances sont presque toutes sur iPhone ; TestFlight pour la répétition générale), Android reste en appli web en attendant (12 testeurs Android difficiles à trouver). À décider par elle : nom affiché sur la fiche Apple (le sien ou une structure), puis création du compte Apple Developer.
 
-## Nom de domaine (décidé le 27/11/2026)
+## Nom de domaine (décidé le 27/11/2026 ; **pas de lancement sans le domaine**, décidé par elle le 23/12/2026)
 
 - **khatm.app n'est pas à elle** : il appartient à une autre appli « Khatm – Block apps with Quran » (App Store, Play Store, Chrome ; éditeur codeturnal). Attention au nom dans les stores : publier sous « Khatm al-Qur'an » et vérifier qu'il est libre.
 - Pas de Netlify (offre gratuite trop juste, payant inutile). Choix final : **khatmalquran.app** (~8,20 $ la 1re année puis ~14,20 $/an chez Cloudflare ; .org était moins cher mais elle a préféré .app), pas encore acheté (elle le prendra plus tard), acheté par elle sur Cloudflare (compte des notifications), pour **un an** (elle pense ne plus en avoir besoin après le passage aux stores ; lui rappeler que la page Confidentialité, `config.json` et les utilisateurs Android web en dépendent).
