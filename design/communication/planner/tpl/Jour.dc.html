@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Page du jour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+@font-face { font-family: "Hafs"; src: url("/_blob/7c193df727ac461c54ac2c29c0d6b255") format("truetype") }
+body{margin:0}
+a{color:#1F5C52}a:hover{color:#B8741F}
+</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; background: #F7F2E8; color: #1E302B; font-family: 'Atkinson Hyperlegible', sans-serif; padding: 40px 52px 32px; display: flex; flex-direction: column; gap: 12px">
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 20px">
+    <div>
+      <div style="font: 700 13px 'Atkinson Hyperlegible', sans-serif; color: #B8741F">Ramadan 1448</div>
+      <h1 style="margin: 2px 0 0; font: 800 48px/1 'Bricolage Grotesque', sans-serif; color: #1F5C52; display: flex; align-items: baseline; gap: 12px">Jour <span style="display: inline-block; width: 72px; border-bottom: 2px solid #D8C8A6; height: 34px"></span></h1>
+    </div>
+    <div style="display: flex; gap: 18px; font-size: 13px; color: #5E6F69">
+      <div style="display: flex; flex-direction: column; gap: 4px">Date<span style="display: block; width: 130px; border-bottom: 1.5px solid #D8C8A6; height: 22px"></span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px">Ftour à<span style="display: block; width: 80px; border-bottom: 1.5px solid #D8C8A6; height: 22px"></span></div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+    <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Mon jeûne</h2>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="width: 18px; height: 18px; border: 2px solid #1F5C52; border-radius: 5px"></span>J'ai jeûné, alhamdoulillah</div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #5E6F69"><span style="width: 14px; height: 14px; border: 1.5px solid #B8A98A; border-radius: 4px"></span>Jour à rattraper</div>
+    </div>
+    <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Eau bue</h2>
+      <div style="display: flex; gap: 4px; flex-wrap: wrap">
+        <sc-for list="{{drops}}" as="d" hint-placeholder-count="8">
+          <svg aria-hidden="true" width="19" height="23" viewBox="0 0 22 26"><path d="M11 2 C11 2 3 11 3 16.5 A8 8 0 0 0 19 16.5 C19 11 11 2 11 2 Z" fill="none" stroke="#6FA9B8" stroke-width="1.6"></path></svg>
+        </sc-for>
+      </div>
+      <div style="font-size: 12px; color: #5E6F69">Entre ftour et suhoor, un verre par goutte</div>
+    </div>
+    <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Mon humeur</h2>
+      <div style="display: flex; justify-content: space-between">
+        <sc-for list="{{moods}}" as="m" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #5E6F69"><span style="width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #D8C8A6; background: {{m.bg}}"></span>{{m.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Mes prières</h2>
+      <span style="font-size: 12px; color: #5E6F69">Grand rond : la prière · petits ronds : les sunna</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{prayers}}" as="p" hint-placeholder-count="7">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px 10px; border-radius: 14px; background: {{p.bg}}">
+          <span style="font: 700 14px 'Bricolage Grotesque', sans-serif; color: {{p.ink}}">{{p.name}}</span>
+          <span style="width: 30px; height: 30px; border-radius: 50%; border: 2px solid {{p.ring}}"></span>
+          <span style="display: flex; gap: 6px; visibility: {{p.sunna}}"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #B8A98A"></span><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #B8A98A"></span></span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 14px">
+    <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Dhikr</h2>
+      <sc-for list="{{dhikr}}" as="x" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="width: 16px; height: 16px; border: 1.8px solid #1F5C52; border-radius: 4px; flex: none"></span>{{x}}</div>
+      </sc-for>
+      <div style="margin-top: 4px; font-size: 13px; color: #5E6F69">Mon compteur du jour</div>
+      <div style="display: flex; gap: 5px; flex-wrap: wrap">
+        <sc-for list="{{beads}}" as="b" hint-placeholder-count="20"><span style="width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #C9A55E"></span></sc-for>
+      </div>
+    </div>
+    <div style="background: #EEF4F1; border: 1px solid #D5E4DD; border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Ma dou'a du jour</h2>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #3E5650">« Et quand Mes serviteurs t'interrogent sur Moi.. alors Je suis tout proche : Je réponds à l'appel de celui qui Me prie quand il Me prie… » <span style="color: #B8741F">2:186</span></p>
+      <div style="display: flex; flex-direction: column; gap: 0">
+        <sc-for list="{{lines4}}" as="l" hint-placeholder-count="4"><span style="height: 26px; border-bottom: 1px solid #BFD3CB"></span></sc-for>
+      </div>
+      <div style="font-size: 13px; color: #3E5650">Pour qui je prie aujourd'hui</div>
+      <span style="height: 22px; border-bottom: 1px solid #BFD3CB"></span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+    <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Sadaqa et bonne action</h2>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="width: 16px; height: 16px; border: 1.8px solid #1F5C52; border-radius: 4px"></span>J'ai donné aujourd'hui</div>
+      <div style="font-size: 13px; color: #5E6F69; margin-top: 4px">Ma bonne action</div>
+      <span style="height: 26px; border-bottom: 1px solid #D8C8A6"></span>
+      <span style="height: 26px; border-bottom: 1px solid #D8C8A6"></span>
+    </div>
+    <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">À table</h2>
+      <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: end; row-gap: 6px; font-size: 13px; color: #5E6F69">
+        <span>Suhoor</span><span style="height: 26px; border-bottom: 1px solid #D8C8A6"></span>
+        <span>Ftour</span><span style="height: 26px; border-bottom: 1px solid #D8C8A6"></span>
+        <span>Dîner</span><span style="height: 26px; border-bottom: 1px solid #D8C8A6"></span>
+      </div>
+    </div>
+  </div>
+
+  <div style="background: #FDFBF7; border: 1px solid #E6DCC8; border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px">
+    <h2 style="margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C52">Aujourd'hui, je dis alhamdoulillah pour…</h2>
+    <span style="height: 26px; border-bottom: 1px solid #D8C8A6"></span>
+    <span style="height: 26px; border-bottom: 1px solid #D8C8A6"></span>
+  </div>
+
+  <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px 12px 12px; border-radius: 16px; background: #1F5C52; color: #F4EAD6">
+    <div style="display: flex; align-items: center; gap: 12px; font-size: 14px">
+      <img src="/_blob/0301ab8954377ed60ffd1a7d343cf3b3" alt="" style="width: 34px; height: 34px; border-radius: 9px">
+      <span><b style="font-family: 'Bricolage Grotesque', sans-serif">Ma lecture du Coran</b> · ma part du jour m'attend dans l'appli Khatm</span>
+    </div>
+    <span style="font-size: 12px; color: #D9A441; white-space: nowrap">Page 6</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (k) => Array.from({ length: k }, (_, i) => i);
+const p = (name, opts) => Object.assign({ name, bg: '#F4EEE2', ink: '#1F5C52', ring: '#1F5C52', sunna: 'visible' }, opts || {});
+return {
+drops: n(8), beads: n(33), lines4: n(3),
+moods: [
+{ label: 'Fatiguée', bg: '#EFE7D8' }, { label: 'Bof', bg: '#F3EDE2' }, { label: 'Bien', bg: '#E6EFEA' },
+{ label: 'Sereine', bg: '#D9E9E2' }, { label: 'Au top', bg: '#F4E3BE' }
+],
+prayers: [
+p('Fajr'), p('Dhuhr'), p('Asr'), p('Maghrib'), p('Isha'),
+p('Tarawih', { bg: '#1F5C52', ink: '#F4EAD6', ring: '#D9A441', sunna: 'hidden' }),
+p('Witr', { bg: '#1F5C52', ink: '#F4EAD6', ring: '#D9A441', sunna: 'hidden' })
+],
+dhikr: ['Dhikr du matin', 'Dhikr du soir', 'Istighfar', 'Salat sur le Prophète ﷺ']
+};
+}
+}
+</script>
+</body>
+</html>

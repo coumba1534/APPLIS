@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Les 10 dernières nuits</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+@font-face { font-family: "Hafs"; src: url("/_blob/7c193df727ac461c54ac2c29c0d6b255") format("truetype") }
+body{margin:0}
+a{color:#D9A441}a:hover{color:#F1D9A6}
+</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; position: relative; overflow: hidden; background: radial-gradient(110% 60% at 50% 0%, #1A4A41 0%, #0C2A25 65%); color: #F4EAD6; font-family: 'Atkinson Hyperlegible', sans-serif; padding: 48px 54px 44px; display: flex; flex-direction: column; gap: 10px">
+  <svg aria-hidden="true" width="794" height="1123" viewBox="0 0 794 1123" style="position: absolute; left: 0; top: 0">
+    <rect x="22" y="22" width="750" height="1079" rx="22" fill="none" stroke="#D9A441" stroke-opacity=".4" stroke-width="1.2"></rect>
+    <rect x="30" y="30" width="734" height="1063" rx="16" fill="none" stroke="#E8B7B0" stroke-opacity=".28" stroke-width="1"></rect>
+  </svg>
+
+  <div style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px">
+    <div>
+      <div style="font-size: 13px; font-weight: 700; color: #D9A441">Ramadan 1448 · Nuits 21 à 30</div>
+      <h1 style="margin: 4px 0 0; font: italic 600 58px/1 'Cormorant Garamond', serif; color: #F4EAD6">Les 10 dernières nuits</h1>
+    </div>
+    <svg aria-hidden="true" width="76" height="76" viewBox="0 0 76 76"><defs><mask id="m2"><rect width="76" height="76" fill="#fff"></rect><circle cx="50" cy="28" r="30" fill="#000"></circle></mask></defs><circle cx="38" cy="38" r="33" fill="#E8C677" mask="url(#m2)"></circle><path d="M60 52 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5 z" fill="#F1D9A6"></path></svg>
+  </div>
+
+  <div style="position: relative; border-top: 1px solid rgba(217,164,65,.45); border-bottom: 1px solid rgba(217,164,65,.45); padding: 10px 0 10px; text-align: center">
+    <p dir="rtl" lang="ar" style="margin: 0; font-family: Hafs, serif; font-size: 28px; line-height: 1.7; color: #F1D9A6">لَيۡلَةُ ٱلۡقَدۡرِ خَيۡرࣱ مِّنۡ أَلۡفِ شَهۡرࣲ</p>
+    <p style="margin: 6px 0 0; font-size: 15px; color: rgba(244,234,214,.88)">« La nuit d'Al-Qadr est meilleure que mille mois. » <span style="color: #D9A441">Sourate Al-Qadr, 97:3</span></p>
+  </div>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+    <sc-for list="{{nights}}" as="n" hint-placeholder-count="10">
+      <div style="border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; background: {{n.bg}}; border: 1px solid {{n.line}}">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="font: 800 19px 'Bricolage Grotesque', sans-serif; color: #F4EAD6">Nuit {{n.num}}</span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" style="visibility: {{n.star}}"><path d="M7 0 l1.8 5.2 l5.2 1.8 l-5.2 1.8 l-1.8 5.2 l-1.8 -5.2 l-5.2 -1.8 l5.2 -1.8 z" fill="#D9A441"></path></svg>
+        </div>
+        <sc-for list="{{acts}}" as="a" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: rgba(244,234,214,.9)"><span style="width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid #C9A55E; flex: none"></span>{{a}}</div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+  <div style="position: relative; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: rgba(244,234,214,.75); margin-top: -6px">
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M7 0 l1.8 5.2 l5.2 1.8 l-5.2 1.8 l-1.8 5.2 l-1.8 -5.2 l-5.2 -1.8 l5.2 -1.8 z" fill="#D9A441"></path></svg>
+    Les nuits impaires
+  </div>
+
+<div style="position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px">
+    <div style="border-radius: 18px; padding: 14px 18px; background: rgba(217,164,65,.12); border: 1px solid rgba(217,164,65,.5); display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font: italic 600 26px/1.1 'Cormorant Garamond', serif; color: #F1D9A6">Le qiyam, cœur de ces nuits</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: rgba(244,234,214,.9)">Les nuits les plus précieuses de l'année : la nuit d'Al-Qadr s'y cache. Même deux rak'at, une longue dou'a, l'istighfar avant l'aube : ne laissons passer aucune de ces nuits.</p>
+      <p dir="rtl" lang="ar" style="margin: 2px 0 0; font-family: Hafs, serif; font-size: 20px; line-height: 1.6; color: #F1D9A6; text-align: center">كَانُواْ قَلِيلࣰا مِّنَ ٱلَّيۡلِ مَا يَهۡجَعُونَ ۝ وَبِٱلۡأَسۡحَارِ هُمۡ يَسۡتَغۡفِرُونَ</p>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: rgba(244,234,214,.85); text-align: center">« ils dormaient peu, la nuit, et aux dernières heures de la nuit ils imploraient le pardon [d'Allah] » <span style="color: #D9A441">51:17-18</span></p>
+    </div>
+    <div style="border-radius: 18px; padding: 14px 18px; background: rgba(232,183,176,.14); border: 1px solid rgba(232,183,176,.55); display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8B7B0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6.5 5 5 0 0 1 21.2 12C19 16.6 12 21 12 21z"></path></svg><h2 style="margin: 0; font: italic 600 24px/1.1 'Cormorant Garamond', serif; color: #F3D6CC">Tu es indisposée ?</h2></div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: rgba(244,234,214,.92)">Ne t'inquiète pas, ma sœur. Allah est Très Miséricordieux : Il connaît ton intention, et ce que tu ne peux pas faire pour cette raison ne t'enlève pas ta récompense.</p>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: rgba(244,234,214,.92)">Ces nuits restent à toi : dou'a, dhikr, istighfar, salat sur le Prophète ﷺ, sadaqa, écouter le Coran.</p>
+    </div>
+  </div>
+  <div style="position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; flex: 1; min-height: 0">
+    <div style="border-radius: 18px; padding: 12px 18px 14px; background: rgba(244,234,214,.06); border: 1px solid rgba(217,164,65,.3); display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0 0 4px; font: italic 600 22px 'Cormorant Garamond', serif; color: #F1D9A6">Mes intentions</h2>
+      <sc-for list="{{lines}}" as="l" hint-placeholder-count="3"><span style="height: 26px; border-bottom: 1px solid rgba(217,164,65,.3)"></span></sc-for>
+    </div>
+    <div style="border-radius: 18px; padding: 12px 18px 14px; background: rgba(244,234,214,.06); border: 1px solid rgba(217,164,65,.3); display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0 0 4px; font: italic 600 22px 'Cormorant Garamond', serif; color: #F1D9A6">Mes dou'a les plus chères</h2>
+      <sc-for list="{{duas}}" as="d" hint-placeholder-count="7">
+        <div style="display: flex; align-items: flex-end; gap: 10px; height: 26px"><span style="font: 700 13px 'Bricolage Grotesque', sans-serif; color: #D9A441; width: 14px; margin-bottom: 4px">{{d}}</span><span style="flex: 1; border-bottom: 1px solid rgba(217,164,65,.3)"></span></div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px 12px 12px; border-radius: 16px; background: rgba(244,234,214,.1); border: 1px solid rgba(217,164,65,.35)">
+    <div style="display: flex; align-items: center; gap: 12px; font-size: 14px">
+      <img src="/_blob/0301ab8954377ed60ffd1a7d343cf3b3" alt="" style="width: 34px; height: 34px; border-radius: 9px">
+      <span><b style="font-family: 'Bricolage Grotesque', sans-serif">Ma lecture du Coran</b> · ma part de la nuit m'attend dans l'appli Khatm</span>
+    </div>
+    <span style="font-size: 12px; color: #D9A441; white-space: nowrap">Page 34</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() {
+const nights = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30].map((num) => {
+const odd = num % 2 === 1;
+return { num, star: odd ? 'visible' : 'hidden', bg: odd ? 'rgba(217,164,65,.14)' : 'rgba(244,234,214,.05)', line: odd ? 'rgba(217,164,65,.5)' : 'rgba(244,234,214,.14)' };
+});
+return { nights, acts: ['Qiyam', "Dou'a", 'Dhikr', 'Sadaqa'], lines: [0, 1, 2], duas: [1, 2, 3] };
+}
+}
+</script>
+</body>
+</html>
