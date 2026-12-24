@@ -189,7 +189,7 @@ def p_bilan(n, tablet, ids):
     return night_page(body, gap=12)
 
 def p_apres(n, tablet, ids):
-    six = ''.join(f'<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid {GREEN}; display: flex; align-items: center; justify-content: center; font: 800 20px \'Bricolage Grotesque\', sans-serif; color: {GREEN}">{i}</span><span style="width: 70px; height: 20px; border-bottom: 1px solid #D8C8A6"></span><span style="font-size: 11px; color: {MUTED}">date</span></div>' for i in range(1, 7))
+    six = ''.join(f'<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span data-cb="ring" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid {GREEN}; display: flex; align-items: center; justify-content: center; font: 800 20px \'Bricolage Grotesque\', sans-serif; color: {GREEN}">{i}</span><span style="width: 70px; height: 20px; border-bottom: 1px solid #D8C8A6"></span><span style="font-size: 11px; color: {MUTED}">date</span></div>' for i in range(1, 7))
     body = head_light('Chawwal 1448', 'Et après le Ramadan ?') + f'''
 <div style="border-radius: 22px; padding: 26px 28px; background: radial-gradient(120% 120% at 50% 0%, #1A4A41 0%, #0C2A25 70%); color: #F4EAD6; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px">
 <div style="font: italic 600 46px/1.1 'Cormorant Garamond', serif">Aïd moubarak</div>
