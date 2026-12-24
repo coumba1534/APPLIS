@@ -64,17 +64,14 @@ H2 = "margin: 0; font: 700 17px 'Bricolage Grotesque', sans-serif; color: #1F5C5
 CARDS = f'background: {CARD}; border: 1px solid {LINE}; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px'
 def lines(n, h=28, col='#D8C8A6'): return ''.join(f'<span style="display: block; height: {h}px; border-bottom: 1px solid {col}"></span>' for _ in range(n))
 def box(sz=16, col=GREEN, r=4): return f'<span style="width: {sz}px; height: {sz}px; border: 1.8px solid {col}; border-radius: {r}px; flex: none; display: inline-block"></span>'
-def nightline(n, h=28): return lines(n, h, 'rgba(217,164,65,.3)')
+def nightline(n, h=28): return lines(n, h, '#D8C8A6')
 
 def footer_light(text, n):
     return f'''<div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px 12px 12px; border-radius: 16px; background: {GREEN}; color: #F4EAD6">
     <div style="display: flex; align-items: center; gap: 12px; font-size: 14px"><img src="{LOGO}" alt="" style="width: 34px; height: 34px; border-radius: 9px"><span>{text}</span></div>
     <span style="font-size: 12px; color: #D9A441; white-space: nowrap">Page {n}</span></div>'''
 
-def footer_dark(text, n):
-    return f'''<div style="position: relative; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px 12px 12px; border-radius: 16px; background: rgba(244,234,214,.1); border: 1px solid rgba(217,164,65,.35)">
-    <div style="display: flex; align-items: center; gap: 12px; font-size: 14px"><img src="{LOGO}" alt="" style="width: 34px; height: 34px; border-radius: 9px"><span>{text}</span></div>
-    <span style="font-size: 12px; color: #D9A441; white-space: nowrap">Page {n}</span></div>'''
+def footer_dark(text, n): return footer_light(text, n)
 
 KHATM = "<b style=\"font-family: 'Bricolage Grotesque', sans-serif\">Ma lecture du Coran</b> · "
 FRAME = '''<svg aria-hidden="true" width="794" height="1123" viewBox="0 0 794 1123" style="position: absolute; left: 0; top: 0">
@@ -85,7 +82,7 @@ def light_page(body, pad='40px 52px 32px', gap=14):
     return f'<div style="width: 794px; height: 1123px; box-sizing: border-box; background: {BEIGE}; color: {INK}; font-family: \'Atkinson Hyperlegible\', sans-serif; padding: {pad}; display: flex; flex-direction: column; gap: {gap}px">{body}</div>'
 
 def night_page(body, gap=16):
-    return f'<div style="width: 794px; height: 1123px; box-sizing: border-box; position: relative; overflow: hidden; background: radial-gradient(120% 70% at 50% 0%, #1A4A41 0%, #0C2A25 65%); color: #F4EAD6; font-family: \'Atkinson Hyperlegible\', sans-serif; padding: 56px 60px 44px; display: flex; flex-direction: column; gap: {gap}px">{FRAME}{body}</div>'
+    return f'<div style="width: 794px; height: 1123px; box-sizing: border-box; position: relative; overflow: hidden; background: #F7F2E8; color: #1E302B; font-family: \'Atkinson Hyperlegible\', sans-serif; padding: 56px 60px 44px; display: flex; flex-direction: column; gap: {gap}px">{FRAME}{body}</div>'
 
 def head_light(kicker, title, right=''):
     return f'''<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 20px"><div>
@@ -93,14 +90,14 @@ def head_light(kicker, title, right=''):
 <h1 style="margin: 2px 0 0; font: 800 44px/1 'Bricolage Grotesque', sans-serif; color: {GREEN}">{title}</h1></div>{right}</div>'''
 
 def head_night(kicker, title, sub=''):
-    s = f'<p style="margin: 6px 0 0; font: italic 500 20px \'Cormorant Garamond\', serif; color: #E8B7B0">{sub}</p>' if sub else ''
+    s = f'<p style="margin: 6px 0 0; font: italic 500 20px \'Cormorant Garamond\', serif; color: #9A4F43">{sub}</p>' if sub else ''
     return f'''<div style="position: relative; text-align: center">
-<div style="font-size: 13px; font-weight: 700; color: #D9A441">{kicker}</div>
-<h1 style="margin: 4px 0 0; font: italic 600 58px/1.05 'Cormorant Garamond', serif; color: #F4EAD6">{title}</h1>{s}
+<div style="font-size: 13px; font-weight: 700; color: #B8741F">{kicker}</div>
+<h1 style="margin: 4px 0 0; font: italic 600 58px/1.05 'Cormorant Garamond', serif; color: #1F5C52">{title}</h1>{s}
 <svg aria-hidden="true" width="180" height="14" viewBox="0 0 180 14" style="margin-top: 8px"><line x1="0" y1="7" x2="76" y2="7" stroke="#D9A441" stroke-opacity=".6"></line><line x1="104" y1="7" x2="180" y2="7" stroke="#D9A441" stroke-opacity=".6"></line><path d="M90 0 l3 4 l4 3 l-4 3 l-3 4 l-3 -4 l-4 -3 l4 -3 z" fill="#E8B7B0"></path></svg></div>'''
 
-NCARD = 'position: relative; border-radius: 18px; padding: 14px 18px 16px; background: rgba(244,234,214,.06); border: 1px solid rgba(217,164,65,.3); display: flex; flex-direction: column; gap: 4px'
-NH2 = "margin: 0 0 2px; font: italic 600 22px 'Cormorant Garamond', serif; color: #F1D9A6"
+NCARD = 'position: relative; border-radius: 18px; padding: 14px 18px 16px; background: #FDFBF7; border: 1px solid #E6DCC8; display: flex; flex-direction: column; gap: 4px'
+NH2 = "margin: 0 0 2px; font: italic 600 23px 'Cormorant Garamond', serif; color: #1F5C52"
 
 # ---------- versets des pages du jour (références choisies, textes tirés des fichiers) ----------
 def excerpt_2_186():
@@ -149,9 +146,9 @@ def p_intentions(n, tablet, ids):
     cats = [('Ma prière', 'Prier à l\'heure, les sunna, la prière de nuit…'), ('Mes dou\'a', 'Pour moi, ma famille, la oumma…'),
             ('Ma sadaqa', 'Ce que je veux donner, à qui…'), ('Mon cœur', 'Patience, douceur, pardon…'),
             ('Une habitude à laisser', ''), ('Une habitude à prendre', '')]
-    grid = ''.join(f'<div style="{NCARD}"><h2 style="{NH2}">{t}</h2><div style="font-size: 12.5px; color: rgba(244,234,214,.6); min-height: 16px">{h}</div>{nightline(3, 26)}</div>' for t, h in cats)
+    grid = ''.join(f'<div style="{NCARD}"><h2 style="{NH2}">{t}</h2><div style="font-size: 12.5px; color: #5E6F69; min-height: 16px">{h}</div>{nightline(3, 26)}</div>' for t, h in cats)
     body = head_night('Ramadan 1448', 'Mes intentions', 'Ce que je confie à Allah pour ce mois') + f'''
-<div style="{NCARD}"><h2 style="{NH2}">Mon intention pour ce Ramadan</h2>{nightline(3)}</div>
+<div style="{NCARD}; background: #FBEDEA; border-color: #F0D3CC"><h2 style="{NH2}; color: #9A4F43">Mon intention pour ce Ramadan</h2>{nightline(3)}</div>
 <div style="position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">{grid}</div>
 ''' + footer_dark(KHATM + "mon khatm du Ramadan se suit dans l'appli Khatm", n)
     return night_page(body, gap=14)
@@ -187,7 +184,7 @@ def p_rattrapage(n, tablet, ids):
 def p_bilan(n, tablet, ids):
     qs = [('Ce que ce mois m\'a appris', 3), ('Mes plus beaux moments', 2), ('Les habitudes que je garde', 3),
           ('Les dou\'a que je continue de faire', 2), ('Un mot pour moi, au prochain Ramadan', 2)]
-    cards = ''.join(f'<div style="{NCARD}"><h2 style="{NH2}">{t}</h2>{nightline(k, 27)}</div>' for t, k in qs)
+    cards = ''.join(f'<div style="{NCARD}' + ('; background: #FBEDEA; border-color: #F0D3CC' if i % 2 else '') + f'"><h2 style="{NH2}">{t}</h2>{nightline(k, 27)}</div>' for i, (t, k) in enumerate(qs))
     body = head_night('Ramadan 1448', 'Mon bilan du Ramadan', 'Alhamdoulillah pour chaque jour de ce mois') + cards + footer_dark(KHATM + "mon khatm se poursuit dans l'appli Khatm", n)
     return night_page(body, gap=12)
 
@@ -235,7 +232,7 @@ def p_nuits(n, tablet, ids):
     if tablet:  # nuits cliquables
         s = s.replace('<span style="font: 800 19px \'Bricolage Grotesque\', sans-serif; color: #F4EAD6">Nuit {{n.num}}</span>',
                       '<a href="#j{{n.num}}" style="text-decoration: none; font: 800 19px \'Bricolage Grotesque\', sans-serif; color: #F4EAD6">Nuit {{n.num}}</a>')
-    nights = [dict(num=k, star='visible' if k % 2 else 'hidden', bg='rgba(217,164,65,.14)' if k % 2 else 'rgba(244,234,214,.05)', line='rgba(217,164,65,.5)' if k % 2 else 'rgba(244,234,214,.14)') for k in range(21, 31)]
+    nights = [dict(num=k, star='visible' if k % 2 else 'hidden', bg='#FBF1DC' if k % 2 else '#FFFFFF', line='#E3C27E' if k % 2 else '#DCCDB0') for k in range(21, 31)]
     return render(s, dict(nights=nights, acts=['Qiyam', "Dou'a", 'Dhikr', 'Sadaqa'], lines=[0, 1, 2], duas=[1, 2, 3], pageNo=n))
 
 def p_jour(day):
