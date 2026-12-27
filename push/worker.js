@@ -12,7 +12,7 @@
 // Secrets (réglés chez Cloudflare, jamais dans ce fichier) : VAPID_PRIVATE_JWK.
 
 const FIREBASE_PROJECT = 'khatm-7bff3';
-const ORIGINS = ['https://coumba1534.github.io', 'http://localhost:4192'];
+const ORIGINS = ['https://khatmalquran.app', 'https://www.khatmalquran.app', 'https://coumba1534.github.io', 'http://localhost:4192'];
 const MAX_ITEMS = 300;
 const HORIZON = 16 * 24 * 3600 * 1000; // rappels acceptés jusqu'à 16 jours à l'avance
 
@@ -317,7 +317,7 @@ async function vapidJwt(env, endpoint) {
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const head = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
   const claims = b64u(enc.encode(JSON.stringify({
-    aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://coumba1534.github.io/APPLIS/',
+    aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://khatmalquran.app/',
   })));
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${claims}`));
   return `${head}.${claims}.${b64u(sig)}`;
