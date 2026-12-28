@@ -15,7 +15,7 @@ import { programmeOf, sessionsFor } from '../data/programmes';
 import { planActive, planGoal, planSteps, planDayOfStep, MAX_SPREAD } from '../data/catchup';
 import { portion, portionPages, juzTitle, arabicName, pagesLabel, dayLabel, pageSpan, isPageStart, refShort, pn, wholeJuz } from '../data/khatam';
 import type { Plan } from '../data/khatam';
-import { TOTAL_PAGES, TOTAL_VERSES, juzOf, SURAHS, absOf, posOf, pageOf, pageFirstVerse, pagesBetween } from '../data/quran';
+import { TOTAL_PAGES, TOTAL_VERSES, juzOf, SURAHS, absOf, posOf, pageOf, pageFirstVerse, pagesBetween, refText } from '../data/quran';
 import { toast, useSwipeClose } from '../ui';
 import { InstallCard } from './InstallCard';
 import { RecoverKhatam } from './Recover';
@@ -172,6 +172,21 @@ export function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id
   const finished = !!k.finishedOn || tDone.length >= N;
 
   // ---- Avant le début ----
+  if (day < 1 && !isGroup && k.kind !== 'ramadan') {
+    // Khatm personnel qui commence plus tard (« Je commence : Demain / Une autre date », 28/12/2026).
+    const when = day === 0 ? 'demain' : `dans ${1 - day} jours`;
+    const [a] = portion(k, 1);
+    return (
+      <div class="dc dc-wait">
+        <span class="dc-wait-k">{k.name}</span>
+        <b class="dc-wait-t">Votre khatm commence {when}, bismillah</b>
+        <p>Jour 1 le {formatDate(k.start)} · fin prévue le {formatDate(endDate(k))}</p>
+        <p class="dc-wait-s">Première lecture : {refText(a)} · page {pageOf(a)}</p>
+        <p>En attendant, vous pouvez lire librement dans l'onglet Lire. Les rappels commenceront le premier jour.</p>
+        <button class="dc-ghost" onClick={() => { startTrial(); toast("C'est parti : jour 1 aujourd'hui"); }}>Commencer dès aujourd'hui</button>
+      </div>
+    );
+  }
   if (day < 1) {
     return (
       <>

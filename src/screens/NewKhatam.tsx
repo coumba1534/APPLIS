@@ -41,6 +41,8 @@ export function NewKhatam({ onClose, onStarted, preselect }: { onClose: () => vo
   const [a, b] = portion(days, 1);
   const inProgress = !!s.khatam && !s.khatam.finishedOn && hasProgress(s);
 
+  const t0 = todayISO(), t1 = addDays(t0, 1);
+  const [other, setOther] = useState(start !== t0 && start !== t1);
   const pick = (c: Choice) => {
     setChoice(c);
     // Le Ramadan a sa date estimée ; les autres durées commencent aujourd'hui.
@@ -71,9 +73,21 @@ export function NewKhatam({ onClose, onStarted, preselect }: { onClose: () => vo
         </div>
 
         <div class="card">
-          <label class="field">{choice === 'ramadan' ? '1er jour du Ramadan (estimation)' : 'Date de début'}
-            <input type="date" value={start} onInput={(e) => { const v = (e.target as HTMLInputElement).value; if (v) setStart(v); }} />
-          </label>
+          {choice !== 'ramadan' && (
+            <div class="field">Je commence
+              <div class="seg3" role="group" aria-label="Date de début">
+                <button aria-pressed={!other && start === t0} onClick={() => { setOther(false); setStart(t0); }}>Aujourd'hui</button>
+                <button aria-pressed={!other && start === t1} onClick={() => { setOther(false); setStart(t1); }}>Demain</button>
+                <button aria-pressed={other} onClick={() => setOther(true)}>Une autre date</button>
+              </div>
+            </div>
+          )}
+          {(choice === 'ramadan' || other) && (
+            <label class="field">{choice === 'ramadan' ? '1er jour du Ramadan (estimation)' : 'Date de début'}
+              <input type="date" value={start} onInput={(e) => { const v = (e.target as HTMLInputElement).value; if (v) setStart(v); }} />
+            </label>
+          )}
+          {other && start < t0 && <p class="note">Date passée : vous indiquerez ensuite où vous vous êtes arrêté·e.</p>}
           {choice === 'custom' && (
             <>
               <label class="field">Durée en jours (de {MIN_DAYS} à {MAX_DAYS})

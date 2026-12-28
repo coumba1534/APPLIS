@@ -73,10 +73,16 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [customDays, setCustomDays] = useState(45);
   const [since, setSince] = useState(addDays(todayISO(), -7));
   const [email, setEmail] = useState(init.accountEmail);
+  // « Je commence : Aujourd'hui · Demain · Une autre date » (28/12/2026) : jusqu'à 30 jours plus tard.
+  const [when, setWhen] = useState<'today' | 'tomorrow' | 'other'>('today');
+  const [later, setLater] = useState(addDays(todayISO(), 2));
   const days = dur === 'custom' ? clampDays(customDays) : Number(dur);
   const today = todayISO();
   const minStart = addDays(today, -(days - 1));
-  const start = ongoing ? (since < minStart ? minStart : since > today ? today : since) : today;
+  const maxLater = addDays(today, 30);
+  const start = ongoing ? (since < minStart ? minStart : since > today ? today : since)
+    : when === 'tomorrow' ? addDays(today, 1)
+    : when === 'other' ? (later <= today ? addDays(today, 1) : later > maxLater ? maxLater : later) : today;
   const f = gender !== 'm';
   const progs = allProgrammes().filter((p) => p.id !== 'custom');
   const chosen = progs.find((p) => p.id === prog) ?? progs[0];
@@ -189,6 +195,21 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               </button>
             )}
           </div>
+          {!ongoing && (
+            <div class="onb-when">
+              <b>Je commence</b>
+              <div class="onb-seg" role="group" aria-label="Date de début">
+                <button aria-pressed={when === 'today'} onClick={() => setWhen('today')}>Aujourd'hui</button>
+                <button aria-pressed={when === 'tomorrow'} onClick={() => setWhen('tomorrow')}>Demain</button>
+                <button aria-pressed={when === 'other'} onClick={() => setWhen('other')}>Une autre date</button>
+              </div>
+              {when === 'other' && (
+                <input class="onb-inp" type="date" aria-label="Date de début" value={start} min={addDays(today, 1)} max={maxLater}
+                  onInput={(e) => { const v = (e.target as HTMLInputElement).value; if (v) setLater(v); }} />
+              )}
+              <p class="onb-small">{start === today ? 'Jour 1 aujourd\'hui' : `Jour 1 le ${formatDate(start)}`} · fin prévue le {formatDate(addDays(start, days - 1))}.</p>
+            </div>
+          )}
           {!ongoing ? (
             <button class="onb-pill" onClick={() => setOngoing(true)}>J'ai déjà un khatm en cours</button>
           ) : (
@@ -204,7 +225,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 <input class="onb-inp" type="date" value={start} min={minStart} max={today} onInput={(e) => { const v = (e.target as HTMLInputElement).value; if (v) setSince(v); }} />
               </label>
               <p class="onb-small">Fin prévue : {formatDate(addDays(start, days - 1))}.</p>
-              <button class="onb-textbtn" onClick={() => { setOngoing(false); if (dur === 'custom') setDur('60'); }}>Non, je commence aujourd'hui</button>
+              <button class="onb-textbtn" onClick={() => { setOngoing(false); setWhen('today'); if (dur === 'custom') setDur('60'); }}>Non, je commence aujourd'hui</button>
             </div>
           )}
         </div>
@@ -263,13 +284,16 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     );
   } else {
     const resumes = ongoing && start < today;
+    const tomorrow = addDays(today, 1);
+    const startsLabel = resumes ? 'Votre khatm reprend aujourd\'hui' : start === today ? 'Votre khatm commence aujourd\'hui'
+      : start === tomorrow ? 'Votre khatm commence demain' : `Votre khatm commence le ${formatDate(start)}`;
     body = (
       <>
         {Array.from({ length: 22 }, (_, i) => <i class="onb-spark" style={`left:${(i * 37) % 94 + 3}%;top:${(i * 53) % 92 + 3}%;animation-delay:${((i % 7) * 0.45).toFixed(2)}s`} />)}
         <div class="onb-view">
           <div class="onb-hero onb-in">
             <Verse s={1} n={1} delay={0.2} size={36} arOnly />
-            <p class="onb-brand">{resumes ? 'Votre khatm reprend aujourd\'hui' : 'Votre khatm commence aujourd\'hui'}{name.trim() ? `, ${name.trim()}` : ''}</p>
+            <p class="onb-brand">{startsLabel}{name.trim() ? `, ${name.trim()}` : ''}</p>
             <div class="onb-chips">
               <span>{DUR_LABEL[dur] ?? `${days} jours`}</span>
               <span>≈ {Math.round(TOTAL_PAGES / days)} pages / jour</span>
@@ -277,7 +301,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             </div>
             <Verse s={17} n={9} delay={1.6} />
           </div>
-          {cta(<button class="onb-btn p" onClick={onDone}>{resumes ? 'Reprendre ma lecture' : 'Commencer ma lecture'}</button>)}
+          {cta(<button class="onb-btn p" onClick={onDone}>{resumes ? 'Reprendre ma lecture' : start > today ? 'Ouvrir l\'appli' : 'Commencer ma lecture'}</button>)}
         </div>
       </>
     );
