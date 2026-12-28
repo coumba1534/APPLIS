@@ -7,7 +7,7 @@
 import { getState, update, subscribe, requestKey } from './store';
 import type { GroupSlot } from './store';
 import { fb, lives, leaveGroup, cancelRequest } from './group';
-import { disablePush } from './push';
+import { disablePush, PUSH_URL } from './push';
 
 const STATE_KEY = 'khatam-entre-soeurs';
 
@@ -61,6 +61,24 @@ function toError(e: unknown): AccountError {
   return 'reseau';
 }
 
+
+// ---- E-mails du compte par Khatm (28/12/2026) ----
+// Firebase interdit de modifier ses modèles d'e-mail pour ce projet : notre programme Cloudflare (/mail) envoie
+// nos propres e-mails, avec des liens vers nos pages (ActionPage.tsx). S'il ne répond pas, Firebase envoie le sien.
+type MailResult = 'ok' | 'trop' | 'non';
+async function khatmMail(body: Record<string, unknown>): Promise<MailResult> {
+  try { if (localStorage.getItem('khatm-emulateur')) return 'non'; } catch { /* */ }
+  try {
+    const r = await fetch(PUSH_URL + '/mail', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    return j.ok === true ? 'ok' : j.error === 'trop' ? 'trop' : 'non';
+  } catch { return 'non'; }
+}
+async function verifyMail(user: { getIdToken(force?: boolean): Promise<string> }): Promise<MailResult> {
+  const s = getState();
+  return khatmMail({ type: 'verify', token: await user.getIdToken(true), name: s.name, gender: s.gender });
+}
+
 /** « Créer mon compte » : l'e-mail et le mot de passe sont ajoutés au compte de ce téléphone. */
 export async function createAccount(email: string, password: string): Promise<'ok' | AccountError> {
   email = email.trim().toLowerCase();
@@ -71,7 +89,7 @@ export async function createAccount(email: string, password: string): Promise<'o
     const user = auth.currentUser!;
     if (!user.email) await a.linkWithCredential(user, a.EmailAuthProvider.credential(email, password));
     update({ accountEmail: auth.currentUser!.email ?? email });
-    void a.sendEmailVerification(auth.currentUser!).catch(() => {});
+    void verifyMail(auth.currentUser!).then((r) => { if (r === 'non') return a.sendEmailVerification(auth.currentUser!); }).catch(() => {});
     void save();
     return 'ok';
   } catch (e) {
@@ -106,7 +124,10 @@ export async function resetPassword(email: string): Promise<'ok' | AccountError>
     const { auth } = await fb();
     const a = await authMod();
     auth.languageCode = 'fr';
-    await a.sendPasswordResetEmail(auth, email.trim().toLowerCase());
+    email = email.trim().toLowerCase();
+    const r = await khatmMail({ type: 'reset', email });
+    if (r === 'trop') return 'trop';
+    if (r === 'non') await a.sendPasswordResetEmail(auth, email);
     return 'ok';
   } catch (e) {
     return toError(e);
@@ -127,7 +148,9 @@ export async function resendVerification(): Promise<boolean> {
     const { auth } = await fb();
     const a = await authMod();
     auth.languageCode = 'fr';
-    await a.sendEmailVerification(auth.currentUser!);
+    const r = await verifyMail(auth.currentUser!);
+    if (r === 'trop') return false;
+    if (r === 'non') await a.sendEmailVerification(auth.currentUser!);
     return true;
   } catch { return false; }
 }

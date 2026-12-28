@@ -9,7 +9,9 @@
 //
 // Données gardées (base D1) : l'adresse de notification, un identifiant anonyme du téléphone,
 // l'identifiant Firebase anonyme pour les messages de groupe, et les rappels à venir (heure, titre, texte).
-// Secrets (réglés chez Cloudflare, jamais dans ce fichier) : VAPID_PRIVATE_JWK.
+// E-mails du compte (/mail, 28/12/2026) : vérification de l'adresse et nouveau mot de passe, envoyés par Resend
+// avec nos textes et nos liens vers khatmalquran.app (Firebase interdit de modifier ses propres modèles).
+// Secrets (réglés chez Cloudflare, jamais dans ce fichier) : VAPID_PRIVATE_JWK, RESEND_KEY, FIREBASE_SA.
 
 const FIREBASE_PROJECT = 'khatm-7bff3';
 const ORIGINS = ['https://khatmalquran.app', 'https://www.khatmalquran.app', 'https://coumba1534.github.io', 'http://localhost:4192'];
@@ -37,6 +39,7 @@ export default {
       if (path === '/notify') return json(await notify(env, body));
       if (path === '/unsubscribe') return json(await unsubscribe(env, body));
       if (path === '/test') return json(await testPush(env, body));
+      if (path === '/mail') return json(await mail(env, body, req.headers.get('CF-Connecting-IP') || ''));
       // Envoie tout de suite les rappels arrivés à l'heure (le même travail que le réveil de chaque minute).
       if (path === '/tick') { const n = await sendDue(env); return json({ ok: true, sent: n }); }
       return json({ error: 'route' }, 404);
@@ -354,5 +357,124 @@ async function verifyFirebase(token) {
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, unb64u(s), enc.encode(`${h}.${p}`));
   if (!ok) throw new Error('connexion');
-  return { uid: claims.sub };
+  return { uid: claims.sub, email: typeof claims.email === 'string' ? claims.email : '', verified: claims.email_verified === true };
+}
+
+// ---- E-mails du compte (vérification de l'adresse, nouveau mot de passe) ----
+// Firebase fabrique le code secret du lien (compte de service), nous écrivons l'e-mail et le lien
+// vers nos propres pages (src/screens/ActionPage.tsx), Resend l'envoie depuis khatmalquran.app.
+
+const SITE = 'https://khatmalquran.app/';
+const FROM = "Khatm al-Qur'an <bonjour@khatmalquran.app>";
+const REPLY_TO = 'khatmalquran@gmail.com';
+
+let gTok = '', gTokAt = 0;
+async function googleToken(env) {
+  if (gTok && Date.now() - gTokAt < 50 * 60 * 1000) return gTok;
+  const sa = JSON.parse(env.FIREBASE_SA);
+  const now = Math.floor(Date.now() / 1000);
+  const part = (o) => b64u(enc.encode(JSON.stringify(o)));
+  const unsigned = `${part({ alg: 'RS256', typ: 'JWT' })}.${part({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })}`;
+  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const jwt = `${unsigned}.${b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(unsigned)))}`;
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${jwt}` });
+  const j = await r.json();
+  if (!j.access_token) throw new Error('google');
+  gTok = j.access_token; gTokAt = Date.now();
+  return gTok;
+}
+
+/** Code secret du lien, fabriqué par Firebase sans envoyer d'e-mail. null : pas de compte à cette adresse. */
+async function oobCode(env, requestType, email) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT}/accounts:sendOobCode`, {
+    method: 'POST', headers: { Authorization: `Bearer ${await googleToken(env)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestType, email, returnOobLink: true }),
+  });
+  const j = await r.json();
+  if (!r.ok) {
+    const m = String(j.error && j.error.message || '');
+    if (/EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(m)) return null;
+    throw new Error('firebase ' + m.slice(0, 60));
+  }
+  const code = new URL(j.oobLink).searchParams.get('oobCode');
+  if (!code) throw new Error('code');
+  return code;
+}
+
+/** Limites contre les abus : par adresse, par connexion internet, et en tout (offre gratuite de Resend). */
+async function allowMail(env, email, ip) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS maillog (at INTEGER, k TEXT)').run();
+  const now = Date.now(), hour = now - 3600e3, day = now - 86400e3;
+  await env.DB.prepare('DELETE FROM maillog WHERE at < ?1').bind(day).run();
+  const h = b64u(await crypto.subtle.digest('SHA-256', enc.encode(email))).slice(0, 22); // l'adresse n'est pas gardée en clair
+  const rules = [['e:' + h, 3, hour], ['ip:' + ip.slice(0, 45), 10, hour], ['all', 90, day]];
+  for (const [k, max, since] of rules) {
+    const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM maillog WHERE k = ?1 AND at > ?2').bind(k, since).first();
+    if (row && row.n >= max) return false;
+  }
+  await env.DB.batch(rules.map(([k]) => env.DB.prepare('INSERT INTO maillog (at, k) VALUES (?1, ?2)').bind(now, k)));
+  return true;
+}
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function mailHtml(hello, paras, button, link, note) {
+  const p = paras.map((t) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#3E5650">${t}</p>`).join('');
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"></head>
+<body style="margin:0;padding:0;background:#EFE7D6">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EFE7D6"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FBF7EE;border:1px solid #E2D5BA;border-radius:22px;overflow:hidden;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<tr><td align="center" style="background:#0C2A25;padding:26px 0 22px">
+<img src="${SITE}icons/icon-192.png" width="56" height="56" alt="" style="display:block;border-radius:14px;border:2px solid #F1D9A6">
+<div style="margin-top:10px;font-size:18px;font-weight:700;color:#F4EAD6">Khatm al-Qur'an</div></td></tr>
+<tr><td style="height:4px;background:#D9A441;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="padding:30px 30px 28px">
+<p style="margin:0 0 16px;font-size:23px;font-weight:800;color:#173A33">${hello}</p>${p}
+<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:10px auto 18px"><tr><td align="center" style="background:#1F5C52;border-radius:14px">
+<a href="${link}" style="display:inline-block;padding:16px 30px;font-size:17px;font-weight:700;color:#F4EAD6;text-decoration:none">${button}</a></td></tr></table>
+<p style="margin:0;font-size:13.5px;line-height:1.5;color:#5E6F69">${note}</p>
+</td></tr></table>
+<p style="margin:18px 0 0;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.5;color:#5E6F69">Khatm al-Qur'an · lire le Coran en entier, à votre rythme<br><a href="${SITE}" style="color:#5E6F69">khatmalquran.app</a></p>
+</td></tr></table></body></html>`;
+}
+
+async function mail(env, b, ip) {
+  if (!env.FIREBASE_SA || !env.RESEND_KEY) throw new Error('config');
+  let email, kind;
+  if (b.type === 'verify') {
+    const c = await verifyFirebase(b.token);
+    if (!c.email) throw new Error('email');
+    if (c.verified) return { ok: true, already: true };
+    email = c.email.toLowerCase(); kind = 'VERIFY_EMAIL';
+  } else if (b.type === 'reset') {
+    email = String(b.email || '').trim().toLowerCase();
+    if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('email');
+    kind = 'PASSWORD_RESET';
+  } else throw new Error('type');
+  if (!(await allowMail(env, email, ip))) return { ok: false, error: 'trop' };
+  const code = await oobCode(env, kind, email);
+  if (!code) return { ok: true }; // pas de compte : même réponse, pour ne pas révéler qui a un compte
+  const link = `${SITE}?mode=${kind === 'VERIFY_EMAIL' ? 'verifyEmail' : 'resetPassword'}&oobCode=${encodeURIComponent(code)}&lang=fr`;
+  let m;
+  if (kind === 'VERIFY_EMAIL') {
+    // Prénom et salam accordé : seulement pour sa propre adresse (connexion vérifiée).
+    const name = clip(b.name, 40).replace(/[<>&"'\r\n]/g, '').trim();
+    const salam = b.gender === 'f' ? 'alayki' : b.gender === 'm' ? 'alayka' : 'alaykoum';
+    const hello = `Assalamou ${salam}${name ? ' ' + esc(name) : ''},`;
+    m = { subject: "Vérifiez votre adresse pour Khatm al-Qur'an",
+      html: mailHtml(hello, ['Bienvenue dans Khatm ! Confirmez votre adresse e-mail : c’est elle qui vous permettra de retrouver votre lecture sur un nouveau téléphone.'], 'Vérifier mon adresse', link, 'Vous n’avez pas créé de compte Khatm ? Ignorez simplement ce message.'),
+      text: `${hello.replace(/&#39;/g, "'")}\n\nBienvenue dans Khatm ! Confirmez votre adresse e-mail en ouvrant ce lien :\n${link}\n\nVous n'avez pas créé de compte Khatm ? Ignorez simplement ce message.\n\nKhatm al-Qur'an · khatmalquran.app` };
+  } else {
+    m = { subject: "Changez votre mot de passe Khatm al-Qur'an",
+      html: mailHtml('Assalamou alaykoum,', [`Vous avez demandé à changer le mot de passe de votre compte Khatm (<b style="color:#173A33">${esc(email)}</b>).`, 'Touchez le bouton pour en choisir un nouveau. Le lien est valable une heure.'], 'Choisir un nouveau mot de passe', link, 'Vous n’avez rien demandé ? Ignorez ce message : votre mot de passe reste le même.'),
+      text: `Assalamou alaykoum,\n\nVous avez demandé à changer le mot de passe de votre compte Khatm (${email}). Ouvrez ce lien pour en choisir un nouveau (valable une heure) :\n${link}\n\nVous n'avez rien demandé ? Ignorez ce message : votre mot de passe reste le même.\n\nKhatm al-Qur'an · khatmalquran.app` };
+  }
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: FROM, to: [email], reply_to: REPLY_TO, subject: m.subject, html: m.html, text: m.text }),
+  });
+  if (!r.ok) throw new Error('envoi ' + r.status);
+  return { ok: true };
 }
