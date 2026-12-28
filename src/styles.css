@@ -952,27 +952,41 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .del-account { justify-self: center; margin-top: 8px; }
 .del-card { display: grid; gap: 10px; }
 
-/* Page des liens d'e-mail du compte (vérification, nouveau mot de passe) : ActionPage.tsx */
-.ap-hero { padding-bottom: 70px }
-.ap-hero .ip-in { justify-items: center }
-.ap main { margin-top: -48px; padding-bottom: 40px; position: relative }
-.ap-card { background: var(--pp); border: 1px solid var(--ln); border-radius: 20px; padding: 24px 20px; display: grid; gap: 12px; box-shadow: 0 14px 34px rgba(12,42,37,.12) }
-.ap-card h1 { font-size: 27px; color: var(--ik) }
-.ap-card p { margin: 0; color: var(--ik) }
-.ap-card .ap-note { color: var(--gr); font-weight: 700 }
-.ap-wait { color: var(--mu) }
-.ap-ok { width: 54px; height: 54px; border-radius: 50%; background: var(--gr); display: grid; place-items: center }
-.ap-ok svg { width: 30px; height: 30px; fill: none; stroke: var(--sd); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
-.ap-form { display: grid; gap: 8px; margin-top: 4px }
-.ap-form label { display: grid; gap: 6px; font-weight: 700; font-size: 15px }
-.ap-form .pwd-wrap input { width: 100%; font-size: 16px; padding: 12px 46px 12px 12px; border: 1.5px solid var(--ln); border-radius: 12px; background: #fff; color: var(--ik) }
-.ap-form .pwd-wrap input:focus { outline: 2px solid var(--gr); outline-offset: 1px }
-.ap-hint { font-size: 13.5px; color: var(--mu) !important }
+/* Page des liens d'e-mail du compte (vérification, nouveau mot de passe) : ActionPage.tsx, maquette https://claude.ai/artifact/6RMpZ9u7YdcLd7S8Jxi4nJ */
+.ap { position: relative; overflow: hidden; display: flex; flex-direction: column }
+.ap-band { position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 250px); background: radial-gradient(120% 90% at 50% 0%, var(--n2), var(--n) 72%); border-radius: 0 0 50% 50% / 0 0 46px 46px }
+.ap-band svg { position: absolute; left: 0; bottom: 20px; width: 100%; height: 230px; fill: var(--gs) }
+.ap-brand { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: calc(env(safe-area-inset-top, 0px) + 58px); font: 700 19px "Bricolage Grotesque", system-ui, sans-serif; color: var(--sd) }
+.ap-brand img { width: 36px; height: 36px; border-radius: 9px; border: 1.5px solid var(--gs) }
+.ap-body { position: relative; flex: 1; width: 100%; max-width: 440px; margin: 0 auto; box-sizing: border-box; padding: 0 26px calc(env(safe-area-inset-bottom, 0px) + 26px); display: flex; flex-direction: column; gap: 14px; text-align: center }
+.ap-medal { margin: 74px auto 8px; width: 92px; height: 92px; box-sizing: border-box; border-radius: 50%; background: var(--gr); border: 4px solid var(--sd); box-shadow: 0 0 0 2px var(--g), 0 14px 30px rgba(12,42,37,.22); display: grid; place-items: center }
+.ap-medal svg { width: 44px; height: 44px; fill: none; stroke: var(--sd); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.ap-medal.warn { background: var(--gs) }
+.ap-medal.warn svg { stroke: #8A5A12; stroke-width: 2 }
+.ap-kicker { font: 700 13px "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #B8741F }
+.ap-body > .ap-kicker { margin-bottom: -8px }
+.ap h1 { margin: 0; font: 800 30px/1.12 "Bricolage Grotesque", system-ui, sans-serif; color: var(--ik) }
+.ap-body > p { margin: 0; font-size: 16px; line-height: 1.5; color: #3E5650 }
+.ap-body > p b { color: var(--ik); overflow-wrap: anywhere }
+.ap-wait { color: var(--mu) !important }
+.ap-steps { margin-top: 8px; background: var(--pp); border: 1px solid var(--ln); border-radius: 18px; padding: 16px 18px; display: grid; gap: 12px; text-align: left }
+.ap-step { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.35 }
+.ap-step img { margin-left: auto; width: 30px; height: 30px; border-radius: 8px; flex: none }
+.ap-num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #E9F0EC; color: var(--gr); font: 700 14px "Bricolage Grotesque", system-ui, sans-serif; display: grid; place-items: center }
+.ap-foot { margin: auto 0 0 !important; padding-top: 18px; font-size: 13px !important; line-height: 1.45; color: var(--mu) !important }
+.ap-form { display: grid; gap: 10px; margin-top: 8px; text-align: left }
+.ap-form label { display: grid; gap: 8px; font: 700 14px "Bricolage Grotesque", system-ui, sans-serif }
+.ap-form .pwd-wrap input { width: 100%; box-sizing: border-box; height: 56px; font: 18px "Atkinson Hyperlegible", system-ui, sans-serif; padding: 0 50px 0 16px; border: 1.5px solid var(--gr); border-radius: 14px; background: var(--pp); color: var(--ik) }
+.ap-form .pwd-wrap input:focus { outline: 2px solid var(--g); outline-offset: 1px }
+.ap-hint { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mu) }
+.ap-hint svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .35 }
+.ap-hint.on { color: var(--gr) }
+.ap-hint.on svg { opacity: 1 }
 .ap-msg { min-height: 0; color: #A23A2A; font-size: 14.5px }
 .ap-msg:empty { display: none }
-.ap-btn { font: 700 17px "Atkinson Hyperlegible", system-ui, sans-serif; border: 0; border-radius: 14px; padding: 14px 18px; background: var(--gr); color: var(--sd); cursor: pointer; text-align: center; text-decoration: none; display: block; min-height: 48px }
+.ap-btn { font: 700 17px "Bricolage Grotesque", system-ui, sans-serif; border: 0; border-radius: 16px; height: 56px; padding: 0 18px; background: var(--gr); color: var(--sd); cursor: pointer; text-align: center; text-decoration: none; display: grid; place-items: center; box-shadow: 0 10px 22px rgba(31,92,82,.25); margin-top: 10px }
 .ap-btn:disabled { opacity: .6 }
-.ap-btn.ghost { background: transparent; color: var(--gr); border: 1.5px solid var(--gr) }
+.ap-btn.ghost { background: transparent; color: var(--gr); border: 1.5px solid var(--gr); box-shadow: none }
 
 /* Grande feuille qui monte du bas (BigSheet.tsx) : Mon compte, Nouveau khatm */
 .bs-backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(8, 20, 17, .4); animation: fade .25s }

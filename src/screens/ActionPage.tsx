@@ -37,7 +37,50 @@ const ERR_TEXT: Record<Err, string> = {
   autre: 'Une erreur est survenue. Réessayez dans un instant, ou demandez un nouveau lien depuis l\'appli Khatm.',
 };
 
-const BACK = 'Retournez dans l\'appli Khatm sur votre écran d\'accueil.';
+type Medal = 'ok' | 'key' | 'wait' | 'warn';
+function MedalIcon({ kind }: { kind: Medal }) {
+  return (
+    <div class={'ap-medal' + (kind === 'warn' ? ' warn' : '')} aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        {kind === 'ok' && <path d="m5 12.5 4.5 4.5L19 7.5" />}
+        {kind === 'key' && <><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M17 6l3 3M15 8l2 2" /></>}
+        {kind === 'wait' && <><circle cx="6" cy="12" r=".6" /><circle cx="12" cy="12" r=".6" /><circle cx="18" cy="12" r=".6" /></>}
+        {kind === 'warn' && <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>}
+      </svg>
+    </div>
+  );
+}
+
+/** Encadré à étapes numérotées (« Retournez dans l'appli », « Recevoir un nouveau lien »). */
+function Steps({ title, steps }: { title: string; steps: (string | preact.JSX.Element)[] }) {
+  return (
+    <div class="ap-steps">
+      <span class="ap-kicker">{title}</span>
+      {steps.map((t, i) => <div class="ap-step" key={i}><span class="ap-num">{i + 1}</span><span>{t}</span>
+        {i === steps.length - 1 && title !== NEW_LINK && <img src="icons/icon-192.png" alt="" />}</div>)}
+    </div>
+  );
+}
+const NEW_LINK = 'Recevoir un nouveau lien';
+const backSteps = ['Fermez cette page', 'Ouvrez Khatm sur votre écran d\'accueil'];
+const Foot = ({ children }: { children: preact.ComponentChildren }) => <p class="ap-foot">{children}</p>;
+
+function Failed({ err, what }: { err: Err; what: 'verify' | 'reset' }) {
+  if (err === 'reseau') return (<>
+    <MedalIcon kind="warn" />
+    <h1>Pas de connexion internet</h1>
+    <p>{ERR_TEXT.reseau}</p>
+  </>);
+  return (<>
+    <MedalIcon kind="warn" />
+    <h1>{err === 'expire' ? 'Ce lien n\'est plus valable' : 'Une erreur est survenue'}</h1>
+    <p>{err === 'expire' ? 'Il a déjà servi, ou il a expiré. Pas d\'inquiétude : demandez-en un nouveau en quelques secondes.' : ERR_TEXT.autre}</p>
+    <Steps title={NEW_LINK} steps={['Ouvrez Khatm sur votre écran d\'accueil', what === 'reset'
+      ? <>Touchez « Me connecter », puis <b>« Mot de passe oublié »</b></>
+      : <>Réglages › Mon compte, puis <b>« Renvoyer »</b></>]} />
+    <Foot>Une question ? Écrivez-nous depuis l'appli, dans Réglages › Signaler un problème.</Foot>
+  </>);
+}
 
 function Eye({ show }: { show: boolean }) {
   return (
@@ -53,16 +96,16 @@ function Verify({ code }: { code: string }) {
   useEffect(() => { (async () => {
     try { const { auth, a } = await authOnly(); await a.applyActionCode(auth, code); setSt('ok'); } catch (e) { setSt(errOf(e)); }
   })(); }, []);
-  if (st === 'wait') return <p class="ap-wait">Vérification en cours…</p>;
-  if (st === 'ok') return (
-    <>
-      <div class="ap-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></div>
-      <h1>Votre adresse est vérifiée</h1>
-      <p>Machallah ! Votre compte Khatm est bien à vous : votre progression est sauvegardée et vous la retrouverez sur un nouveau téléphone.</p>
-      <p class="ap-note">{BACK}</p>
-    </>
-  );
-  return <><h1>Lien non valable</h1><p>{ERR_TEXT[st]}</p></>;
+  if (st === 'wait') return <><MedalIcon kind="wait" /><p class="ap-wait">Vérification en cours…</p></>;
+  if (st === 'ok') return (<>
+    <MedalIcon kind="ok" />
+    <span class="ap-kicker">Machallah</span>
+    <h1>Votre adresse est vérifiée</h1>
+    <p>Votre compte Khatm est bien à vous. Votre lecture est sauvegardée : vous la retrouverez même sur un nouveau téléphone.</p>
+    <Steps title="Retournez dans l'appli" steps={backSteps} />
+    <Foot>Vous pouvez fermer cette page.</Foot>
+  </>);
+  return <Failed err={st} what="verify" />;
 }
 
 function Reset({ code }: { code: string }) {
@@ -83,23 +126,23 @@ function Reset({ code }: { code: string }) {
     catch (err) { const k = errOf(err); if (k === 'expire') setSt(k); else setMsg(ERR_TEXT[k]); }
     setBusy(false);
   };
-  if (st === 'wait') return <p class="ap-wait">Un instant…</p>;
-  if (st === 'ok') return (
-    <>
-      <div class="ap-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></div>
-      <h1>Mot de passe changé</h1>
-      <p>Votre nouveau mot de passe est enregistré. Dans l'appli, touchez « Me connecter » avec votre e-mail et ce nouveau mot de passe.</p>
-      <p class="ap-note">{BACK}</p>
-    </>
-  );
-  if (st !== 'form') return <><h1>Lien non valable</h1><p>{ERR_TEXT[st]}</p></>;
+  if (st === 'wait') return <><MedalIcon kind="wait" /><p class="ap-wait">Un instant…</p></>;
+  if (st === 'ok') return (<>
+    <MedalIcon kind="ok" />
+    <h1>Mot de passe changé</h1>
+    <p>C'est enregistré. Dans l'appli, touchez « Me connecter » avec votre e-mail et ce nouveau mot de passe.</p>
+    <Steps title="Pour vous reconnecter" steps={backSteps} />
+    <Foot>Vous pouvez fermer cette page.</Foot>
+  </>);
+  if (st !== 'form') return <Failed err={st} what="reset" />;
   return (
     <>
+      <MedalIcon kind="key" />
       <h1>Nouveau mot de passe</h1>
-      <p>Pour le compte <b>{email}</b>.</p>
+      <p>Pour le compte <b>{email}</b></p>
       <form class="ap-form" onSubmit={submit}>
         <input type="email" name="email" value={email} autocomplete="username" hidden readOnly />
-        <label>Nouveau mot de passe
+        <label>Choisissez un mot de passe
           <span class="pwd-wrap">
             <input id="ap-pwd" type={show ? 'text' : 'password'} name="password" value={pwd} autocomplete="new-password" autocapitalize="off" spellcheck={false}
               onInput={(e) => setPwd((e.target as HTMLInputElement).value)} />
@@ -107,28 +150,30 @@ function Reset({ code }: { code: string }) {
               onClick={(e) => { e.preventDefault(); setShow(!show); }}><Eye show={show} /></button>
           </span>
         </label>
-        <p class="ap-hint">6 caractères au moins</p>
+        <p class={'ap-hint' + (pwd.length >= 6 ? ' on' : '')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>6 caractères au moins</p>
         <div class="ap-msg" role="alert">{msg}</div>
         <button class="ap-btn" type="submit" disabled={busy}>{busy ? 'Un instant…' : 'Enregistrer mon mot de passe'}</button>
       </form>
+      <Foot>Gardez-le en lieu sûr : c'est lui qui vous permet de retrouver votre lecture.</Foot>
     </>
   );
 }
+
+const STARS: [number, number, number][] = [[40, 70, 1.4], [92, 150, 1], [330, 56, 1.6], [355, 140, 1], [268, 104, 1.1], [130, 44, 1], [60, 190, 1.2], [310, 190, 1.3]];
 
 export function ActionPage({ mode, code }: { mode: string; code: string }) {
   const inApp = isStandalone();
   return (
     <div class="ip ap">
-      <section class="ip-hero ap-hero">
-        <div class="ip-in"><div class="ip-brand"><img src="icons/icon-192.png" alt="" />Khatm al-Qur'an</div></div>
-      </section>
-      <main class="ip-in">
-        <div class="ap-card">
-          {mode === 'verifyEmail' ? <Verify code={code} />
-            : mode === 'resetPassword' ? <Reset code={code} />
-            : <><h1>Lien non reconnu</h1><p>Ce lien ne correspond à rien dans Khatm.</p></>}
-          {inApp && <a class="ap-btn ghost" href={location.pathname}>Continuer dans l'appli</a>}
-        </div>
+      <div class="ap-band" aria-hidden="true">
+        <svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMin slice">{STARS.map(([x, y, r]) => <circle cx={x} cy={y} r={r} />)}</svg>
+      </div>
+      <header class="ap-brand"><img src="icons/icon-192.png" alt="" />Khatm al-Qur'an</header>
+      <main class="ap-body">
+        {mode === 'verifyEmail' ? <Verify code={code} />
+          : mode === 'resetPassword' ? <Reset code={code} />
+          : <><MedalIcon kind="warn" /><h1>Lien non reconnu</h1><p>Ce lien ne correspond à rien dans Khatm.</p></>}
+        {inApp && <a class="ap-btn ghost" href={location.pathname}>Continuer dans l'appli</a>}
       </main>
     </div>
   );
