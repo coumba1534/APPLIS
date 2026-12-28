@@ -398,6 +398,7 @@ async function oobCode(env, requestType, email) {
     if (/EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(m)) return null;
     throw new Error('firebase ' + m.slice(0, 60));
   }
+  if (!j.oobLink) return null; // adresse inconnue (Firebase ne dit pas qui a un compte)
   const code = new URL(j.oobLink).searchParams.get('oobCode');
   if (!code) throw new Error('code');
   return code;
