@@ -1637,3 +1637,4 @@ body > .bs-backdrop { z-index: 20 }
 .dc-wait p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.45 }
 .dc-wait .dc-wait-s { color: var(--teal); font-weight: 700 }
 .dc-wait .dc-ghost { margin-top: 8px }
+.onb-ram { margin: 4px 0 0; background: #FBF1DC; border: 1px solid #E7C98A; border-radius: 16px; padding: 12px 14px; color: #4A3A16 !important; line-height: 1.45 }

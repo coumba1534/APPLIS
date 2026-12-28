@@ -5,6 +5,7 @@ import { portion, dayLabel, clampDays, MAX_DAYS, MIN_DAYS } from '../data/khatam
 import { refText } from '../data/quran';
 import { toast } from '../ui';
 import { BigSheet } from './BigSheet';
+import { RamadanNote } from './RamadanNote';
 
 type Choice = 'ramadan' | '30' | '60' | '90' | 'custom';
 
@@ -107,6 +108,7 @@ export function NewKhatam({ onClose, onStarted, preselect }: { onClose: () => vo
           <small>Jour 1 : de {refText(a)} à {refText(b)}</small>
         </div>
 
+        {choice !== 'ramadan' && <RamadanNote start={start} days={days} />}
         {!inProgress && recoverable(s) && <p class="note warn">Le khatm arrêté « {recoverable(s)!.khatam.name} » ne pourra plus être récupéré.</p>}
         {inProgress && <p class="note warn">Votre khatm en cours ({s.done.length}/{s.khatam?.days} jours lus) sera gardé dans l'historique comme interrompu.</p>}
 

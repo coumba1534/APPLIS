@@ -11,6 +11,7 @@ import { portion, dayLabel, clampDays, MAX_DAYS } from '../data/khatam';
 import { loadArabic, loadFrench, refText, absOf, TOTAL_PAGES } from '../data/quran';
 import { isAllah, isRabb } from '../data/divine';
 import { khatamName } from './NewKhatam';
+import { RamadanNote } from './RamadanNote';
 import { askNotifications, notificationsSupported } from '../device';
 
 type Step = 'welcome' | 'login' | 1 | 2 | 3 | 4 | 5 | 6 | 'done';
@@ -210,6 +211,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               <p class="onb-small">{start === today ? 'Jour 1 aujourd\'hui' : `Jour 1 le ${formatDate(start)}`} · fin prévue le {formatDate(addDays(start, days - 1))}.</p>
             </div>
           )}
+          <RamadanNote start={start} days={days} cls="onb-small onb-ram" />
           {!ongoing ? (
             <button class="onb-pill" onClick={() => setOngoing(true)}>J'ai déjà un khatm en cours</button>
           ) : (
