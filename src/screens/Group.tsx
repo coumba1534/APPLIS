@@ -6,7 +6,7 @@ import { BackPage } from './EdgeBack';
 import { takeGroupView, openPlain } from '../follow';
 import { TrackCard } from './Today';
 import { useEffect, useState } from 'preact/hooks';
-import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, groupWaiting, requestKey, groupCrossesRamadan, groupEnd } from '../store';
+import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, groupWaiting, requestKey, groupCrossesRamadan, groupEnd, GROUPS_PAUSE_IN_RAMADAN } from '../store';
 import type { Gender, GroupSlot } from '../store';
 import { BUILT_IN, programmeById } from '../data/programmes';
 import { dayLabel } from '../data/khatam';
@@ -26,7 +26,7 @@ import { SharedView } from './Shared';
 
 /**
  * Deux places : un groupe de lecture (toute l'année) et un groupe du Ramadan (ouvert 3 jours avant le 1er jour).
- * Pendant le Ramadan, le groupe de lecture est en pause ; on peut faire le Ramadan seul ou en groupe du Ramadan.
+ * Pendant le Ramadan, le groupe de lecture continue (28/12/2026) ; on peut faire en plus le Ramadan seul ou en groupe du Ramadan.
  */
 /** Jour du khatm du Ramadan (1 = 1er jour du Ramadan), pour tout le groupe. */
 const ramadanDay = () => daysBetween(ramadanStart(), todayISO()) + 1;
@@ -98,7 +98,7 @@ export function Group() {
   // (remplace les cartes « Groupe de lecture » / « Khatm partagé » qui étaient tout en bas).
   const LABEL: Record<GroupSlot, string> = { rgroup: '🌙 Ramadan', group: 'Groupe de lecture', sgroup: 'Khatm partagé' };
   const tabs: [GroupSlot, string][] = order.map((sl) => [sl, LABEL[sl]]);
-  const add: 'reading' | 'shared' | null = inRamadanMonth() ? null
+  const add: 'reading' | 'shared' | null = GROUPS_PAUSE_IN_RAMADAN && inRamadanMonth() ? null
     : !hasReading && (hasShared || s.rgroup) ? 'reading'
     : s.group && !hasShared ? 'shared' : null;
   const cur = tabs.some(([t]) => t === view) ? view : tabs[0]?.[0];
@@ -140,7 +140,7 @@ function AddSheet({ kind, onMode, onClose }: { kind: 'reading' | 'shared'; onMod
 /** Pas encore de groupe de lecture : créer, rejoindre, ou groupe encadré. */
 function ReadingHome({ onMode }: { onMode: (m: Mode) => void }) {
   const s = useStore();
-  if (inRamadanMonth()) {
+  if (GROUPS_PAUSE_IN_RAMADAN && inRamadanMonth()) {
     return (
       <div class="card">
         <h3>Groupes de lecture</h3>
@@ -257,7 +257,7 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
       </div>
       {days >= 1 && days <= 365 && <p class="note">{days} jours · {dayLabel(days)}. La durée ne pourra plus changer une fois le groupe créé.</p>}
       {days >= 1 && days <= 365 && start && groupCrossesRamadan(start, days) && (
-        <p class="note ramadan-cross">🌙 Ce khatm croise le Ramadan (estimé du {formatDate(ramadanStart(), false)} au {formatDate(ramadanEnd(), false)}). Pendant le mois, seuls les groupes du Ramadan (29 jours) sont possibles : le groupe fera une pause, puis reprendra après l'Aïd. Il se terminera donc vers le <b>{formatDate(groupEnd(start, days), false)}</b> au lieu du {formatDate(addDays(start, days - 1), false)}.</p>
+        <p class="note ramadan-cross">🌙 Ce khatm croise le Ramadan (estimé du {formatDate(ramadanStart(), false)} au {formatDate(ramadanEnd(), false)}). Le groupe continue pendant le mois : {s.gender === 'm' ? 'ceux' : 'celles'} qui le souhaitent peuvent faire en plus le khatm du Ramadan, {s.gender === 'm' ? 'seuls' : 'seules'} ou en groupe du Ramadan.</p>
       )}
       </>)}
       {!isR && <p class="note gr-min">👥 <b>Il faut être au moins deux pour commencer.</b> Une fois le groupe créé, partagez son code à vos proches.</p>}
@@ -375,7 +375,7 @@ function StartSheet({ start, days, onClose }: { start: string; days: number; onC
         <label class="field">Nouvelle date
           <input type="date" value={d} min={todayISO()} onInput={(e) => setD((e.target as HTMLInputElement).value)} />
         </label>
-        {d >= todayISO() && <p class="note">Du {formatDate(d, false)} au {formatDate(groupEnd(d, days), false)}{groupCrossesRamadan(d, days) ? ', avec la pause du Ramadan' : ''}.</p>}
+        {d >= todayISO() && <p class="note">Du {formatDate(d, false)} au {formatDate(groupEnd(d, days), false)}{GROUPS_PAUSE_IN_RAMADAN && groupCrossesRamadan(d, days) ? ', avec la pause du Ramadan' : ''}.</p>}
         <button class="btn teal" disabled={!ok || busy} onClick={async () => {
           setBusy(true);
           try { await changeGroupStart(d); toast('Date changée : les membres sont prévenus'); onClose(); }
@@ -475,7 +475,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         </>}
         {!isR && groupPaused(s) && <p class="note">En pause pendant le Ramadan pour tout le groupe : pendant le mois, seuls les groupes du Ramadan (29 jours) sont possibles. Reprise le {formatDate(addDays(ramadanEnd(), 1))}.</p>}
         {!isR && !groupPaused(s) && ramadanVisible() && todayISO() < ramadanStart() && groupCrossesRamadan(g.khatam.start, g.khatam.days) && (
-          <p class="note ramadan-cross">🌙 Pause du Ramadan à partir du {formatDate(ramadanStart())}, selon l'annonce de la lune. Pendant le mois, seuls les groupes du Ramadan (29 jours) sont possibles : faites votre khatm du Ramadan seul ou en groupe. Le groupe reprendra le {formatDate(addDays(ramadanEnd(), 1))}.</p>
+          <p class="note ramadan-cross">🌙 Le Ramadan commence vers le {formatDate(ramadanStart())}, selon l'annonce de la lune. Le groupe continue pendant le mois : si vous le souhaitez, faites en plus votre khatm du Ramadan, {s.gender === 'm' ? 'seul' : 'seule'} ou en groupe.</p>
         )}
         {!live.online && <p class="note">Hors connexion : la liste se mettra à jour au retour du réseau.</p>}
       </div>)}
@@ -628,7 +628,7 @@ function RamadanIntro({ onMode }: { onMode: (m: Mode) => void }) {
           <h3>{after ? 'Les groupes du Ramadan sont terminés' : 'Les groupes du Ramadan ouvrent bientôt'}</h3>
           {after
             ? <p>Qu'Allah accepte la lecture de chacun. Les groupes du prochain Ramadan ouvriront {RAMADAN_GROUPS_DAYS_BEFORE} jours avant le mois, in shaa Allah.</p>
-            : <p>Faites votre khatm du Ramadan <b>seul{s.gender === 'f' ? 'e' : ''} ou en groupe</b>. À partir du <b>{formatDate(addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE))}</b> in shaa Allah, vous pourrez créer un groupe du Ramadan ou rejoindre celui de vos proches{s.group ? ' (votre groupe de lecture sera en pause pendant le mois)' : ''}.</p>}
+            : <p>Faites votre khatm du Ramadan <b>seul{s.gender === 'f' ? 'e' : ''} ou en groupe</b>. À partir du <b>{formatDate(addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE))}</b> in shaa Allah, vous pourrez créer un groupe du Ramadan ou rejoindre celui de vos proches{s.group ? ' (votre groupe de lecture continue en même temps)' : ''}.</p>}
           {!after && n > 1 && <p class="note">{ramadanName()} commence dans {n} jours, selon l'annonce de la lune.</p>}
         </div>
       </>
@@ -640,7 +640,7 @@ function RamadanIntro({ onMode }: { onMode: (m: Mode) => void }) {
       <div class="card night-card">
         <span class="nc-moon"><Moon k={started ? Math.min(ramadanDay() / RAMADAN_KHATAM_DAYS, 1) : 0.08} size={40} /></span>
         <h3>{started ? `${ramadanName()} : le khatm se fait aussi ensemble` : n === 1 ? `${ramadanName()} commence demain, in shaa Allah` : `${ramadanName()} commence dans ${n} jours`}</h3>
-        <p>Faites votre khatm du Ramadan seul{s.gender === 'f' ? 'e' : ''} ou en groupe : chacun lit le Coran en entier en {RAMADAN_KHATAM_DAYS} nuits, et vous vous encouragez. Groupe de {sectionWord(s.gender!)}.{s.group ? ' Votre groupe de lecture sera en pause pendant le mois.' : ''}</p>
+        <p>Faites votre khatm du Ramadan seul{s.gender === 'f' ? 'e' : ''} ou en groupe : chacun lit le Coran en entier en {RAMADAN_KHATAM_DAYS} nuits, et vous vous encouragez. Groupe de {sectionWord(s.gender!)}.{s.group ? ' Votre groupe de lecture continue en même temps.' : ''}</p>
         <button class="rw-btn wide" onClick={() => onMode({ form: 'create', purpose: 'ramadan' })}>Créer un groupe du Ramadan</button>
         <button class="nc-ghost" onClick={() => onMode({ form: 'join', purpose: 'ramadan' })}>Rejoindre un groupe du Ramadan</button>
         <button class="nc-ghost" onClick={() => onMode({ form: 'guided', purpose: 'ramadan' })}>{s.gender === 'f' ? 'Oustaza' : 'Oustaz'} : créer un groupe encadré</button>

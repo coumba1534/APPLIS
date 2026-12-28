@@ -1,6 +1,6 @@
 import { ConfirmSheet } from './ConfirmSheet';
 import { useEffect, useState } from 'preact/hooks';
-import { useStore, formatDate, todayISO, addDays, groupCrossesRamadan } from '../store';
+import { useStore, formatDate, todayISO, addDays, groupCrossesRamadan, GROUPS_PAUSE_IN_RAMADAN } from '../store';
 import type { GroupState } from '../store';
 import { useLive, acceptRequest, refuseRequest, removeMember, leaveGroup, MAX_MEMBERS } from '../group';
 import type { Live, Member } from '../group';
@@ -96,7 +96,7 @@ export function SharedView() {
           <SharedRing n={f.started ? f.read : 30 - f.free.length} />
         </div>
         <p class="note">Khatm partagé · {plural(g.khatam.days, 'jour')} · groupe de {g.gender === 'm' ? 'frères' : 'sœurs'}{isAdmin ? ' · vous êtes l\'admin' : ''}</p>
-        {f.started && f.sh.startedOn && groupCrossesRamadan(f.sh.startedOn, g.khatam.days) && f.today <= ramadanEnd() && (
+        {GROUPS_PAUSE_IN_RAMADAN && f.started && f.sh.startedOn && groupCrossesRamadan(f.sh.startedOn, g.khatam.days) && f.today <= ramadanEnd() && (
           <p class="note ramadan-cross">🌙 Pause du Ramadan du {formatDate(ramadanStart(), false)} au {formatDate(ramadanEnd(), false)} : la date de fin en tient compte.</p>
         )}
         {!live.online && <p class="note">Hors connexion : la grille se mettra à jour au retour du réseau.</p>}

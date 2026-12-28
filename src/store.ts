@@ -456,9 +456,12 @@ const ramadanDaysBetween = (a: string, b: string) => overlap(ramadanStart(), ram
  */
 export const groupCrossesRamadan = (start: string, days: number) => ramadanStart() <= addDays(start, days - 1) && ramadanEnd() >= start;
 /** Dernier jour d'un groupe de lecture : prolongé des jours du Ramadan (à partir de son début) s'il le croise. */
+// 28/12/2026 (à sa demande, option A) : les groupes de lecture et les khatms partagés CONTINUENT pendant le Ramadan.
+// Chacun décide de faire en plus le khatm du Ramadan (seul ou en groupe du Ramadan). Mettre à true pour revenir à la pause.
+export const GROUPS_PAUSE_IN_RAMADAN = false;
 export const groupEnd = (start: string, days: number) => {
   const plain = addDays(start, days - 1);
-  return groupCrossesRamadan(start, days) ? addDays(plain, ramadanDaysBetween(start, ramadanEnd())) : plain;
+  return GROUPS_PAUSE_IN_RAMADAN && groupCrossesRamadan(start, days) ? addDays(plain, ramadanDaysBetween(start, ramadanEnd())) : plain;
 };
 /** Vrai si le khatm du groupe est en pause aujourd'hui (Ramadan). */
 /**
@@ -473,7 +476,7 @@ export function groupWaiting(s: State = state) {
 
 export function groupPaused(s: State = state) {
   const t = todayISO();
-  return !!s.group && t >= s.group.khatam.start && t >= ramadanStart() && t <= ramadanEnd();
+  return GROUPS_PAUSE_IN_RAMADAN && !!s.group && t >= s.group.khatam.start && t >= ramadanStart() && t <= ramadanEnd();
 }
 
 /** Dernier jour d'un khatam (le khatam personnel et celui du groupe sont prolongés de leurs jours de pause). */
@@ -491,7 +494,7 @@ export function currentDay(s: State = state, id: TrackId = 'personal', t: string
   if (id === 'group') {
     if (!s.group) return 0;
     const raw = daysBetween(s.group.khatam.start, t) + 1;
-    return raw < 1 ? raw : raw - ramadanDaysBetween(s.group.khatam.start, t);
+    return raw < 1 || !GROUPS_PAUSE_IN_RAMADAN ? raw : raw - ramadanDaysBetween(s.group.khatam.start, t);
   }
   if (!s.khatam) return 0;
   const raw = daysBetween(s.khatam.start, t) + 1;

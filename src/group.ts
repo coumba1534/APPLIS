@@ -12,7 +12,7 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import { useEffect, useState } from 'preact/hooks';
-import { getState, update, subscribe, todayISO, addDays, formatDate, requestKey, slotOf } from './store';
+import { getState, update, subscribe, todayISO, addDays, formatDate, requestKey, slotOf , GROUPS_PAUSE_IN_RAMADAN } from './store';
 import type { Gender, GroupState, GroupSlot, State, SharedInfo } from './store';
 import { currentRamadanId, isCurrentSeason } from './store';
 import { ramadanStart, ramadanEnd, RAMADAN_KHATAM_DAYS } from './config';
@@ -158,7 +158,7 @@ export function joinBlock(info: GroupInfo, gender: Gender | null, s: State = get
   if (info.share && info.completedOn) return 'Le khatm de ce groupe est déjà terminé.';
   if (s[slot]) return info.purpose === 'ramadan' ? 'Vous êtes déjà dans un groupe du Ramadan.' : 'Vous êtes déjà dans un groupe de lecture : quittez-le d\'abord pour en rejoindre un autre.';
   if (s[requestKey(slot)]) return 'Vous avez déjà une demande en attente pour un autre groupe : annulez-la d\'abord.';
-  if (info.purpose === 'reading' && inRamadanMonth()) return `Pendant le Ramadan, seuls les groupes du Ramadan (29 jours) sont possibles. Vous pourrez rejoindre ce groupe après l'Aïd, à partir du ${formatDate(addDays(ramadanEnd(), 1))}, in shaa Allah.`;
+  if (info.purpose === 'reading' && GROUPS_PAUSE_IN_RAMADAN && inRamadanMonth()) return `Pendant le Ramadan, seuls les groupes du Ramadan (29 jours) sont possibles. Vous pourrez rejoindre ce groupe après l'Aïd, à partir du ${formatDate(addDays(ramadanEnd(), 1))}, in shaa Allah.`;
   if (info.purpose === 'ramadan' && !ramadanGroupsOpen()) return `Les groupes du Ramadan s'ouvrent le ${formatDate(addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE))}, in shaa Allah.`;
   if (info.purpose === 'ramadan' && !isCurrentSeason(info.season)) return info.season.endsWith('-essai') ? "Ce groupe a été créé avec les outils de test : simulez aussi un Ramadan sur ce téléphone (Réglages, roue dentée en haut à droite) pour le rejoindre." : 'Ce groupe était pour un Ramadan précédent.';
   if (info.kind === 'classic' && info.gender && info.gender !== gender)

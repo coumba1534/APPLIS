@@ -1,7 +1,7 @@
 // Notifications même appli fermée : abonnement du téléphone et liste des prochains rappels,
 // envoyés au programme Cloudflare (push/worker.js) qui les expédie à l'heure.
 import { planGoal } from './data/catchup';
-import { getState, subscribe as onStore, todayISO, addDays, daysBetween, getTrack, currentRamadanId, currentDay, livePause, UPTO_KEY } from './store';
+import { getState, subscribe as onStore, todayISO, addDays, daysBetween, getTrack, currentRamadanId, currentDay, livePause, UPTO_KEY , GROUPS_PAUSE_IN_RAMADAN } from './store';
 import { pageOf, TOTAL_PAGES } from './data/quran';
 import type { State, TrackId } from './store';
 import { ramadanStart, ramadanEnd, ramadanVisible, ramadanName, RAMADAN_KHATAM_DAYS } from './config';
@@ -185,7 +185,7 @@ export function buildSchedule(s: State = getState()): Item[] {
     // Groupe de lecture : pas de rappels tant qu'il n'y a pas 2 membres (il ne commence qu'avec la 2e personne).
     if (s.group && !(s.group.purpose === 'reading' && (s.group.memberCount ?? 2) < 2)) {
       const gDay = daysBetween(s.group.khatam.start, date) + 1;
-      if (!(date >= rStart && date <= rEnd)) dayItems(s, 'group', date, gDay, items);
+      if (!GROUPS_PAUSE_IN_RAMADAN || !(date >= rStart && date <= rEnd)) dayItems(s, 'group', date, gDay, items);
     }
   }
   // Khatm partagé : rappels avant la fin, tant qu'il reste des juz à lire (7 jours avant, 3 jours avant, le dernier jour).

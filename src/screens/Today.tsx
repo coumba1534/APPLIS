@@ -986,7 +986,7 @@ function SharedToday({ openReader, onGroup }: Props) {
         <div class="ts-main">
           <div>
             <b>{first ? (begun ? `Juz ${first} · arrêtée p. ${pageOf(p!.mark!)}` : `Juz ${first} à commencer`) : f.mine.length ? 'Vos juz sont lus, machallah ✓' : `${f.read} juz lus sur 30`}</b>
-            <small>{unread.length > 1 ? (unread.length === 2 ? `Juz ${unread[1]} ensuite` : `Puis ${unread.length - 1} autres juz`) : ''}{unread.length > 1 ? ' · ' : ''}{f.read} juz lus sur 30{sh.deadline ? (f.today > sh.deadline ? ' · délai passé' : sh.deadline === f.today ? " · dernier jour aujourd'hui" : ` · fin le ${formatDate(sh.deadline, false)}`) : ''}{inRamadanMonth() ? ' · pause du Ramadan' : ''}</small>
+            <small>{unread.length > 1 ? (unread.length === 2 ? `Juz ${unread[1]} ensuite` : `Puis ${unread.length - 1} autres juz`) : ''}{unread.length > 1 ? ' · ' : ''}{f.read} juz lus sur 30{sh.deadline ? (f.today > sh.deadline ? ' · délai passé' : sh.deadline === f.today ? " · dernier jour aujourd'hui" : ` · fin le ${formatDate(sh.deadline, false)}`) : ''}</small>
           </div>
           <span class="ts-chev" aria-hidden="true">›</span>
         </div>
