@@ -1202,7 +1202,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .st-me small { color: var(--muted); font-size: 13.5px }
 .st-tile.red { background: var(--late-soft); color: var(--late) }
 .st-row:has(.st-tile.red) .st-tx b { color: var(--late) }
-.st-inline { flex: 0 1 50%; min-width: 0; border: 0; border-radius: 12px; background: var(--bg); padding: 9px 12px; font: 700 16px var(--body); color: var(--ink); text-align: right }
+.st-inline { flex: 0 1 50%; min-width: 0; border: 0; border-radius: 12px; background: var(--bg); padding: 9px 12px; font: 700 16px var(--body); color: var(--ink); text-align: left }
 .st-inline:focus { outline: 2px solid var(--teal); outline-offset: 0 }
 .st-row .st-tx small > span { display: block }
 .st-mail { color: var(--ink); overflow-wrap: anywhere }

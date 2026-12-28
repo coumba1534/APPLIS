@@ -19,7 +19,7 @@ import { GenderChoice } from './Profile';
 import { update } from '../store';
 import {
   createGroup, findGroup, requestJoin, cancelRequest, acceptRequest, refuseRequest, removeMember, leaveGroup,
-  joinBlock, cleanCode, useLive, MAX_MEMBERS, ramadanGroupsOpen, inRamadanMonth, RAMADAN_GROUPS_DAYS_BEFORE,
+  joinBlock, cleanCode, useLive, MAX_MEMBERS, ramadanGroupsOpen, inRamadanMonth, ramadanLimit, RAMADAN_LIMIT_MSG, RAMADAN_GROUPS_DAYS_BEFORE,
 } from '../group';
 import type { GroupInfo, Member } from '../group';
 import { SharedView } from './Shared';
@@ -92,13 +92,13 @@ export function Group() {
   const reading = s.group ? <GroupView slot="group" /> : s.groupRequest ? <Pending slot="group" /> : <ReadingHome onMode={setMode} />;
   const shared = s.sgroup ? <SharedView /> : <Pending slot="sgroup" />;
   // Annonce du Ramadan (ou demande en attente) tant qu'on n'est pas dans un groupe du Ramadan.
-  const ramadanBlock = !s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />);
+  const ramadanBlock = !s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : ramadanLimit(s) ? <LimitCard ramadan /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />);
   // Pastilles des groupes en haut (18/12/2026, maquette https://claude.ai/artifact/8XHqGUbNjAtyiiJoAdqjja) :
   // une par groupe (ce sont les onglets quand il y en a plusieurs), plus « + Créer un … » pour l'autre type
   // (remplace les cartes « Groupe de lecture » / « Khatm partagé » qui étaient tout en bas).
   const LABEL: Record<GroupSlot, string> = { rgroup: '🌙 Ramadan', group: 'Groupe de lecture', sgroup: 'Khatm partagé' };
   const tabs: [GroupSlot, string][] = order.map((sl) => [sl, LABEL[sl]]);
-  const add: 'reading' | 'shared' | null = GROUPS_PAUSE_IN_RAMADAN && inRamadanMonth() ? null
+  const add: 'reading' | 'shared' | null = (GROUPS_PAUSE_IN_RAMADAN && inRamadanMonth()) || ramadanLimit(s) ? null
     : !hasReading && (hasShared || s.rgroup) ? 'reading'
     : s.group && !hasShared ? 'shared' : null;
   const cur = tabs.some(([t]) => t === view) ? view : tabs[0]?.[0];
@@ -149,6 +149,7 @@ function ReadingHome({ onMode }: { onMode: (m: Mode) => void }) {
       </div>
     );
   }
+  if (ramadanLimit(s)) return <LimitCard />;
   const f = s.gender === 'f';
   return (
     <>
@@ -609,6 +610,18 @@ export function InviteCode({ code, onShare }: { code: string; onShare: () => voi
       <button class="gr-share" aria-label="Partager l'invitation" onClick={onShare}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
       </button>
+    </div>
+  );
+}
+
+/** Limite de 2 groupes pendant le Ramadan atteinte : pas de création ni d'adhésion. */
+function LimitCard({ ramadan }: { ramadan?: boolean }) {
+  const g = useStore().gender;
+  return (
+    <div class="card gr-limit">
+      <h3>{ramadan ? 'Groupes du Ramadan' : 'Groupes de lecture'}</h3>
+      <p>{RAMADAN_LIMIT_MSG}</p>
+      {ramadan && <p class="note">Vous pouvez faire votre khatm du Ramadan seul{g === 'f' ? 'e' : ''}, depuis l'onglet Aujourd'hui.</p>}
     </div>
   );
 }

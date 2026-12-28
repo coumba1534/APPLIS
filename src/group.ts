@@ -103,6 +103,11 @@ export const RAMADAN_GROUPS_DAYS_BEFORE = 3;
 /** Le mois de Ramadan est en cours : les groupes de lecture sont en pause, on ne peut ni en créer ni en rejoindre. */
 export const inRamadanMonth = (today = todayISO()) => today >= ramadanStart() && today <= ramadanEnd();
 export const ramadanGroupsOpen = (today = todayISO()) => today >= addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE) && today <= ramadanEnd();
+/** Pendant le Ramadan (dès l'ouverture des groupes du Ramadan), 2 groupes au plus, demandes en attente comprises (28/12/2026, à sa demande). */
+export const RAMADAN_MAX_GROUPS = 2;
+export const groupCount = (s: State = getState()) => (['group', 'sgroup', 'rgroup'] as GroupSlot[]).filter((sl) => s[sl] || s[requestKey(sl)]).length;
+export const ramadanLimit = (s: State = getState()) => ramadanGroupsOpen() && groupCount(s) >= RAMADAN_MAX_GROUPS;
+export const RAMADAN_LIMIT_MSG = `Pendant le Ramadan, ${RAMADAN_MAX_GROUPS} groupes au plus : vous êtes déjà dans ${RAMADAN_MAX_GROUPS} groupes. Vous pourrez en rejoindre un autre après l'Aïd, in shaa Allah.`;
 
 // ---- Créer, chercher, demander ----
 
@@ -111,6 +116,7 @@ export async function createGroup(p: { name: string; kind: 'classic' | 'guided';
   if (p.purpose === 'ramadan') p = { ...p, days: RAMADAN_KHATAM_DAYS, start: ramadanStart() };
   const s = getState();
   if (!s.gender) throw new Error('genre');
+  if (ramadanLimit(s)) throw new Error(RAMADAN_LIMIT_MSG);
   const { db, fs, uid } = await fb();
   const ref = fs.doc(fs.collection(db, 'groups'));
   let code = '';
@@ -158,6 +164,7 @@ export function joinBlock(info: GroupInfo, gender: Gender | null, s: State = get
   if (info.share && info.completedOn) return 'Le khatm de ce groupe est déjà terminé.';
   if (s[slot]) return info.purpose === 'ramadan' ? 'Vous êtes déjà dans un groupe du Ramadan.' : 'Vous êtes déjà dans un groupe de lecture : quittez-le d\'abord pour en rejoindre un autre.';
   if (s[requestKey(slot)]) return 'Vous avez déjà une demande en attente pour un autre groupe : annulez-la d\'abord.';
+  if (ramadanLimit(s)) return RAMADAN_LIMIT_MSG;
   if (info.purpose === 'reading' && GROUPS_PAUSE_IN_RAMADAN && inRamadanMonth()) return `Pendant le Ramadan, seuls les groupes du Ramadan (29 jours) sont possibles. Vous pourrez rejoindre ce groupe après l'Aïd, à partir du ${formatDate(addDays(ramadanEnd(), 1))}, in shaa Allah.`;
   if (info.purpose === 'ramadan' && !ramadanGroupsOpen()) return `Les groupes du Ramadan s'ouvrent le ${formatDate(addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE))}, in shaa Allah.`;
   if (info.purpose === 'ramadan' && !isCurrentSeason(info.season)) return info.season.endsWith('-essai') ? "Ce groupe a été créé avec les outils de test : simulez aussi un Ramadan sur ce téléphone (Réglages, roue dentée en haut à droite) pour le rejoindre." : 'Ce groupe était pour un Ramadan précédent.';
