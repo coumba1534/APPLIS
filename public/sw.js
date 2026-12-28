@@ -1,5 +1,5 @@
 // Service worker : l'appli et le texte du Coran restent disponibles sans connexion.
-const VERSION = 'v140';
+const VERSION = 'v141';
 const CACHE = `khatam-${VERSION}`;
 // Chemins relatifs à l'emplacement du service worker (racine du site ou sous-dossier).
 const ROOT = new URL('./', self.location).href;
@@ -47,12 +47,19 @@ self.addEventListener('fetch', (event) => {
 
   // Pages : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
   if (req.mode === 'navigate') {
-    event.respondWith(
-      // `no-cache` : GitHub Pages garde la page 10 minutes dans le cache du téléphone ; on redemande toujours la dernière.
-      fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(ROOT, copy)); return res; })
-        .catch(() => caches.match(ROOT)),
-    );
+    // `no-cache` : GitHub Pages garde la page 10 minutes dans le cache du téléphone ; on redemande toujours la dernière.
+    const net = fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
+      .then(async (res) => { if (res.ok && !res.redirected) await caches.open(CACHE).then((c) => c.put(ROOT, res.clone())); return res; });
+    event.waitUntil(net.catch(() => {}));
+    // Réseau faible (Wi-Fi sans internet, données presque coupées) : la page attendait sans fin.
+    // Au bout de 3 s on ouvre la version du téléphone ; la nouvelle sera prise à la prochaine ouverture.
+    event.respondWith(new Promise((resolve) => {
+      let done = false;
+      const fallback = async () => { const c = await caches.match(ROOT); return c || Response.error(); };
+      const timer = setTimeout(async () => { const c = await caches.match(ROOT); if (c && !done) { done = true; resolve(c); } }, 3000);
+      net.then((r) => { if (!done) { done = true; clearTimeout(timer); resolve(r); } })
+        .catch(async () => { if (!done) { done = true; clearTimeout(timer); resolve(await fallback()); } });
+    }));
     return;
   }
 
