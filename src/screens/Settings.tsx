@@ -67,7 +67,7 @@ function Medal({ name, big }: { name: string; big?: boolean }) {
 function AccountView() {
   const s = useStore();
   const [verified, setVerified] = useState<boolean | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<'' | 'wait' | 'ok' | 'err'>('');
   const [ask, setAsk] = useState<'' | 'out' | 'del'>('');
   useEffect(() => { if (s.accountEmail) void emailVerified().then(setVerified); }, [s.accountEmail]);
   useEffect(() => { if (ask) document.querySelector('.st-confirm')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [ask]);
@@ -79,6 +79,19 @@ function AccountView() {
         <b>{s.name || 'Mon compte'}</b>
         <small>{s.accountEmail ? 'Votre progression est sauvegardée toute seule' : 'Pas encore de compte'}</small>
       </div>
+      {s.accountEmail && verified === false && (
+        <div class="st-verify" role="status">
+          <span class="st-verify-ic" aria-hidden="true"><Icon k="mail" /></span>
+          <div>
+            <b>Vérifiez votre adresse e-mail</b>
+            <p>Touchez le bouton de l'e-mail reçu de Khatm : c'est votre adresse qui vous permet de retrouver votre lecture sur un nouveau téléphone.</p>
+            {sent === 'ok' ? <p class="st-verify-sent">E-mail envoyé à {s.accountEmail}. Regardez aussi dans les indésirables.</p>
+              : <button class="st-verify-btn" disabled={sent === 'wait'} onClick={async () => { setSent('wait'); setSent((await resendVerification()) ? 'ok' : 'err'); }}>
+                {sent === 'wait' ? 'Un instant…' : 'Renvoyer l\'e-mail'}</button>}
+            {sent === 'err' && <p class="st-verify-err">L'e-mail n'est pas parti : vérifiez votre connexion, ou réessayez dans une heure.</p>}
+          </div>
+        </div>
+      )}
       {!s.accountEmail && (
         <>
           <div class="st-sec">Créer mon compte</div>
@@ -100,8 +113,7 @@ function AccountView() {
           <Row icon="mail" title="E-mail" sub={<>
             <span class="st-mail">{s.accountEmail}</span>
             {verified === true && <span class="st-ok">Adresse vérifiée ✓</span>}
-            {verified === false && <span>Pas encore vérifiée · {sent ? 'e-mail renvoyé, regardez aussi dans les indésirables'
-              : <button class="st-link" onClick={async () => setSent(await resendVerification())}>Renvoyer l'e-mail</button>}</span>}
+            {verified === false && <span class="st-warn">Pas encore vérifiée</span>}
           </>} />
         )}
         {g ? <Row icon="lock" title={g} sub="Les groupes ne sont pas mixtes : ce choix ne peut pas être modifié." />

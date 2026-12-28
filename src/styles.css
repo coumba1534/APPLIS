@@ -1207,6 +1207,27 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 .st-row .st-tx small > span { display: block }
 .st-mail { color: var(--ink); overflow-wrap: anywhere }
 .st-ok { color: var(--teal) }
+/* Rappel « Vérifiez votre adresse » en haut de Mon compte (28/12/2026) */
+.st-verify { margin: 14px 0 4px; display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 18px; background: #FBF1DC; border: 1px solid #E7C98A; color: #4A3A16 }
+.st-verify-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; background: #D9A441; color: #fff; display: grid; place-items: center }
+.st-verify-ic svg { width: 20px; height: 20px }
+.st-verify b { display: block; font: 700 16px var(--display); color: #3A2C0E }
+.st-verify p { margin: 4px 0 0; font-size: 14px; line-height: 1.45 }
+.st-verify-btn { margin-top: 10px; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; background: #1F5C52; color: #F4EAD6; font: 700 15px var(--body); cursor: pointer }
+.st-verify-btn:disabled { opacity: .6 }
+.st-verify-sent { color: #1F5C52 !important; font-weight: 700 }
+.st-verify-err { color: #A23A2A !important }
+.st-warn { color: #9A6A12 }
+:root[data-theme="dark"] .st-verify { background: #2E2614; border-color: #6B5424; color: #E9DCC0 }
+:root[data-theme="dark"] .st-verify b { color: #F4E6C6 }
+:root[data-theme="dark"] .st-verify-btn { background: #8FC4B5; color: #0C2A25 }
+:root[data-theme="dark"] .st-verify-sent { color: #8FC4B5 !important }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .st-verify { background: #2E2614; border-color: #6B5424; color: #E9DCC0 }
+:root:not([data-theme="light"]) .st-verify b { color: #F4E6C6 }
+:root:not([data-theme="light"]) .st-verify-btn { background: #8FC4B5; color: #0C2A25 }
+:root:not([data-theme="light"]) .st-verify-sent { color: #8FC4B5 !important }
+}
 .st-link { border: 0; background: none; padding: 0; color: var(--teal); font: 700 13.5px var(--body); text-decoration: underline }
 .st-row.col { display: grid; gap: 10px }
 .st-q { font: 700 16px var(--body); color: var(--ink) }
