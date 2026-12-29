@@ -10,7 +10,7 @@
 body { margin: 0; background: #888; font-family: var(--body) }
 .v { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; margin: 0 0 40px }
 .sq { width: 1080px; height: 1080px; padding: 70px 80px 60px }
-.tall { width: 1080px; height: 1920px; padding: 150px 80px 130px }
+.tall { width: 1080px; height: 1920px; padding: 260px 80px 340px } /* zone sûre des stories Instagram / Snapchat */
 .night { background: radial-gradient(120% 70% at 50% 0%, var(--n2), var(--n) 65%); color: var(--sd) }
 .sand { background: var(--sd); color: var(--ink) }
 .brand { display: flex; align-items: center; gap: 14px; font: 700 30px var(--disp); letter-spacing: .03em; margin-top: auto; padding-top: 30px }
@@ -89,6 +89,46 @@ body { margin: 0; background: #888; font-family: var(--body) }
 .tall .done { font-size: 44px; padding: 18px 36px }
 .done i { width: 44px; height: 44px; border-radius: 50%; background: var(--gr); color: var(--sd); display: grid; place-items: center; font-style: normal; font-size: 26px }
 .tall .done i { width: 58px; height: 58px; font-size: 34px }
+
+/* 2. Le groupe WhatsApp du khatm (discussion dessinée pour Khatm, pas une copie d'appli) */
+.chat { width: 760px; background: #EFE6D2; border-radius: 34px; padding: 22px 24px 26px; margin-top: 26px; text-align: left; box-shadow: 0 16px 38px rgba(23,58,51,.14) }
+.tall .chat { width: 900px; padding: 30px 32px 34px; margin-top: 44px }
+.chat .hd { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 2px solid rgba(23,58,51,.1); margin-bottom: 12px }
+.chat .hd i { width: 52px; height: 52px; border-radius: 50%; background: var(--gr); color: var(--sd); display: grid; place-items: center; font-style: normal; font-size: 26px }
+.chat .hd b { font: 700 28px var(--body) } .chat .hd small { display: block; font-size: 22px; color: var(--mu) }
+.tall .chat .hd b { font-size: 34px } .tall .chat .hd small { font-size: 26px } .tall .chat .hd i { width: 64px; height: 64px; font-size: 32px }
+.day { text-align: center; margin: 12px 0 8px } .day span { background: rgba(255,255,255,.75); border-radius: 10px; padding: 5px 14px; font: 700 20px var(--body); color: var(--mu) }
+.tall .day span { font-size: 26px }
+.msg { background: #fff; border-radius: 6px 20px 20px 20px; padding: 9px 16px; margin: 6px 0; width: fit-content; max-width: 86%; font-size: 26px; box-shadow: 0 2px 3px rgba(0,0,0,.05) }
+.tall .msg { font-size: 33px; padding: 12px 20px; margin: 8px 0 }
+.msg b { display: block; font-size: 20px } .tall .msg b { font-size: 25px }
+.msg em { font-style: normal; color: var(--mu); font-size: 20px; margin-left: 10px } .tall .msg em { font-size: 24px }
+.quiet { text-align: center; font: 700 26px var(--body); color: var(--mu); margin-top: 14px; letter-spacing: .3em } .tall .quiet { font-size: 32px; margin-top: 20px }
+.who-read { display: flex; gap: 14px; margin-top: 24px; justify-content: center } .tall .who-read { gap: 20px; margin-top: 40px }
+.who-read span { display: grid; justify-items: center; gap: 6px; font: 700 22px var(--body) } .tall .who-read span { font-size: 28px }
+.who-read i { position: relative; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 32px var(--disp); font-style: normal }
+.tall .who-read i { width: 96px; height: 96px; font-size: 42px }
+.who-read i::after { content: '✓'; position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; background: var(--g); color: #fff; font-size: 17px; display: grid; place-items: center; border: 3px solid var(--sd) }
+.tall .who-read i::after { width: 36px; height: 36px; font-size: 22px }
+.who-read i.no::after { content: '·'; background: #C9D4CF }
+/* 6. Deux amies : bulles */
+.duo { display: grid; gap: 16px; width: 800px; margin-top: 30px } .tall .duo { width: 900px; gap: 24px; margin-top: 56px }
+.bub { display: flex; align-items: flex-end; gap: 14px; text-align: left }
+.bub.r { flex-direction: row-reverse; text-align: right }
+.bub i { width: 64px; height: 64px; border-radius: 50%; flex: 0 0 64px; display: grid; place-items: center; color: #fff; font: 800 28px var(--disp); font-style: normal }
+.tall .bub i { width: 84px; height: 84px; flex-basis: 84px; font-size: 36px }
+.bub p { margin: 0; background: rgba(241,217,166,.14); border: 2px solid rgba(217,164,65,.4); color: var(--sd); border-radius: 26px 26px 26px 8px; padding: 14px 24px; font: 700 34px/1.25 var(--body) }
+.bub.r p { background: var(--sd); color: var(--ink); border-color: var(--sd); border-radius: 26px 26px 8px 26px }
+.tall .bub p { font-size: 44px; padding: 18px 30px }
+.grp { display: flex; align-items: center; gap: 18px; background: var(--sd); color: var(--ink); border-radius: 28px; padding: 18px 30px; margin-top: 24px; box-shadow: 0 20px 44px rgba(0,0,0,.3) }
+.tall .grp { margin-top: 44px; padding: 26px 40px } .grp .avs { display: flex } .grp .avs i { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--sd); margin-left: -14px; display: grid; place-items: center; color: #fff; font: 800 22px var(--disp); font-style: normal }
+.grp .avs i:first-child { margin-left: 0 } .tall .grp .avs i { width: 66px; height: 66px; font-size: 28px }
+.grp b { font: 800 34px var(--disp) } .tall .grp b { font-size: 44px }
+.sq .msg.x { display: none } .sq .chat { margin-top: 18px; padding: 16px 22px 18px } .sq .chat .hd { padding-bottom: 10px; margin-bottom: 6px }
+.sq .msg { font-size: 24px; margin: 4px 0 } .sq .day { margin: 8px 0 4px } .sq .quiet { margin-top: 6px }
+#f2fc .sep, #f2mc .sep { margin: 18px 0 } #f2fc .punch, #f2mc .punch { font-size: 38px } .sq .who-read { margin-top: 14px }
+.sq .who-read i { width: 58px; height: 58px; font-size: 26px } .sq .who-read span { font-size: 19px }
+.sq .who-read i::after { width: 22px; height: 22px; font-size: 13px; right: -7px; bottom: -5px; border-width: 2px }
 </style></head><body>
 
 <template id="t1">
@@ -148,11 +188,55 @@ body { margin: 0; background: #888; font-family: var(--body) }
   <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
 </template>
 
+<template id="t2">
+  <div class="who">Le groupe du khatm</div>
+  <p class="say">« Jour 1 plein d'élan… <em>jour 12</em>, silence. »</p>
+  <div class="chat">
+    <div class="hd"><i>🤲</i><div><b>Khatm du mois</b><small>{n0}, {n1}, {n2}, {n3}</small></div></div>
+    <div class="day"><span>JOUR 1</span></div>
+    <div class="msg"><b style="color:#B8741F">{n0}</b>Bismillah, on commence ! 🤲<em>08:02</em></div>
+    <div class="msg"><b style="color:#7A5BA5">{n1}</b>In shaa Allah 🤲<em>08:05</em></div>
+    <div class="msg x"><b style="color:#A8503F">{n2}</b>In shaa Allah 🤲🤲<em>08:11</em></div>
+    <div class="day"><span>JOUR 12</span></div>
+    <div class="msg"><b style="color:#B8741F">{n0}</b>{ask}<em>21:47</em></div>
+    <div class="quiet">· · ·</div>
+  </div>
+  <div class="sep"></div>
+  <p class="punch">Dans Khatm, on voit qui a lu aujourd'hui, et on s'encourage.</p>
+  <div class="who-read"><span><i style="background:#B8741F">{i0}</i>{n0}</span><span><i style="background:#7A5BA5">{i1}</i>{n1}</span><span><i class="no" style="background:#A8503F">{i2}</i>{n2}</span><span><i style="background:#3C7EA6">{i3}</i>{n3}</span></div>
+  <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+</template>
+
+<template id="t6">
+  <div class="who">{who}</div>
+  <div class="duo">
+    <div class="bub"><i style="background:#7A5BA5">{i1}</i><p>Tu fais ton khatm&nbsp;?</p></div>
+    <div class="bub r"><i style="background:#B8741F">{i0}</i><p>Oui&nbsp;! Bien sûr&nbsp;!</p></div>
+    <div class="bub"><i style="background:#7A5BA5">{i1}</i><p>Tu en es où&nbsp;?</p></div>
+    <div class="bub r"><i style="background:#B8741F">{i0}</i><p>… on en reparle&nbsp;😅</p></div>
+  </div>
+  <div class="sep"></div>
+  <p class="punch">Faites-le ensemble, c'est plus facile.</p>
+  <div class="grp"><span class="avs"><i style="background:#B8741F">{i0}</i><i style="background:#7A5BA5">{i1}</i><i style="background:#3C7EA6">+</i></span><b>Créer un groupe</b></div>
+  <div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div>
+</template>
+
+<div class="v sq sand" id="f2fc"></div> <div class="v tall sand" id="f2fs"></div>
+<div class="v sq sand" id="f2mc"></div> <div class="v tall sand" id="f2ms"></div>
+<div class="v sq night" id="f6fc"></div> <div class="v tall night" id="f6fs"></div>
+<div class="v sq night" id="f6mc"></div> <div class="v tall night" id="f6ms"></div>
 <div class="v sq sand" id="f1c"></div>  <div class="v tall sand" id="f1s"></div>
 <div class="v sq night" id="f3c"></div> <div class="v tall night" id="f3s"></div>
 <div class="v sq sand" id="f4c"></div>  <div class="v tall sand" id="f4s"></div>
 <div class="v sq night" id="f5c"></div> <div class="v tall night" id="f5s"></div>
 <script>
+const G = { f: { n: ['Awa', 'Fatou', 'Bineta', 'Mariam'], ask: 'Les sœurs, on en est où ? 👀', who: 'Deux sœurs, après le dîner' },
+            m: { n: ['Moussa', 'Ibrahim', 'Oumar', 'Ousmane'], ask: 'Les frères, on en est où ? 👀', who: 'Deux frères, après la prière' } };
+for (const [k, g] of Object.entries(G)) for (const t of ['2', '6']) for (const f of ['c', 's']) {
+  let h = document.getElementById('t' + t).innerHTML.replace('{ask}', g.ask).replace('{who}', g.who);
+  g.n.forEach((n, i) => { h = h.replaceAll('{n' + i + '}', n).replaceAll('{i' + i + '}', n[0]); });
+  document.getElementById('f' + t + k + f).innerHTML = h;
+}
 for (const n of ['1', '3', '4', '5']) for (const k of ['c', 's']) document.getElementById('f' + n + k).append(document.getElementById('t' + n).content.cloneNode(true));
 // largeur des pages du calendrier selon le format (pour centrer celle du milieu)
 document.querySelectorAll('.sq .cal').forEach((e) => e.style.setProperty('--w', '200px'));
