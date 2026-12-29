@@ -71,6 +71,17 @@ ul.plain { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px }
   </section>
 
   <section>
+    <h2>Posts plus légers</h2>
+    <p class="lead">Pour sourire de nos habitudes, jamais du Coran. Chaque post existe en carré (Instagram, Facebook) et en statut (WhatsApp, Stories).</p>
+    <div class="gal sq">
+      <figure><img src="fun-1-lundi-carre.png" alt="Post : je commence mon khatm lundi" loading="lazy"><figcaption><b>Fun 1 · « Je commence lundi »</b>Carré. Statut : <a href="fun-1-lundi-statut.png">fun-1-lundi-statut.png</a></figcaption></figure>
+      <figure><img src="fun-3-page-carre.png" alt="Post : j'en étais où, déjà ?" loading="lazy"><figcaption><b>Fun 2 · « J'en étais où, déjà ? »</b>Carré. Statut : <a href="fun-3-page-statut.png">fun-3-page-statut.png</a></figcaption></figure>
+      <figure><img src="fun-4-ecran-carre.png" alt="Post : temps d'écran" loading="lazy"><figcaption><b>Fun 3 · Le temps d'écran</b>Carré. Statut : <a href="fun-4-ecran-statut.png">fun-4-ecran-statut.png</a></figcaption></figure>
+      <figure><img src="fun-5-2358-carre.png" alt="Post : 23 h 58, je garde ma série" loading="lazy"><figcaption><b>Fun 4 · 23 h 58</b>Carré. Statut : <a href="fun-5-2358-statut.png">fun-5-2358-statut.png</a></figcaption></figure>
+    </div>
+  </section>
+
+  <section>
     <h2>Légendes à copier</h2>
     <p class="lead">Chaque légende contient déjà le lien de l'appli : khatmalquran.app.</p>
     <div class="caps" id="caps"></div>
@@ -106,6 +117,10 @@ const caps = [
   ['Post 1 · Présentation', `Khatm al-Qur'an : lisez le Coran en entier, à votre rythme. 📖\n\n• Votre part du jour toute prête, sur la durée de votre choix\n• Des rappels au bon moment\n• En groupe, entre sœurs, entre frères ou avec votre oustaz\n• Le mushaf de Médine, même sans réseau\n\nGratuit, sans publicité, sans abonnement. Lien en bio.\n\n#coran #khatm #lecturecoran #ramadan #islam`],
   ['Post 2 · Défi avant le Ramadan', `Défi : un khatm avant le Ramadan 🌙\n30 jours, environ 20 pages par jour, pour arriver au mois béni l'esprit prêt.\n\nComment faire : installez Khatm, choisissez un khatm de 30 jours qui commence début janvier, et laissez l'appli vous guider jour après jour.\nQui relève le défi avec moi ? 🤍\n\nLien en bio · #coran #khatm #ramadan #defi`],
   ['Post 3 · Oustaz et oustaza', `Oustaz, oustaza : lisez le Coran avec vos auditeurs.\n\nKhatm vous permet de créer un groupe encadré jusqu'à 40 membres, avec une section sœurs et une section frères, sans mixité. Chacun lit sa part du jour, et vous suivez la lecture de tous.\n\nC'est gratuit. Lien en bio.\n#coran #khatm #enseignement #ramadan`],
+  ['Fun 1 · « Je commence lundi »', `Qui d'autre a déjà « commencé lundi » plusieurs fois ? 🙋‍♀️😅\nCette fois, on commence pour de vrai : dans Khatm, choisissez aujourd'hui, demain ou la date de votre choix, et votre part du jour est prête.\nGratuit, sans publicité, sans abonnement 👉 ${LINK}`],
+  ['Fun 2 · « J\'en étais où, déjà ? »', `Le marque-page qui a glissé, et nous qui cherchons la bonne page… on connaît 😅\nAvec Khatm, l'appli retient où vous vous êtes arrêté(e) : vous reprenez à la bonne page, en un toucher.\n👉 ${LINK}`],
+  ['Fun 3 · Le temps d\'écran', `Notre téléphone nous dit tout… même ce qu'on préférerait ne pas voir 🙈\nEt si une petite part de ce temps revenait au Coran ? Khatm prépare votre part du jour et vous la rappelle au bon moment.\n👉 ${LINK}`],
+  ['Fun 4 · 23 h 58', `Celles et ceux qui ont déjà fini leur part du jour à 23 h 58, on vous voit 😄🔥\nUn petit pas chaque jour, c'est comme ça qu'on arrive au khatm. Vos jours d'affilée sont comptés dans l'appli.\n👉 ${LINK}`],
 ];
 document.getElementById('caps').innerHTML = caps.map(([t, c], i) => `<div class="cap"><b>${t}</b><span id="c${i}">${c}</span><button data-i="${i}">Copier</button></div>`).join('');
 document.getElementById('caps').addEventListener('click', async (e) => {
