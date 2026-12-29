@@ -8,7 +8,7 @@
 * { box-sizing: border-box }
 body { margin: 0; background: #888; font-family: var(--body) }
 .v { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--sd); margin: 0 0 40px }
-.tall { width: 1080px; height: 1920px; padding: 150px 90px 120px }
+.tall { width: 1080px; height: 1920px; padding: 250px 90px 330px } /* zone sûre des stories Instagram / Snapchat (29/12/2026) */
 .sq { width: 1080px; height: 1080px; padding: 90px 90px }
 .night { background: radial-gradient(120% 70% at 50% 0%, var(--n2), var(--n) 65%) }
 .sand { background: var(--sd); color: var(--ink) }
@@ -67,6 +67,12 @@ h1 em { font-style: normal; color: var(--g) }
 .notif b { display: block; font: 700 27px var(--body); color: #1d2b28 }
 .notif span { font-size: 25px; color: #3d4b47; line-height: 1.3 }
 .notif small { position: absolute; right: 26px; top: 22px; font-size: 21px; color: #7a8a86 }
+.tall .phone { margin-top: 50px }
+.tall .scr.shot { height: 580px !important } #s2 .scr.shot { height: 540px !important } .tall:not(.story) h1 { font-size: 88px } .tall:not(.story) .sub { font-size: 36px; margin-top: 22px } .tall .kick { margin-top: 40px } .tall .pills { margin-top: 40px } .tall .foot { margin-top: 18px }
+.tall .moons { margin-top: 50px } .tall .list { margin-top: 50px !important }
+/* versions story des posts carrés (29/12/2026) : contenu centré */
+.story > :first-child { margin-top: auto !important } .story .pills { margin-top: 70px; margin-bottom: auto }
+.story h1 { font-size: 104px } .story .big-logo { width: 360px; height: 360px }
 </style></head><body>
 
 <!-- 1. Statut : la promesse -->
@@ -165,7 +171,11 @@ h1 em { font-style: normal; color: var(--g) }
   <div class="pills"><span>Gratuit · lien en légende</span></div>
 </div>
 
+<div class="v tall sand story" id="c1s"></div>
+<div class="v tall night story" id="c2s"></div>
+<div class="v tall sand story" id="c3s"></div>
 <script>
+for (const n of ['1', '2', '3']) document.getElementById('c' + n + 's').innerHTML = document.getElementById('c' + n).innerHTML;
 // Étoiles
 document.querySelectorAll('.night .stars').forEach((s) => { s.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 55}%;opacity:${(0.2 + Math.random() * 0.6).toFixed(2)}"></i>`).join(''); });
 // Lune : f = part éclairée
