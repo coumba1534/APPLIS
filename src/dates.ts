@@ -16,6 +16,11 @@ export function addDays(iso: string, n: number) {
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
 }
 
+/** Mon fuseau horaire, en minutes à l'est de l'heure universelle (Paris l'hiver : 60, Montréal : -300). */
+export const myTz = () => -new Date().getTimezoneOffset();
+/** La date (AAAA-MM-JJ) d'un instant, vue dans un fuseau donné. */
+export const isoAtTz = (t: number, tz: number) => new Date(t + tz * 60000).toISOString().slice(0, 10);
+
 /** Nombre de jours entre deux dates (b - a). */
 export const daysBetween = (a: string, b: string) => dayNumber(b) - dayNumber(a);
 

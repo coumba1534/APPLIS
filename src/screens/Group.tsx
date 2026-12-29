@@ -1,7 +1,8 @@
 import { ConfirmSheet } from './ConfirmSheet';
 import { BigSheet } from './BigSheet';
 import { createPortal } from 'preact/compat';
-import { changeGroupStart } from '../group';
+import { changeGroupStart, startFor } from '../group';
+import { isoAtTz } from '../dates';
 import { BackPage } from './EdgeBack';
 import { takeGroupView, openPlain } from '../follow';
 import { TrackCard } from './Today';
@@ -441,9 +442,17 @@ function GroupView({ slot }: { slot: GroupSlot }) {
   const someone = g.kind === 'guided' ? 'un membre' : g.gender === 'm' ? 'un frère' : 'une sœur';
 
   const counted = live.stats.length;
+  // Fuseaux horaires (29/12/2026) : chaque sœur est comparée à SA journée (une sœur au Canada n'est pas en retard
+  // parce qu'il est déjà le lendemain à Paris). Sans fuseau connu : la journée de celle qui regarde.
+  const tzOf = new Map(live.stats.map((x) => [x.uid, x.tz]));
+  const dayFor = (uid: string) => {
+    const tz = tzOf.get(uid);
+    if (isR || waiting || typeof tz !== 'number') return day;
+    return daysBetween(startFor(g.baseStart ?? g.khatam.start, g.startAt, tz), isoAtTz(Date.now(), tz)) + 1;
+  };
   const upToDate = isR
     ? live.stats.filter((x) => (x.done ?? []).includes(Math.min(Math.max(day, 1), N))).length
-    : live.stats.filter((x) => x.doneCount >= Math.min(Math.max(day, 0), N)).length;
+    : live.stats.filter((x) => x.doneCount >= Math.min(Math.max(dayFor(x.uid), 0), N)).length;
   const shown = live.members
     .filter((m) => g.kind !== 'guided' || !isAdmin || m.section === tab)
     .sort((a, b) => (a.role === 'admin' ? -1 : b.role === 'admin' ? 1 : a.name.localeCompare(b.name)));
@@ -472,7 +481,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         {isAdmin && !isR && !g.share && day < 1 && <button class="ghost wide gr-start" onClick={() => setDating(true)}>Changer la date de début</button>}
         {dating && <StartSheet start={g.khatam.start} days={N} onClose={() => setDating(false)} />}
         {counted > 0 && day >= 1 && !waiting && <>
-          <div class="gr-segs" aria-hidden="true">{live.stats.map((x) => <i class={x.doneCount >= Math.min(Math.max(day, 0), N) ? 'on' : ''} />)}</div>
+          <div class="gr-segs" aria-hidden="true">{live.stats.map((x) => <i class={x.doneCount >= Math.min(Math.max(dayFor(x.uid), 0), N) ? 'on' : ''} />)}</div>
           <p class="gr-segl"><b>{upToDate} sur {counted}</b> {upToDate > 1 ? 'sont' : 'est'} à jour aujourd'hui</p>
         </>}
         {!isR && groupPaused(s) && <p class="note">En pause pendant le Ramadan pour tout le groupe : pendant le mois, seuls les groupes du Ramadan (29 jours) sont possibles. Reprise le {formatDate(addDays(ramadanEnd(), 1))}.</p>}
@@ -512,7 +521,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         <p class="pg-lab">{g.kind === 'guided' && !isAdmin ? `Section ${g.section === 'f' ? 'Sœurs' : 'Frères'}` : 'Le groupe'} · {shown.length} membre{shown.length > 1 ? 's' : ''}</p>
         {shown.length === 0 && <p class="note">{live.online ? 'Personne pour le moment. Partagez le code pour inviter.' : 'Chargement…'}</p>}
         {shown.map((m) => {
-          const st = status(m.done?.length ?? 0, waiting ? 0 : day, N, isR, m.done ?? []);
+          const st = status(m.done?.length ?? 0, waiting ? 0 : dayFor(m.uid), N, isR, m.done ?? []);
           const nd = m.done?.length ?? 0;
           const me = m.uid === live.me;
           return (

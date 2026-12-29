@@ -16,6 +16,7 @@ import { getState, update, subscribe, todayISO, addDays, formatDate, requestKey,
 import type { Gender, GroupState, GroupSlot, State, SharedInfo } from './store';
 import { currentRamadanId, isCurrentSeason } from './store';
 import { ramadanStart, ramadanEnd, RAMADAN_KHATAM_DAYS } from './config';
+import { myTz, isoAtTz } from './dates';
 import { pushGroupMessage, linkPushToAccount } from './push';
 
 export const firebaseConfig = {
@@ -70,6 +71,8 @@ export interface GroupInfo {
   id: string; code: string; name: string; kind: 'classic' | 'guided'; gender: Gender | null;
   purpose: 'ramadan' | 'reading'; season: string;
   adminUid: string; adminName: string; days: number; start: string; programmeId: string; memberCount: number;
+  /** Moment où la date de début a été fixée à « aujourd'hui » (29/12/2026, fuseaux horaires). */
+  startAt?: number;
   /** Khatm partagé : les 30 juz répartis entre les membres. */
   share: boolean; intent: string; round: number; startedOn: string | null; deadline: string | null; completedOn: string | null;
 }
@@ -79,9 +82,20 @@ const toInfo = (id: string, d: Record<string, unknown>): GroupInfo => ({
   purpose: d.purpose === 'ramadan' ? 'ramadan' : 'reading', season: String(d.season ?? ''),
   adminUid: String(d.adminUid), adminName: String(d.adminName), days: Number(d.days), start: String(d.start),
   programmeId: String(d.programmeId), memberCount: Number(d.memberCount ?? 0),
+  startAt: (d.startAt as { toMillis?: () => number } | null)?.toMillis?.() ?? undefined,
   share: d.share === true, intent: String(d.intent ?? ''), round: Number(d.round ?? 1),
   startedOn: (d.startedOn as string) ?? null, deadline: (d.deadline as string) ?? null, completedOn: (d.completedOn as string) ?? null,
 });
+
+/**
+ * Date de début vue dans un fuseau (29/12/2026) : si l'admin a fixé le début à « aujourd'hui » alors qu'il était
+ * déjà le lendemain chez cette sœur (autre pays), elle commence au jour 1 à sa propre date, sans part à rattraper.
+ */
+export function startFor(start: string, startAt?: number, tz = myTz()) {
+  if (!startAt) return start;
+  const d = isoAtTz(startAt, tz);
+  return d > start ? d : start;
+}
 
 const shareOf = (info: GroupInfo, prev?: SharedInfo): SharedInfo | undefined => info.share ? {
   intent: info.intent, round: info.round, startedOn: info.startedOn, deadline: info.deadline, completedOn: info.completedOn,
@@ -93,8 +107,8 @@ function localGroup(info: GroupInfo, role: 'admin' | 'member', section: Gender, 
     id: info.id, code: info.code, name: info.name, kind: info.kind, gender: info.gender, purpose: info.purpose, season: info.season, welcomed: false, role, section,
     adminUid: info.adminUid, adminName: info.adminName, programmeId: info.programmeId,
     myProgramme: role === 'admin' ? info.programmeId : undefined,
-    khatam: { id: `groupe-${info.id}`, kind: 'group', name: info.name, start: info.start, days: info.days },
-    done: [], sessions: {}, catchPlan: null, joinedOn, share: shareOf(info), memberCount: info.memberCount,
+    khatam: { id: `groupe-${info.id}`, kind: 'group', name: info.name, start: startFor(info.start, info.startAt), days: info.days },
+    done: [], sessions: {}, catchPlan: null, joinedOn, share: shareOf(info), memberCount: info.memberCount, baseStart: info.start, startAt: info.startAt,
   };
 }
 
@@ -134,10 +148,11 @@ export async function createGroup(p: { name: string; kind: 'classic' | 'guided';
   const batch = fs.writeBatch(db);
   const { id: _id, share, intent, round, startedOn, deadline, completedOn, ...base } = info;
   const doc = share ? { ...base, share, intent, round, startedOn, deadline, completedOn, lateFrom: null } : base;
-  batch.set(ref, { ...doc, createdAt: fs.serverTimestamp() });
+  const now = p.purpose === 'reading' && !share && p.start === todayISO();
+  batch.set(ref, { ...doc, ...(now ? { startAt: fs.serverTimestamp() } : {}), createdAt: fs.serverTimestamp() });
   batch.set(fs.doc(db, 'codes', code), { groupId: ref.id });
   batch.set(fs.doc(db, 'groups', ref.id, 'members', uid), { name: info.adminName, gender: s.gender, section: s.gender, role: 'admin', joinedOn: todayISO(), done: [], sessions: {} });
-  batch.set(fs.doc(db, 'groups', ref.id, 'stats', uid), { section: s.gender, doneCount: 0, done: [] });
+  batch.set(fs.doc(db, 'groups', ref.id, 'stats', uid), { section: s.gender, doneCount: 0, done: [], tz: myTz() });
   await batch.commit();
   const slot = slotOf(info.purpose, info.share);
   update({ [slot]: localGroup(info, 'admin', s.gender, todayISO()), [requestKey(slot)]: null } as Partial<State>);
@@ -227,7 +242,7 @@ export async function acceptRequest(slot: GroupSlot, reqUid: string, req: { name
   if (!g || g.role !== 'admin') return;
   const { db, fs } = await fb();
   const today = todayISO();
-  const run = (allowRestart: boolean) => fs.runTransaction(db, async (tx) => {
+  const run = (allowRestart: boolean, withAt = true) => fs.runTransaction(db, async (tx) => {
     const gref = fs.doc(db, 'groups', g.id);
     const snap = await tx.get(gref);
     const gd = snap.data();
@@ -239,17 +254,17 @@ export async function acceptRequest(slot: GroupSlot, reqUid: string, req: { name
     tx.set(fs.doc(db, 'groups', g.id, 'members', reqUid), { name: req.name, gender: req.gender, section: req.gender, role: 'member', joinedOn: todayISO(), done: [], sessions: {} });
     tx.set(fs.doc(db, 'groups', g.id, 'stats', reqUid), { section: req.gender, doneCount: 0, done: [] });
     tx.delete(fs.doc(db, 'groups', g.id, 'requests', reqUid));
-    tx.update(gref, restart ? { memberCount: count + 1, start: today } : { memberCount: count + 1 });
+    tx.update(gref, restart ? { memberCount: count + 1, start: today, ...(withAt ? { startAt: fs.serverTimestamp() } : {}) } : { memberCount: count + 1 });
     return { restart, count: count + 1 };
   });
   // Règles en ligne pas encore à jour : on accepte quand même, sans changer la date.
   const res = await run(true).catch((e) => {
     if ((e as { code?: string }).code !== 'permission-denied') return Promise.reject(e);
     void import('./report').then((r) => r.autoReport('Accepter : commencer aujourd\'hui refusé', e)); // 29/12/2026 : ne plus le cacher
-    return run(false);
+    return run(true, false).catch((e2) => ((e2 as { code?: string }).code === 'permission-denied' ? run(false) : Promise.reject(e2)));
   });
   const cur = getState()[slot];
-  if (cur?.id === g.id) update({ [slot]: { ...cur, memberCount: res.count, khatam: res.restart ? { ...cur.khatam, start: today } : cur.khatam } } as Partial<State>);
+  if (cur?.id === g.id) update({ [slot]: { ...cur, memberCount: res.count, ...(res.restart ? { baseStart: today } : {}), khatam: res.restart ? { ...cur.khatam, start: today } : cur.khatam } } as Partial<State>);
   await notifyMember(reqUid, 'accepted', g);
   if (slot === 'sgroup' && res.count === 2) { try { const { startIfFull } = await import('./shared'); await startIfFull(); } catch { /* l'admin pourra le lancer */ } }
 }
@@ -293,8 +308,10 @@ export async function changeGroupStart(start: string) {
   if (!g || g.role !== 'admin' || g.purpose !== 'reading' || g.share) throw new Error('admin');
   if (!(g.khatam.start > todayISO()) || start < todayISO()) throw new Error('commencé');
   const { db, fs, auth } = await fb();
-  await fs.updateDoc(fs.doc(db, 'groups', g.id), { start });
-  update({ group: { ...g, khatam: { ...g.khatam, start } } });
+  // startAt (29/12/2026) : facultatif ; si les règles en ligne ne le connaissent pas encore, on change la date seule.
+  await fs.updateDoc(fs.doc(db, 'groups', g.id), { start, startAt: start === todayISO() ? fs.serverTimestamp() : null })
+    .catch((e) => ((e as { code?: string }).code === 'permission-denied' ? fs.updateDoc(fs.doc(db, 'groups', g.id), { start }) : Promise.reject(e)));
+  update({ group: { ...g, baseStart: start, khatam: { ...g.khatam, start } } });
   try { await pushGroupMessage({ idToken: await auth.currentUser!.getIdToken(), target: '', type: 'start', groupId: g.id }); } catch { /* les membres le verront dans l'appli */ }
 }
 
@@ -334,7 +351,7 @@ export async function leaveGroup(slot: GroupSlot, others: { uid: string; name: s
 // ---- Synchronisation ----
 
 export interface Member { uid: string; name: string; gender: Gender; section: Gender; role: 'admin' | 'member'; joinedOn: string; done: number[] }
-export interface Stat { uid: string; section: Gender; doneCount: number; done?: number[] }
+export interface Stat { uid: string; section: Gender; doneCount: number; done?: number[]; /** Fuseau de la sœur (minutes à l'est de l'heure universelle). */ tz?: number }
 export interface Request { uid: string; name: string; gender: Gender }
 /** Khatm partagé : un juz (absent de Firestore = libre). */
 export interface Juz { n: number; owner: string | null; name: string; done: boolean; passed: boolean; passedBy: string; passedName: string; passedAt: number; alerted: boolean }
@@ -362,6 +379,8 @@ const SLOTS: GroupSlot[] = ['group', 'rgroup', 'sgroup'];
 const watching: Record<string, Unsubscribe[]> = {};
 const pushTimer: Record<GroupSlot, number | undefined> = { group: undefined, rgroup: undefined, sgroup: undefined };
 const lastPushed: Record<GroupSlot, string> = { group: '', rgroup: '', sgroup: '' };
+/** Les règles en ligne refusent le fuseau (pas encore republiées) : on ne l'envoie plus jusqu'au prochain lancement. */
+let noTz = false;
 
 /**
  * Fin d'un groupe vue par un membre (18/12/2026, cycle revu à sa demande) : supprimé par l'admin, ou membre retiré.
@@ -457,7 +476,7 @@ async function sync() {
         const cur = getState()[slot];
         if (!cur || cur.id !== g.id) return;
         const role = info.adminUid === uid ? 'admin' : 'member';
-        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, memberCount: info.memberCount, khatam: { ...cur.khatam, name: info.name, start: info.start, days: info.days }, share: shareOf(info, cur.share) } } as Partial<State>);
+        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, memberCount: info.memberCount, baseStart: info.start, startAt: info.startAt, khatam: { ...cur.khatam, name: info.name, start: startFor(info.start, info.startAt), days: info.days }, share: shareOf(info, cur.share) } } as Partial<State>);
       }));
       // Khatm partagé : les 30 juz, en direct ; on garde aussi ses propres juz sur le téléphone (rappels, Aujourd'hui).
       if (slot === 'sgroup') {
@@ -508,8 +527,16 @@ async function sync() {
         try {
           const batch = fs.writeBatch(db);
           batch.update(fs.doc(db, 'groups', cur.id, 'members', uid), { done: p.done, sessions: p.sessions });
-          batch.update(fs.doc(db, 'groups', cur.id, 'stats', uid), { doneCount: p.done.length, done: p.done });
-          await batch.commit();
+          batch.update(fs.doc(db, 'groups', cur.id, 'stats', uid), { doneCount: p.done.length, done: p.done, ...(noTz ? {} : { tz: myTz() }) });
+          await batch.commit().catch((e) => {
+            // Règles en ligne pas encore à jour (29/12/2026) : on renvoie sans le fuseau.
+            if ((e as { code?: string }).code !== 'permission-denied' || noTz) throw e;
+            noTz = true;
+            const b2 = fs.writeBatch(db);
+            b2.update(fs.doc(db, 'groups', cur.id, 'members', uid), { done: p.done, sessions: p.sessions });
+            b2.update(fs.doc(db, 'groups', cur.id, 'stats', uid), { doneCount: p.done.length, done: p.done });
+            return b2.commit();
+          });
           lastPushed[slot] = JSON.stringify([p.done, p.sessions]);
         } catch { /* hors connexion : Firestore renverra plus tard */ }
       }, 800);

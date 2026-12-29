@@ -113,6 +113,12 @@ export interface GroupState {
   joinedOn: string;
   /** Nombre de membres (copie du groupe en ligne) : il faut être au moins 2 pour commencer (21/12/2026). */
   memberCount?: number;
+  /**
+   * Fuseaux horaires (29/12/2026) : date de début du groupe en ligne et moment où elle a été fixée à « aujourd'hui ».
+   * `khatam.start` est la date de début vue d'ici : une sœur déjà au lendemain commence au jour 1 à sa propre date.
+   */
+  baseStart?: string;
+  startAt?: number;
   /** Khatm partagé (les 30 juz répartis entre les membres) : copie locale de ce qui est dans Firestore. */
   share?: SharedInfo;
 }

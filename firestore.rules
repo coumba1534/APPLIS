@@ -17,6 +17,8 @@ service cloud.firestore {
     function hasRequest(gid, uid) { return exists(/databases/$(database)/documents/groups/$(gid)/requests/$(uid)); }
     function maxFor(kind) { return kind == 'guided' ? 40 : 15; }
     function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    // Moment où la date de début a été fixée à « aujourd'hui » (29/12/2026, fuseaux horaires) : absent, vide ou maintenant.
+    function startAtOk() { return request.resource.data.get('startAt', null) == null || request.resource.data.startAt == request.time; }
     function validName(n) { return n is string && n.size() >= 1 && n.size() <= 60; }
     // Une date « AAAA-MM-JJ » en horodatage (minuit UTC).
     function dayOf(d) { return timestamp.date(int(d[0:4]), int(d[5:7]), int(d[8:10])); }
@@ -44,7 +46,8 @@ service cloud.firestore {
         // Khatm partagé : pas encore commencé à la création.
         && (request.resource.data.get('share', false) == false
           || (request.resource.data.share == true && request.resource.data.startedOn == null && request.resource.data.completedOn == null
-            && request.resource.data.round == 1 && request.resource.data.intent is string && request.resource.data.intent.size() <= 120));
+            && request.resource.data.round == 1 && request.resource.data.intent is string && request.resource.data.intent.size() <= 120))
+        && startAtOk();
       // L'administrateur : nom du groupe, nombre de membres, passation. La durée, le type et le genre ne changent jamais.
       allow update: if (isAdmin(gid)
           && onlyChanged(['memberCount', 'adminUid', 'adminName', 'name'])
@@ -52,7 +55,7 @@ service cloud.firestore {
           && validName(request.resource.data.name))
         // Groupe de lecture, l'administrateur : changer la date de début tant que le groupe n'a pas commencé (18/12/2026).
         || (isAdmin(gid) && resource.data.get('share', false) == false && resource.data.get('purpose', 'reading') == 'reading'
-          && onlyChanged(['start']) && isDay(request.resource.data.start)
+          && onlyChanged(['start', 'startAt']) && startAtOk() && isDay(request.resource.data.start)
           && dayOf(resource.data.start) + duration.value(14, 'h') > request.time
           && dayOf(request.resource.data.start) + duration.value(38, 'h') > request.time // nouvelle date : aujourd'hui accepté toute la journée (29/12/2026)
           && dayOf(request.resource.data.start) < request.time + duration.value(400, 'd'))
@@ -60,7 +63,7 @@ service cloud.firestore {
         // la 2e personne, l'administrateur fait commencer le groupe aujourd'hui (14 h de marge pour les fuseaux).
         // « Aujourd'hui » vaut toute la journée : 24 h + 14 h (22/12/2026 : avec 14 h seulement, refusé après 14 h à Dakar).
         || (isAdmin(gid) && resource.data.get('share', false) == false && resource.data.get('purpose', 'reading') == 'reading'
-          && onlyChanged(['memberCount', 'start']) && resource.data.memberCount == 1 && request.resource.data.memberCount == 2
+          && onlyChanged(['memberCount', 'start', 'startAt']) && startAtOk() && resource.data.memberCount == 1 && request.resource.data.memberCount == 2
           && isDay(request.resource.data.start)
           && dayOf(request.resource.data.start) > dayOf(resource.data.start)
           && dayOf(request.resource.data.start) + duration.value(38, 'h') > request.time
@@ -111,7 +114,9 @@ service cloud.firestore {
         allow create: if signedIn() && (
           (uid == me() && grpAfter(gid).adminUid == me())
           || (isAdmin(gid) && hasRequest(gid, uid)));
-        allow update: if uid == me() && onlyChanged(['doneCount', 'done']);
+        // tz (29/12/2026) : fuseau de la sœur, en minutes à l'est de l'heure universelle.
+        allow update: if uid == me() && onlyChanged(['doneCount', 'done', 'tz'])
+          && (request.resource.data.get('tz', 0) is int && request.resource.data.get('tz', 0) >= -720 && request.resource.data.get('tz', 0) <= 840);
         allow delete: if signedIn() && (uid == me() || isAdmin(gid));
       }
 
