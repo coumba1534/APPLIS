@@ -9,6 +9,7 @@ import { allProgrammes, sessionsFor, DEFAULT_CUSTOM, CUSTOM_ID, MAX_CUSTOM_SESSI
 import { portion, dayLabel, pagesLabel, portionPages, pageSpan, juzTitle } from '../data/khatam';
 import type { Plan } from '../data/khatam';
 import { toast } from '../ui';
+import { failMsg } from '../report';
 import { RamadanBanner } from './RamadanBanner';
 import { leaveGroup, useLive } from '../group';
 import { programmeOf } from '../data/programmes';
@@ -81,7 +82,7 @@ export function Programme({ onNewKhatam, openReader }: { onNewKhatam: () => void
               // Dans un groupe du Ramadan, quitter le khatm du Ramadan, c'est aussi quitter le groupe.
               if (s.rgroup) {
                 try { await leaveGroup('rgroup', live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); }
-                catch { toast('Impossible pour le moment : vérifiez la connexion.'); return; }
+                catch (e) { toast(failMsg(e, 'Quitter le groupe du Ramadan')); return; }
               }
               leaveRamadan(); setLeaving(false); toast('Khatm du Ramadan quitté');
             }}>

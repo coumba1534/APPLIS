@@ -35,3 +35,40 @@ export async function sendReport(text: string): Promise<void> {
   const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('offline')), 15000));
   await Promise.race([send, timeout]);
 }
+
+// Refus du serveur signalés tout seuls (29/12/2026, à sa demande) : une sœur avait vu « vérifiez la connexion »
+// alors que la règle de sécurité refusait l'action ; personne ne l'aurait su sans elle. Désormais, un refus qui
+// n'est pas un problème de réseau envoie une note technique dans `reports` (action, code, message d'erreur,
+// mêmes infos qu'un signalement), au plus une fois par jour pour une même action et un même code.
+export const NET_MSG = 'Impossible pour le moment : vérifiez la connexion.';
+export const REFUSED_MSG = "Cette action n'a pas pu se faire. L'équipe est prévenue : réessayez un peu plus tard.";
+const NET = /network|fetch|load|offline|timeout|unavailable|connexion/i;
+
+/** Vrai si l'erreur vient du réseau (rien à signaler). Les erreurs « maison » de l'appli (Error sans code) aussi. */
+function networkish(e: unknown) {
+  const code = (e as { code?: string })?.code || '';
+  const msg = String((e as Error)?.message ?? e ?? '');
+  if (!navigator.onLine || code === 'unavailable' || code === 'deadline-exceeded' || code === 'cancelled') return true;
+  if (!code && (e as Error)?.name === 'Error') return true;
+  return !code && NET.test(msg);
+}
+
+/** Note automatique d'un refus (sans attendre, sans jamais gêner l'écran). */
+export function autoReport(action: string, e: unknown) {
+  try {
+    const code = (e as { code?: string })?.code || (e as Error)?.name || 'erreur';
+    const msg = String((e as Error)?.message ?? e ?? '').slice(0, 400);
+    const key = `khatm-auto-${action}-${code}`.slice(0, 120);
+    const day = new Date().toDateString();
+    if (localStorage.getItem(key) === day) return;
+    localStorage.setItem(key, day);
+    void sendReport(`[Rapport automatique] ${action} · ${code} · ${msg}`).catch(() => { localStorage.removeItem(key); });
+  } catch { /* jamais bloquant */ }
+}
+
+/** Message à afficher après un échec ; signale tout seul ce qui n'est pas un problème de réseau. */
+export function failMsg(e: unknown, action: string, net = NET_MSG): string {
+  if (networkish(e)) return net;
+  autoReport(action, e);
+  return REFUSED_MSG;
+}

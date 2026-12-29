@@ -10,6 +10,7 @@ import {
 } from '../shared';
 import { ramadanEnd, ramadanStart } from '../config';
 import { toast } from '../ui';
+import { failMsg } from '../report';
 import { StarBurst } from './RamadanArt';
 import { shareInvite, colorOf, InviteCode, CreatedHero, NextStep } from './Group';
 import { APP_NAME } from '../brand';
@@ -39,7 +40,7 @@ const changeLabel = (mine: number[], w: number) => {
 const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`;
 const err = (e: unknown, fallback: string) => {
   const m = (e as Error)?.message;
-  toast(m === 'complet' ? 'Tous les juz sont déjà pris.' : m === 'commencé' ? 'Le khatm a commencé entre-temps.' : fallback);
+  toast(m === 'complet' ? 'Tous les juz sont déjà pris.' : m === 'commencé' ? 'Le khatm a commencé entre-temps.' : failMsg(e, 'Khatm partagé', fallback));
 };
 
 /** Ce qu'on sait de l'avancement, calculé à partir des juz. */
@@ -137,7 +138,7 @@ export function SharedView() {
           {(g.memberCount ?? 2) < 2
             ? <p class="note gr-wait">Il faut être au moins deux pour lancer le khatm : invitez vos proches avec le code ci-dessous. {f.free.length === 0 ? 'Les 30 juz sont pris : le khatm commencera dès que quelqu\'un vous rejoindra.' : 'Ensuite, il commencera tout seul quand les 30 juz seront pris, ou quand vous le lancerez.'}</p>
             : <><p class="note">Il commence tout seul quand les 30 juz sont pris. Vous pouvez aussi le lancer maintenant : {f.free.length > 0 ? `les ${f.free.length} juz libre${f.free.length > 1 ? 's' : ''} pourront encore être pris pendant le khatm, ` : ''}chacun aura {plural(g.khatam.days, 'jour')} pour lire.</p>
-            <button class="ghost" onClick={async () => { try { await launchNow(); toast('Le khatm commence. Bismillah !'); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); } }}>Lancer le khatm maintenant</button></>}
+            <button class="ghost" onClick={async () => { try { await launchNow(); toast('Le khatm commence. Bismillah !'); } catch (e) { toast(failMsg(e, 'Lancer le khatm partagé')); } }}>Lancer le khatm maintenant</button></>}
         </div>
       )}
 
@@ -153,7 +154,7 @@ export function SharedView() {
       {menu && (
         <ConfirmSheet title={`Retirer ${menu.name} du groupe ?`} confirm="Retirer du groupe" danger onClose={() => setMenu(null)} onConfirm={async () => {
           const m = menu;
-          try { await removeMember('sgroup', m.uid, m.name); setMenu(null); toast(`${m.name} ne fait plus partie du groupe`); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+          try { await removeMember('sgroup', m.uid, m.name); setMenu(null); toast(`${m.name} ne fait plus partie du groupe`); } catch (e) { toast(failMsg(e, 'Retirer un membre (khatm partagé)')); }
         }}>
           <p>{juzOf(live, menu.uid).length ? `A les ${juzList(juzOf(live, menu.uid))}.` : "N'a pas encore de juz."} Dans le groupe depuis le {formatDate(menu.joinedOn, false)}.</p>
           <p>{menu.name} recevra une notification. Ses juz pas encore lus seront passés au groupe.</p>
@@ -177,7 +178,7 @@ function Requests({ live }: { live: Live }) {
           <span class="av" style={{ background: colorOf(r.uid) }}>{r.name.slice(0, 1).toUpperCase()}</span>
           <span><b>{r.name}</b></span>
           <span class="req-actions">
-            <button class="ghost" onClick={async () => { try { await acceptRequest('sgroup', r.uid, r); toast(`${r.name} a rejoint le groupe`); } catch { toast('Le groupe est complet ou la connexion manque.'); } }}>Accepter</button>
+            <button class="ghost" onClick={async () => { try { await acceptRequest('sgroup', r.uid, r); toast(`${r.name} a rejoint le groupe`); } catch (e) { toast((e as Error)?.message === 'complet' ? 'Le groupe est complet.' : failMsg(e, 'Accepter une demande (khatm partagé)', 'Le groupe est complet ou la connexion manque.')); } }}>Accepter</button>
             <button class="ghost danger" onClick={async () => { await refuseRequest('sgroup', r.uid); toast('Demande refusée'); }}>Refuser</button>
           </span>
         </div>
@@ -191,7 +192,7 @@ export function Alerts({ f, isAdmin, onAssign, female, max = 3 }: { f: Facts; is
   const [busy, setBusy] = useState(0);
   const take = async (n: number) => {
     setBusy(n);
-    try { await takeOver(n); toast(`Le juz ${n} est à vous. Bismillah !`); } catch { toast('Ce juz a déjà été repris, ou la connexion manque.'); } finally { setBusy(0); }
+    try { await takeOver(n); toast(`Le juz ${n} est à vous. Bismillah !`); } catch (e) { toast(failMsg(e, 'Reprendre un juz en retard', 'Ce juz a déjà été repris, ou la connexion manque.')); } finally { setBusy(0); }
   };
   const items: { n: number; title: string; text: string; admin?: boolean }[] = [];
   for (const n of f.passed) {
@@ -414,7 +415,7 @@ function AssignSheet({ n, f, live, onClose }: { n: number; f: Facts; live: Live;
         {live.members.filter((m) => m.uid !== j?.owner).map((m) => (
           <button class="vact" key={m.uid} onClick={async () => {
             onClose();
-            try { await assignJuz(n, { uid: m.uid, name: m.name }); toast(`Juz ${n} confié à ${m.name}`); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+            try { await assignJuz(n, { uid: m.uid, name: m.name }); toast(`Juz ${n} confié à ${m.name}`); } catch (e) { toast(failMsg(e, 'Confier un juz')); }
           }}>{m.name}{m.uid === live.me ? ' (vous)' : ''}</button>
         ))}
       </div>
@@ -473,7 +474,7 @@ function SharedEnd() {
           </label>
           <button class="btn" onClick={async () => {
             keepInHistory();
-            try { await relaunch({ days, intent }); setAgain(false); toast('Nouveau khatm : chacun peut prendre ses juz. Bismillah !'); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+            try { await relaunch({ days, intent }); setAgain(false); toast('Nouveau khatm : chacun peut prendre ses juz. Bismillah !'); } catch (e) { toast(failMsg(e, 'Refaire un khatm partagé')); }
           }}>Lancer le nouveau khatm</button>
           <button class="ghost" onClick={() => setAgain(false)}>Annuler</button>
         </div>
@@ -484,7 +485,7 @@ function SharedEnd() {
         <ConfirmSheet title={`Ranger et quitter « ${g.name} » ?`} confirm="Ranger et quitter" onClose={() => setClosing(false)} onConfirm={async () => {
           keepInHistory();
           try { await leaveGroup('sgroup', live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); toast('Gardé dans l\'historique'); }
-          catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+          catch (e) { toast(failMsg(e, 'Khatm partagé')); }
         }}>
           <p>Le khatm sera gardé dans votre historique, et vous quitterez le groupe.{isAdmin ? (live.members.length > 1 ? ' Le groupe sera confié au membre arrivé le plus tôt, qui pourra refaire un khatm.' : ' Vous êtes seul : le groupe sera supprimé.') : " Si l'admin refait un khatm, vous n'en ferez plus partie."}</p>
         </ConfirmSheet>
@@ -538,7 +539,7 @@ function DeleteShared({ name, female }: { name: string; female: boolean }) {
       {asking && (
         <ConfirmSheet title={`Supprimer « ${name} » ?`} confirm="Supprimer" danger onClose={() => setAsking(false)} onConfirm={async () => {
           try { await deleteShared(); toast('Le khatm partagé a été supprimé'); }
-          catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+          catch (e) { toast(failMsg(e, 'Khatm partagé')); }
         }}>
           <p>{female ? 'Toutes les membres seront prévenues' : 'Tous les membres seront prévenus'}, la grille et le groupe seront effacés. C'est définitif.</p>
         </ConfirmSheet>

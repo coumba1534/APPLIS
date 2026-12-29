@@ -15,6 +15,7 @@ import { daysBetween } from '../store';
 import { Moon, Stars, StarBurst } from './RamadanArt';
 import { APP_NAME } from '../brand';
 import { toast } from '../ui';
+import { failMsg } from '../report';
 import { GenderChoice } from './Profile';
 import { update } from '../store';
 import {
@@ -201,7 +202,7 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
       onCreated(info.share ? 'sgroup' : info.purpose === 'ramadan' ? 'rgroup' : 'group'); // le formulaire se ferme : on arrive dans le groupe
     } catch (e) {
       console.error('Création du groupe', e);
-      toast("Le groupe n'a pas pu être créé. Vérifiez la connexion et réessayez.");
+      toast((e as Error)?.message === RAMADAN_LIMIT_MSG ? RAMADAN_LIMIT_MSG : failMsg(e, 'Créer un groupe', "Le groupe n'a pas pu être créé. Vérifiez la connexion et réessayez."));
     } finally { setBusy(false); }
   };
   const title = isR ? (kind === 'guided' ? 'Groupe du Ramadan encadré' : 'Créer un groupe du Ramadan') : kind === 'guided' ? 'Créer un groupe encadré' : forced ? 'Créer un khatm partagé' : 'Créer un groupe';
@@ -380,7 +381,7 @@ function StartSheet({ start, days, onClose }: { start: string; days: number; onC
         <button class="btn teal" disabled={!ok || busy} onClick={async () => {
           setBusy(true);
           try { await changeGroupStart(d); toast('Date changée : les membres sont prévenus'); onClose(); }
-          catch (e) { toast((e as Error).message === 'commencé' ? 'Le groupe a déjà commencé : la date ne peut plus changer.' : 'Impossible pour le moment : vérifiez la connexion.'); }
+          catch (e) { toast((e as Error).message === 'commencé' ? 'Le groupe a déjà commencé : la date ne peut plus changer.' : failMsg(e, 'Changer la date de début')); }
           finally { setBusy(false); }
         }}>{busy ? 'Un instant…' : 'Enregistrer la date'}</button>
         <button class="cfs-no" onClick={onClose}>Annuler</button>
@@ -492,7 +493,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
               <span class="av" style={{ background: colorOf(r.uid) }}>{r.name.slice(0, 1).toUpperCase()}</span>
               <span><b>{r.name}</b>{g.kind === 'guided' && <small>{r.gender === 'f' ? 'Section Sœurs' : 'Section Frères'}</small>}</span>
               <span class="req-actions">
-                <button class="ghost" onClick={async () => { try { await acceptRequest(slot, r.uid, r); toast(`${r.name} a rejoint le groupe`); } catch { toast('Le groupe est complet ou la connexion manque.'); } }}>Accepter</button>
+                <button class="ghost" onClick={async () => { try { await acceptRequest(slot, r.uid, r); toast(`${r.name} a rejoint le groupe`); } catch (e) { toast((e as Error)?.message === 'complet' ? 'Le groupe est complet.' : failMsg(e, 'Accepter une demande', 'Le groupe est complet ou la connexion manque.')); } }}>Accepter</button>
                 <button class="ghost danger" onClick={async () => { await refuseRequest(slot, r.uid); toast('Demande refusée'); }}>Refuser</button>
               </span>
             </div>
@@ -541,7 +542,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
       {leaving && !ended && (
         <ConfirmSheet title={`Quitter « ${g.name} » ?`} confirm="Quitter le groupe" danger onClose={() => setLeaving(false)} onConfirm={async () => {
           try { await leaveGroup(slot, live.members.map((m) => ({ uid: m.uid, name: m.name, joinedOn: m.joinedOn }))); setLeaving(false); toast('Vous avez quitté le groupe'); }
-          catch { toast("Impossible pour le moment : vérifiez la connexion."); }
+          catch (e) { toast(failMsg(e, 'Quitter le groupe')); }
         }}>
           <p>{isR ? 'Vous continuerez votre khatm du Ramadan seul, sans le groupe.' : 'Votre progression dans ce groupe sera perdue.'}{isAdmin ? (live.members.length > 1 ? ' Le groupe sera confié au membre arrivé le plus tôt.' : ' Vous êtes seul : le groupe sera supprimé.') : ''}</p>
         </ConfirmSheet>
@@ -550,7 +551,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
       {menu && (
         <ConfirmSheet title={`Retirer ${menu.name} du groupe ?`} confirm="Retirer du groupe" danger onClose={() => setMenu(null)} onConfirm={async () => {
           const m = menu;
-          try { await removeMember(slot, m.uid); setMenu(null); toast(`${m.name} ne fait plus partie du groupe`); } catch { toast('Impossible pour le moment : vérifiez la connexion.'); }
+          try { await removeMember(slot, m.uid); setMenu(null); toast(`${m.name} ne fait plus partie du groupe`); } catch (e) { toast(failMsg(e, 'Retirer un membre')); }
         }}>
           <p>{menu.done?.length ?? 0} jours lus sur {N} · dans le groupe depuis le {formatDate(menu.joinedOn, false)}.</p>
           <p>{menu.name} recevra une notification. Son khatm personnel n'est pas touché.</p>

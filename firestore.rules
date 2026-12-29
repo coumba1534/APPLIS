@@ -123,7 +123,8 @@ service cloud.firestore {
         }
         function isOwnerMember(o) { return exists(/databases/$(database)/documents/groups/$(gid)/members/$(o)); }
         function share() { return grp(gid).get('share', false) == true; }
-        function late() { return grp(gid).get('lateFrom', null) != null && request.time >= grp(gid).lateFrom; }
+        // Marge de 14 h (29/12/2026) : lateFrom est minuit chez l'admin ; une sœur dans un autre fuseau (Dakar / Paris) y arrive plus tôt.
+        function late() { return grp(gid).get('lateFrom', null) != null && request.time + duration.value(14, 'h') >= grp(gid).lateFrom; }
         allow read: if isMember(gid);
         // Prendre un juz libre (pour soi) ; l'administrateur peut aussi le confier à un membre.
         allow create: if isMember(gid) && share() && grp(gid).completedOn == null

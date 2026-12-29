@@ -186,11 +186,15 @@ export async function requestJoin(info: GroupInfo, programme?: string) {
   } catch (e) {
     // « Missing or insufficient permissions » (18/12/2026) : la demande existe déjà en ligne (faite sur un autre
     // appareil) ou l'on est déjà membre. On le reconnaît au lieu d'afficher l'erreur brute.
-    if ((e as { code?: string }).code !== 'permission-denied') throw new Error('La demande n\'a pas pu être envoyée : vérifiez la connexion.');
+    if ((e as { code?: string }).code !== 'permission-denied') {
+      const r = await import('./report');
+      throw new Error(r.failMsg(e, 'Demander à rejoindre', 'La demande n\'a pas pu être envoyée : vérifiez la connexion.'));
+    }
     const member = await fs.getDoc(fs.doc(db, 'groups', info.id, 'members', uid)).then((d) => d.exists(), () => false);
     if (member) { update({ [reqKey]: local } as Partial<State>); await handleNotice({ type: 'accepted', groupName: info.name }, info.id); return; }
     const pending = await fs.getDoc(fs.doc(db, 'groups', info.id, 'requests', uid)).then((d) => d.exists(), () => false);
     if (pending) { update({ [reqKey]: local } as Partial<State>); return; }
+    void import('./report').then((r) => r.autoReport('Demander à rejoindre : refusé', e));
     throw new Error('La demande n\'a pas pu être envoyée : le groupe est peut-être complet. Réessayez plus tard.');
   }
   update({ [reqKey]: local } as Partial<State>);
@@ -239,7 +243,11 @@ export async function acceptRequest(slot: GroupSlot, reqUid: string, req: { name
     return { restart, count: count + 1 };
   });
   // Règles en ligne pas encore à jour : on accepte quand même, sans changer la date.
-  const res = await run(true).catch((e) => ((e as { code?: string }).code === 'permission-denied' ? run(false) : Promise.reject(e)));
+  const res = await run(true).catch((e) => {
+    if ((e as { code?: string }).code !== 'permission-denied') return Promise.reject(e);
+    void import('./report').then((r) => r.autoReport('Accepter : commencer aujourd\'hui refusé', e)); // 29/12/2026 : ne plus le cacher
+    return run(false);
+  });
   const cur = getState()[slot];
   if (cur?.id === g.id) update({ [slot]: { ...cur, memberCount: res.count, khatam: res.restart ? { ...cur.khatam, start: today } : cur.khatam } } as Partial<State>);
   await notifyMember(reqUid, 'accepted', g);
