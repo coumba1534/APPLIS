@@ -73,16 +73,6 @@ h1 em { font-style: normal; color: var(--g) }
 /* versions story des posts carrés (29/12/2026) : contenu centré */
 .story > :first-child { margin-top: auto !important } .story .pills { margin-top: 70px; margin-bottom: auto }
 .story h1 { font-size: 104px } .story .big-logo { width: 360px; height: 360px }
-/* Story du message de lancement (29/12/2026) */
-#m0 .stars { position: absolute; top: 0; left: 0; right: 0; height: 440px }
-#m0 .letter { margin-top: auto; text-align: left; z-index: 1 }
-#m0 .letter p { font: 400 44px/1.38 var(--body); margin: 0 0 30px; color: rgba(244,234,214,.92) }
-#m0 .letter p.q { font: 800 56px/1.1 var(--disp); color: var(--g); margin: 46px 0 46px }
-#m0 .letter b { color: var(--sd) }
-#m0 .open { font: 800 34px var(--disp); color: var(--g); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 40px }
-#m0 .end { margin-top: 30px; margin-bottom: auto; display: grid; justify-items: center; gap: 22px; z-index: 1 }
-#m0 .end .brand img { width: 96px; height: 96px; border-radius: 22px } #m0 .end .brand { font-size: 46px }
-#m0 .url { font: 700 36px var(--body); color: var(--n); background: var(--g); border-radius: 99px; padding: 16px 40px }
 </style></head><body>
 
 <!-- 1. Statut : la promesse -->
@@ -184,19 +174,6 @@ h1 em { font-style: normal; color: var(--g) }
 <div class="v tall sand story" id="c1s"></div>
 <div class="v tall night story" id="c2s"></div>
 <div class="v tall sand story" id="c3s"></div>
-<!-- Story : message de lancement -->
-<div class="v tall night" id="m0">
-  <div class="stars"></div>
-  <div class="letter">
-    <div class="open">Mon histoire</div>
-    <p>Pendant longtemps, j'ai cherché un outil pensé pour le khatm du Coran. Je n'en ai jamais trouvé.</p>
-    <p>J'ai alors eu l'idée de le faire avec des sœurs, pour qu'on s'encourage. Mais même ensemble, on n'arrivait pas à vraiment suivre notre lecture.</p>
-    <p class="q">Alors je me suis dit&nbsp;: pourquoi ne pas le créer&nbsp;?</p>
-    <p>Après des mois de travail, je vous présente enfin <b>Khatm al-Qur'an</b>, pensé pour que chacune et chacun d'entre nous puisse faire du Coran la lumière de sa vie.</p>
-  </div>
-  <div class="end"><div class="brand"><img src="logo.png" alt="">Khatm al-Qur'an</div><div class="url">khatmalquran.app</div></div>
-</div>
-
 <script>
 for (const n of ['1', '2', '3']) document.getElementById('c' + n + 's').innerHTML = document.getElementById('c' + n).innerHTML;
 // Étoiles
