@@ -388,6 +388,12 @@ export function update(patch: Partial<State> | ((s: State) => Partial<State>)) {
   listeners.forEach((l) => l());
 }
 
+/** Relit l'état rangé dans le téléphone (une autre version vient d'y être écrite : synchronisation du compte). */
+export function reloadState() {
+  state = read();
+  listeners.forEach((l) => l());
+}
+
 export function useStore(): State {
   const [, force] = useState(0);
   useEffect(() => {
