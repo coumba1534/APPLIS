@@ -54,6 +54,18 @@ const P = 'shots/';
 const sx = (x) => (x / 390) * 700, sy = (y) => (y / 664) * 1192;
 // Touches : [nom enregistré par les scripts de captures (shots/taps.js), instant dans la scène].
 const VIDEOS = {
+  // Vidéo de lancement (30 s, 30/12/2026) : accompagne le message de lancement.
+  lancement: { bg: 'night', scenes: [
+    { d: 3, shot: 'splash', cap: 'Un outil pensé pour <em>le khatm du Coran</em>' },
+    { d: 4, shot: 'today', cap: 'Chaque jour, ma part <em>est prête</em>', tap: ['today-lire', 3.3] },
+    { d: 3.5, shot: 'reader-1', cap: 'Le mushaf de Médine s\'ouvre <em>à la bonne page</em>', tap: ['reader-suivante', 2.9] },
+    { d: 3, shot: 'reader-2', enter: 'slide', cap: 'Page après page, <em>même sans réseau</em>' },
+    { d: 3, shot: 'today-checked', cap: 'Je coche, <em>l\'appli s\'en souvient</em>', tap: ['today-coche', 0.05] },
+    { d: 3.5, shot: 'rat-2-plan', cap: 'Du retard ? <em>Je rattrape sur quelques jours</em>' },
+    { d: 4, shot: 'groupe-membres', cap: 'On lit <em>ensemble</em>, entre sœurs ou entre frères' },
+    { d: 2.5, shot: 'ram-6-nuit12', cap: 'Et au Ramadan, <em>29 nuits</em>' },
+    { d: 3.5, end: { t: 'Lisez le Coran en entier, à votre rythme, seul ou ensemble.', pills: ['Gratuit', 'Sans publicité', 'Sans abonnement'] } },
+  ] },
   part: { bg: 'night', scenes: [
     { d: 3, shot: 'splash', cap: 'Lire le Coran <em>en entier</em>, à mon rythme' },
     { d: 4.5, shot: 'today', cap: 'Chaque matin, ma part du jour <em>est prête</em>', tap: ['today-lire', 3.9] },
