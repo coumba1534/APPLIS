@@ -156,7 +156,7 @@ export function InstallPage() {
           <details><summary>Ça marche sans internet ?</summary><p>Oui. Après la première ouverture, le Coran, la traduction et votre programme restent sur le téléphone. Internet sert seulement aux groupes, à la sauvegarde et aux rappels.</p></details>
           <details><summary>C'est vraiment gratuit ?</summary><p>Oui, entièrement : pas de publicité, pas d'abonnement. Un simple compte (votre e-mail) garde votre progression si vous changez de téléphone.</p></details>
           <details><summary>Et mes données ?</summary><p>Votre progression reste sur votre téléphone. Seul ce qui sert aux groupes et à la sauvegarde (chiffrée) est envoyé. <a href="confidentialite.html">Tout est expliqué ici.</a></p></details>
-          <p class="ip-foot">Une question ? khatmalquran@gmail.com</p>
+          <p class="ip-foot">Une question ? khatmalquran.app@gmail.com</p>
         </div>
       </section>
 

@@ -367,7 +367,7 @@ async function verifyFirebase(token) {
 
 const SITE = 'https://khatmalquran.app/';
 const FROM = "Khatm al-Qur'an <bonjour@khatmalquran.app>";
-const REPLY_TO = 'khatmalquran@gmail.com';
+const REPLY_TO = 'khatmalquran.app@gmail.com';
 
 let gTok = '', gTokAt = 0;
 async function googleToken(env) {
