@@ -17,7 +17,8 @@ export function addDays(iso: string, n: number) {
 }
 
 /** Mon fuseau horaire, en minutes à l'est de l'heure universelle (Paris l'hiver : 60, Montréal : -300). */
-export const myTz = () => -new Date().getTimezoneOffset();
+// `|| 0` : au Sénégal, au Mali… (heure universelle), « -0 » partait comme un nombre à virgule, refusé par les règles (30/12/2026).
+export const myTz = () => -new Date().getTimezoneOffset() || 0;
 /** La date (AAAA-MM-JJ) d'un instant, vue dans un fuseau donné. */
 export const isoAtTz = (t: number, tz: number) => new Date(t + tz * 60000).toISOString().slice(0, 10);
 
