@@ -1337,7 +1337,7 @@ body.focus .rscroll, body.focus .rscroll-grab { display: none }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app.soft { --td-bg: var(--surface); --td-card: var(--surface); --td-line: var(--line) } }
 :root[data-theme="dark"] .app.soft { --td-bg: var(--surface); --td-card: var(--surface); --td-line: var(--line) }
 .app.soft .top { background: var(--td-bg) }
-.app.soft .dc:not(.dc-done), .app.soft .dc-stats, .app.soft .card { background: var(--td-card); border-color: var(--td-line) }
+.app.soft .dc:not(.dc-done), .app.soft .dc-stats, .app.soft .card:not(.night-card) { background: var(--td-card); border-color: var(--td-line) }
 .app.soft .dc-list::before { background: repeating-linear-gradient(var(--td-line) 0 4px, transparent 4px 8px) }
 .app.soft .dc-ghost, .app.soft .streak, .app.soft .theme-btn { border-color: var(--td-line) }
 .top-today small .hj { letter-spacing: .04em; text-transform: none; color: var(--muted); font-weight: 600 }
