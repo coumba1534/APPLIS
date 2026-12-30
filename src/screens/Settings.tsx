@@ -17,7 +17,7 @@ import { APP_NAME } from '../brand';
 import { TestTools } from './Reminders';
 import { GenderChoice } from './Profile';
 import { AccountForm } from './Account';
-import { emailVerified, resendVerification, resetPassword, ACCOUNT_ERRORS } from '../backup';
+import { emailVerified, resendVerification, resetPassword, ACCOUNT_ERRORS, lastSyncAt } from '../backup';
 import { LogOutSheet, DeleteAccountSheet } from './AccountPage';
 import { streak, pagesRead } from './Today';
 
@@ -63,6 +63,14 @@ function Medal({ name, big }: { name: string; big?: boolean }) {
   );
 }
 
+/** « Synchronisée … » : dernière fois que cet appareil a vu la version en ligne (aide à comprendre un souci). */
+function syncLabel() {
+  const t = lastSyncAt();
+  if (!t) return 'Votre progression est sauvegardée toute seule';
+  const min = Math.floor((Date.now() - t) / 60000);
+  return `Synchronisée sur vos appareils · ${min < 1 ? "à l'instant" : `il y a ${min} min`}`;
+}
+
 /** Mon compte : prénom, e-mail (vérifiée ?), sœur/frère, mot de passe, se déconnecter, supprimer. */
 function AccountView() {
   const s = useStore();
@@ -77,7 +85,7 @@ function AccountView() {
       <div class="st-me">
         <Medal name={s.name} big />
         <b>{s.name || 'Mon compte'}</b>
-        <small>{s.accountEmail ? 'Votre progression est sauvegardée toute seule' : 'Pas encore de compte'}</small>
+        <small>{s.accountEmail ? syncLabel() : 'Pas encore de compte'}</small>
       </div>
       {s.accountEmail && verified === false && (
         <div class="st-verify" role="status">

@@ -6,7 +6,7 @@
 // Sur un nouveau téléphone, « Me connecter » ramène ce compte, puis la progression.
 import { getState, update, subscribe, requestKey, reloadState } from './store';
 import type { GroupSlot } from './store';
-import { fb, lives, leaveGroup, cancelRequest } from './group';
+import { fb, lives, leaveGroup, cancelRequest, wakeNetwork } from './group';
 import { disablePush, PUSH_URL } from './push';
 
 const STATE_KEY = 'khatam-entre-soeurs';
@@ -138,8 +138,13 @@ export async function checkSync(): Promise<void> {
   try {
     const { db, fs, auth, uid } = await fb();
     if (!auth.currentUser?.email) return;
-    const snap = await fs.getDocFromServer(fs.doc(db, 'accounts', uid));
+    // Sur iPhone, une connexion figée peut faire attendre sans fin : au-delà de 10 s on abandonne et on réessaie.
+    const snap = await Promise.race([
+      fs.getDocFromServer(fs.doc(db, 'accounts', uid)),
+      new Promise<never>((_, no) => window.setTimeout(() => no(new Error('délai')), 10_000)),
+    ]);
     retries = 0;
+    syncedAt = Date.now();
     if (!snap.exists()) return;
     const d = snap.data();
     receive(String(d.state), atOf(d));
@@ -149,7 +154,11 @@ export async function checkSync(): Promise<void> {
   } finally { checking = false; }
 }
 
+/** Dernière fois que la version en ligne a été vue (affiché dans Réglages › Mon compte). */
+let syncedAt = 0;
+export const lastSyncAt = () => syncedAt;
 let listening: (() => void) | null = null;
+const stopListening = () => { try { listening?.(); } catch { /* */ } listening = null; };
 /** Écoute la copie en ligne en direct tant que l'appli est ouverte. */
 async function listen() {
   const s = getState();
@@ -159,6 +168,7 @@ async function listen() {
     if (!auth.currentUser?.email || listening) return;
     listening = fs.onSnapshot(fs.doc(db, 'accounts', uid), (snap) => {
       if (!snap.exists() || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
+      syncedAt = Date.now();
       const d = snap.data();
       receive(String(d.state), atOf(d));
     }, () => { listening = null; });
@@ -183,7 +193,7 @@ async function save(): Promise<boolean> {
     const meta0 = readMeta();
     if (meta0 && core(plain) === core(meta0.base)) { last = payload; return true; }
     const ref = fs.doc(db, 'accounts', uid);
-    const res = await fs.runTransaction(db, async (tx) => {
+    const res = await Promise.race([fs.runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (snap.exists()) {
         const d = snap.data();
@@ -194,15 +204,16 @@ async function save(): Promise<boolean> {
       }
       tx.set(ref, { state: payload, at: fs.serverTimestamp() });
       return null;
-    });
+    }), new Promise<never>((_, no) => window.setTimeout(() => no(new Error('délai')), 15_000))]);
     if (res) { receive(res.cloud, res.at); return false; }
     last = payload;
+    syncedAt = Date.now();
     try {
       const back = await fs.getDocFromServer(ref);
       if (back.exists()) { const m = readMeta(); const at = atOf(back.data()); if (!m || at >= m.at) writeMeta({ at, base: plain }); }
     } catch { /* l'heure sera reprise à la prochaine vérification (copie écrite par cet appareil) */ }
     return true;
-  } catch { return false; /* hors connexion : on réessaiera au prochain changement */ }
+  } catch { plan(20_000); return false; /* hors connexion ou connexion figée : on réessaie dans 20 s */ }
   finally { saving = false; }
 }
 
@@ -217,16 +228,27 @@ export function startBackup() {
     if (applying) return;
     const c = core(JSON.stringify(getState()));
     if (c !== lastCore) { lastCore = c; try { localStorage.setItem(EDIT_KEY, String(Date.now())); } catch { /* */ } }
-    plan(1500);
+    plan(800);
     void listen();
   });
+  // Retour dans l'appli : sur iPhone la connexion en direct est souvent figée ; on la relance, on se réabonne et
+  // on va chercher la version en ligne nous-mêmes.
+  const wake = async () => {
+    await wakeNetwork();
+    stopListening();
+    void listen();
+    await checkSync();
+    plan(800);
+  };
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); window.clearTimeout(timer); void save(); return; }
-    if (Date.now() - hiddenAt > 3000) void checkSync();
-    void listen();
+    if (hiddenAt && Date.now() - hiddenAt > 3000) void wake(); else void listen();
   });
-  window.addEventListener('online', () => { void checkSync(); void listen(); });
+  window.addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) void wake(); });
+  window.addEventListener('online', () => { void wake(); });
+  // Filet de sécurité, appli ouverte et visible : un coup d'œil à la version en ligne toutes les 45 s.
+  window.setInterval(() => { if (document.visibilityState === 'visible') void checkSync(); }, 45_000);
   void checkSync().then(() => { plan(1500); void listen(); });
 }
 

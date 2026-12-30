@@ -405,6 +405,19 @@ async function groupGone(slot: GroupSlot, g: GroupState) {
   onNotice({ type, groupName: g.name, shared: !!g.share });
 }
 
+/** Relance la connexion de Firestore (figée parfois quand l'iPhone remet l'appli au premier plan) ; une seule fois
+ *  pour tous ceux qui la demandent en même temps (groupes, sauvegarde du compte). */
+let waking: Promise<void> | null = null;
+export function wakeNetwork(): Promise<void> {
+  if (!waking) {
+    waking = (async () => {
+      try { const { db, fs } = await fb(); await fs.disableNetwork(db); await fs.enableNetwork(db); } catch { /* */ }
+    })();
+    void waking.finally(() => { window.setTimeout(() => { waking = null; }, 2000); });
+  }
+  return waking;
+}
+
 /** Démarre la synchronisation : à appeler une fois au lancement de l'appli. */
 export function startGroupSync() {
   const run = () => { void sync(); };
@@ -420,7 +433,7 @@ export function startGroupSync() {
     hiddenAt = 0;
     void (async () => {
       if (!Object.keys(watching).length) return;
-      try { const { db, fs } = await fb(); await fs.disableNetwork(db); await fs.enableNetwork(db); } catch { /* */ }
+      await wakeNetwork();
       await checkPending();
     })();
   });
