@@ -269,6 +269,9 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .mline .aya { color: var(--saffron) }
 .mushaf.paper .mline .aya { color: var(--aya-paper) }
 .mline .mk { background: color-mix(in srgb, var(--saffron) 28%, transparent) }
+.mline.text { position: relative; isolation: isolate }
+.mline.text .mk { background: transparent }
+.mline.text.has-mk::before { content: ""; position: absolute; z-index: -1; top: 12%; bottom: 12%; left: var(--mk-l); right: var(--mk-r); border-radius: 6px; background: color-mix(in srgb, var(--saffron) 28%, transparent) }
 .mline.head { text-align: center; padding: 2px 0 }
 .mline.head .frame { display: inline-block; min-width: 70%; border: 1px solid var(--saffron); border-radius: 10px; background: var(--saffron-soft);
   color: var(--saffron); font-family: var(--arabic); font-size: calc(var(--mfs) * .95); line-height: 1.7; cursor: default }

@@ -157,6 +157,22 @@ const MIN_GAP = 0.1;
 /** Hauteur d'une page en mode normal (hors focus) : le cadre des pages 1 et 2 la garde aussi en mode focus. */
 let normalHeight = 0;
 
+/**
+ * Marque-page en mode Page (30/12/2026, signalé par elle : le surlignage était coupé entre les mots, espacés pour
+ * remplir la ligne) : une seule bande par ligne, du premier au dernier mot du verset marqué (`.has-mk::before`).
+ */
+function markBand(el: HTMLElement) {
+  el.querySelectorAll<HTMLElement>('.mline.text').forEach((line) => {
+    const mk = [...line.querySelectorAll<HTMLElement>('.mk')];
+    if (!mk.length) { line.classList.remove('has-mk'); return; }
+    const l = Math.min(...mk.map((k) => k.offsetLeft));
+    const r = Math.max(...mk.map((k) => k.offsetLeft + k.offsetWidth));
+    line.style.setProperty('--mk-l', `${l - 2}px`);
+    line.style.setProperty('--mk-r', `${line.clientWidth - r - 2}px`);
+    line.classList.add('has-mk');
+  });
+}
+
 /** Une page du mushaf, avec sa taille de texte ajustée à l'écran. */
 function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: number; markAbs: number; focus: boolean }) {
   const box = useRef<HTMLDivElement>(null);
@@ -232,14 +248,16 @@ function Sheet({ lines, page, markAbs, focus }: { lines: MushafLine[]; page: num
       }
       squeeze();
     };
-    fit();
-    const raf = requestAnimationFrame(fit); // après l'affichage ou le masquage des menus (mode focus)
-    const ro = new ResizeObserver(fit);
+    const fitAll = () => { fit(); markBand(el); };
+    fitAll();
+    const raf = requestAnimationFrame(fitAll); // après l'affichage ou le masquage des menus (mode focus)
+    const ro = new ResizeObserver(fitAll);
     ro.observe(el);
-    document.fonts?.ready.then(fit);
-    window.addEventListener('resize', fit);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', fit); };
+    document.fonts?.ready.then(fitAll);
+    window.addEventListener('resize', fitAll);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', fitAll); };
   }, [lines, focus]);
+  useLayoutEffect(() => { if (box.current) markBand(box.current); }, [markAbs, page]);
 
   let abs = pageFirstVerse(page);
   let rabbInAyah = 0; // occurrences de Rabb dans le verset en cours (pour les exceptions)

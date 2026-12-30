@@ -120,7 +120,7 @@ export function InstallPage() {
                   <small>Vous ne le voyez pas ? Touchez d'abord ⋯ en bas à droite. Lien ouvert dans WhatsApp, Instagram ou Facebook : ⋯ › « Ouvrir dans Safari ».</small></div></li>
                 <li><div class="ip-st"><span>Choisissez <b>Sur l'écran d'accueil</b>.</span>
                   <div class="ip-shot"><span class="ip-ui hl"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M12 8v8M8 12h8" /></svg>Sur l'écran d'accueil</span></div></div></li>
-                <li><div class="ip-st"><span>Touchez <b>Ajouter</b>. C'est fait !</span></div></li>
+                <li><div class="ip-st"><span>Le nom <b>Khatm al-Qur'an</b> est déjà écrit : touchez <b>Ajouter</b>. C'est fait !</span></div></li>
               </ol>
             ) : (
               <ol class="ip-steps">
@@ -138,7 +138,7 @@ export function InstallPage() {
             )}
             <div class="ip-done">
               <img src="icons/icon-192.png" alt="" />
-              <b>Ouvrez Khatm depuis son icône</b>
+              <b>Ouvrez Khatm al-Qur'an depuis son icône</b>
               <span>Choisissez votre rythme, autorisez les rappels : votre khatm commence. Bismillah !</span>
             </div>
           </div>
