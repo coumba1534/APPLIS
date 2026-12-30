@@ -500,6 +500,20 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     toast(`Marque-page posé : ${SURAHS[si - 1][1]}, verset ${n} (page ${pageOf(abs)})`);
   };
 
+  // Défilement : appui long sur un verset = marque-page (30/12/2026, à sa demande, comme en mode Page) ;
+  // avant, un simple toucher le posait, parfois sans le vouloir en faisant défiler.
+  const press = useRef<{ x: number; y: number; timer: number } | null>(null);
+  const pressEnd = () => { if (press.current) clearTimeout(press.current.timer); press.current = null; };
+  const pressStart = (e: PointerEvent, abs: number) => {
+    pressEnd();
+    if ((e.target as HTMLElement).closest('button')) return;
+    const p = { x: e.clientX, y: e.clientY, timer: 0 };
+    p.timer = window.setTimeout(() => { press.current = null; mark(abs); navigator.vibrate?.(15); }, 550);
+    press.current = p;
+  };
+  const pressMove = (e: PointerEvent) => { const p = press.current; if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) pressEnd(); };
+  useEffect(() => { window.addEventListener('scroll', pressEnd, { passive: true }); return () => window.removeEventListener('scroll', pressEnd); }, []);
+
   const go = (t: ReaderTarget) => { setTarget(t); window.scrollTo(0, 0); };
   const toPageOr = (t: ReaderTarget) => go(pageMode ? { mode: 'page', page: pageOf(versesOf(t)[0]) } : t);
   const setLayout = (l: 'scroll' | 'page') => {
@@ -524,7 +538,7 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
 
   /** Aller au marque-page, dans le mode de lecture en cours. */
   const goBookmark = () => {
-    if (!s.bookmark) { toast(pageMode ? 'Pas encore de marque-page : appui long sur un verset pour en poser un' : 'Pas encore de marque-page : touchez un verset pour en poser un'); return; }
+    if (!s.bookmark) { toast('Pas encore de marque-page : appui long sur un verset pour en poser un'); return; }
     openAt(absOf(s.bookmark.s, s.bookmark.n));
   };
   /** Ouvrir un verset précis, dans le mode de lecture en cours (marque-page). */
@@ -551,7 +565,8 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
       if (i === from) out.push(<div class="pagemark" key={`p${p}`}>Page {p}</div>);
       out.push(
         <div key={i} id={live ? `v${si}-${n}` : undefined} class={`verse ${i === markAbs ? 'marked' : ''}`} role="button" tabIndex={0} aria-label={`Sourate ${si}, verset ${n}`}
-          onClick={() => mark(i)} onKeyDown={(e) => { if (e.key === 'Enter') mark(i); }}>
+          onPointerDown={(e) => pressStart(e, i)} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}
+          onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.key === 'Enter') mark(i); }}>
           <span class="vh">
             <button class="vmore" aria-label={`Options du verset ${si}:${n}`} onClick={(e) => { e.stopPropagation(); setVerseMenu(i); }}>⋯</button>
           </span>

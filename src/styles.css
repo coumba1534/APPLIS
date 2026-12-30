@@ -236,7 +236,7 @@ select, input[type=time], input[type=date], input[type=text], textarea { border:
 .verse .fr { direction: ltr; text-align: left; color: var(--muted); font-size: var(--fs, 14px) }
 .verse .fr b { color: var(--saffron); font-size: 12px; margin-right: 4px }
 .verse.marked { background: var(--saffron-soft) }
-.verse { scroll-margin-top: calc(var(--top-h, 64px) + 104px) }
+.verse { scroll-margin-top: calc(var(--top-h, 64px) + 104px); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
 .immersive .verse { scroll-margin-top: 112px }
 .verse.flash { animation: flash 1.6s ease-out }
 @keyframes flash { from { background: color-mix(in srgb, var(--teal) 22%, transparent) } }
