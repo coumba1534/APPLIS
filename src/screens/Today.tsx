@@ -4,7 +4,7 @@ import type { Choice } from './NewKhatam';
 import { loadArabic, loadFrench } from '../data/quran';
 import { isAllah, isRabb } from '../data/divine';
 import { timeFor } from '../device';
-import { groupPaused, groupWaiting } from '../store';
+import { groupPaused, groupWaiting, rgroupWaiting } from '../store';
 import { prolongKhatam, endKhatamHere, manualPause, resumePausedKhatam, resumeAbs } from '../store';
 import { daysBetween, rewindTo } from '../store';
 import { useStore, update, currentDay, setDayDone, checkSessions, uncheckSession, setCatchPlan, startTrial, todayISO, formatDate, endDate, getTrack, isPaused, pauseEnd, ramadanActive, activeTrackId, addDays, UPTO_KEY } from '../store';
@@ -137,6 +137,12 @@ export function Today(props: Props) {
           <p>Le khatm du groupe est en pause pendant le Ramadan, pour tout le groupe. Il reprendra le {formatDate(addDays(ramadanEnd(), 1))}.</p>
         </div>
       ) : <GroupToday onGroup={props.onGroup} />)}
+      {s.rgroup && rgroupWaiting(s) && !s.ramadan && (
+        <button class="card today-shared ts-go" onClick={() => { wantGroupView('rgroup'); props.onGroup(); }}>
+          <div class="row"><span class="ts-lab">Groupe du Ramadan</span><span class="pill">{s.rgroup.name}</span></div>
+          <div class="ts-main"><div><b>Le groupe attend {s.rgroup.kind === 'guided' ? 'une 2e personne' : s.rgroup.gender === 'm' ? 'un 2e frère' : 'une 2e sœur'}</b><small>Votre khatm du Ramadan commencera à son arrivée : invitez vos proches</small></div><span class="ts-chev" aria-hidden="true">›</span></div>
+        </button>
+      )}
       {s.sgroup?.share && <SharedToday {...props} />}
       <InstallCard />
     </>
@@ -401,7 +407,7 @@ export function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id
           {!over && catchFolded ? (
             <button class="catch-sum" onClick={() => setCatchOpen(true)} aria-expanded="false">
               <span>
-                <b>Vous avez {behind} jour{behind > 1 ? 's' : ''} de retard</b>
+                <b>{isRamadan && s.rgroup ? `Votre khatm en groupe a ${behind} nuit${behind > 1 ? 's' : ''} de retard` : `Vous avez ${behind} jour${behind > 1 ? 's' : ''} de retard`}</b>
                 <small>{plan && goal
                   ? `Rattrapage sur ${plan.days} jours · jour ${daysBetween(plan.since, todayISO()) + 1} sur ${plan.days} · aujourd'hui jusqu'à la page ${goal.s.pageTo}`
                   : `Rattrapage aujourd'hui · reprise page ${next ? pageSpan(nextFrom!, next.s.b)[0] : ''}`}</small>
@@ -409,8 +415,10 @@ export function TrackCard({ id, openReader, onNewKhatam, onGroup }: Props & { id
               <span class="catch-edit">Modifier</span>
             </button>
           ) : (<>
-          <b class="dc-late-t">{over ? `${behind} jour${behind > 1 ? 's' : ''} encore à lire` : `${behind} jour${behind > 1 ? 's' : ''} de retard`}</b>
-          <p>{isRamadan && s.ramadan && s.ramadan.joinedOn > k.start && !over
+          <b class="dc-late-t">{over ? `${behind} jour${behind > 1 ? 's' : ''} encore à lire` : isRamadan && s.rgroup ? `Votre khatm en groupe a ${behind} nuit${behind > 1 ? 's' : ''} de retard` : `${behind} jour${behind > 1 ? 's' : ''} de retard`}</b>
+          <p>{isRamadan && s.rgroup && s.ramadan && s.ramadan.joinedOn > k.start && !over
+            ? `Le groupe « ${s.rgroup.name} » a commencé en cours de mois : les nuits déjà passées sont à rattraper d'ici le ${formatDate(ramadanEnd())}. Votre lecture reprend ${next ? pagesRange(nextFrom!, next.s.b).replace(/–.*/, '') : ''}, à la suite.`
+            : isRamadan && s.ramadan && s.ramadan.joinedOn > k.start && !over
             ? `Vous avez rejoint le khatm en cours de route. Votre lecture reprend ${next ? pagesRange(nextFrom!, next.s.b).replace(/–.*/, '') : ''}, à la suite, jusqu'au ${formatDate(ramadanEnd())}.`
             : `Pas de souci : on reprend ${next ? `page ${pageSpan(nextFrom!, next.s.b)[0]}` : ''}, là où vous vous êtes arrêté${s.gender === 'f' ? 'e' : ''}. On lit toujours à la suite.`}</p>
           {!over && (

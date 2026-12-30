@@ -494,7 +494,7 @@ async function sync() {
         const cur = getState()[slot];
         if (!cur || cur.id !== g.id) return;
         const role = info.adminUid === uid ? 'admin' : 'member';
-        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, memberCount: info.memberCount, baseStart: info.start, startAt: info.startAt, khatam: { ...cur.khatam, name: info.name, start: startFor(info.start, info.startAt), days: info.days }, share: shareOf(info, cur.share) } } as Partial<State>);
+        update({ [slot]: { ...cur, name: info.name, adminUid: info.adminUid, adminName: info.adminName, role, programmeId: info.programmeId, memberCount: info.memberCount, ...(slot === 'rgroup' && (info.memberCount ?? 0) >= 2 ? { paired: true } : {}), baseStart: info.start, startAt: info.startAt, khatam: { ...cur.khatam, name: info.name, start: startFor(info.start, info.startAt), days: info.days }, share: shareOf(info, cur.share) } } as Partial<State>);
       }));
       // Khatm partagé : les 30 juz, en direct ; on garde aussi ses propres juz sur le téléphone (rappels, Aujourd'hui).
       if (slot === 'sgroup') {

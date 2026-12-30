@@ -7,7 +7,7 @@ import { BackPage } from './EdgeBack';
 import { takeGroupView, openPlain } from '../follow';
 import { TrackCard } from './Today';
 import { useEffect, useState } from 'preact/hooks';
-import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, groupWaiting, requestKey, groupCrossesRamadan, groupEnd, GROUPS_PAUSE_IN_RAMADAN } from '../store';
+import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaused, groupWaiting, rgroupWaiting, requestKey, groupCrossesRamadan, groupEnd, GROUPS_PAUSE_IN_RAMADAN } from '../store';
 import type { Gender, GroupSlot } from '../store';
 import { BUILT_IN, programmeById } from '../data/programmes';
 import { dayLabel } from '../data/khatam';
@@ -264,6 +264,7 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
       )}
       </>)}
       {!isR && <p class="note gr-min">👥 <b>Il faut être au moins deux pour commencer.</b> Une fois le groupe créé, partagez son code à vos proches.</p>}
+      {isR && <p class="note gr-min">👥 <b>Il faut être au moins deux pour commencer.</b> Le khatm du groupe démarre à l'arrivée de la 2e personne ; si elle arrive après le 1er jour, les nuits passées seront à rattraper.</p>}
       <button class="btn" disabled={!valid || busy} onClick={submit}>{busy ? 'Création…' : kind === 'guided' ? 'Créer le groupe encadré' : 'Créer le groupe'}</button>
     </div>
     </BackPage>
@@ -462,11 +463,16 @@ function GroupView({ slot }: { slot: GroupSlot }) {
     ? `Assalamou alaykoum ! Faisons notre khatm du Ramadan ensemble avec « ${g.name} » : le Coran en entier en ${N} nuits, à partir du ${formatDate(ramadanStart())}.`
     : `Assalamou alaykoum ! Je lance un khatm du Coran avec « ${g.name} » : ${N} jours, à partir du ${formatDate(g.khatam.start)}.`, g.code);
 
-  const nextStep = !isR && isAdmin && alone && !ended;
+  const rWait = isR && slot === 'rgroup' && rgroupWaiting(s);
+  const nextStep = ((!isR && alone) || rWait) && isAdmin && !ended;
   return (
     <>
       {!isR && isAdmin && !g.welcomed && <CreatedHero slot={slot} sub={`Khatm de ${N} jours · à partir du ${formatDate(g.khatam.start)}`} />}
-      {nextStep && <NextStep slot={slot} code={g.code} onShare={share} note={waiting
+      {nextStep && <NextStep slot={slot} code={g.code} onShare={share} note={rWait
+        ? (day < 1
+          ? `Le khatm du groupe commencera le ${formatDate(ramadanStart())} si ${someone} vous a rejoint d'ici là, sinon le jour de son arrivée : les nuits déjà passées seront alors à rattraper.`
+          : `Le khatm du groupe commencera le jour où ${someone} vous rejoindra : les nuits déjà passées seront à rattraper. On peut rejoindre jusqu'à la 20e nuit.`)
+        : waiting
         ? `Le groupe commencera le jour où ${someone} le rejoindra, pour ${N} jours.`
         : `Le groupe commencera le ${formatDate(g.khatam.start)} si quelqu'un vous a rejoint d'ici là, sinon le jour de son arrivée.`} />}
       {isR ? <RamadanHead slot={slot} day={day} N={N} ended={ended} upToDate={upToDate} counted={counted} finished={live.stats.filter((x) => x.doneCount >= N).length} isAdmin={isAdmin} /> : (
@@ -521,7 +527,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
         <p class="pg-lab">{g.kind === 'guided' && !isAdmin ? `Section ${g.section === 'f' ? 'Sœurs' : 'Frères'}` : 'Le groupe'} · {shown.length} membre{shown.length > 1 ? 's' : ''}</p>
         {shown.length === 0 && <p class="note">{live.online ? 'Personne pour le moment. Partagez le code pour inviter.' : 'Chargement…'}</p>}
         {shown.map((m) => {
-          const st = status(m.done?.length ?? 0, waiting ? 0 : dayFor(m.uid), N, isR, m.done ?? []);
+          const st = rWait ? { cls: 'today', label: 'Attend une 2e personne' } : status(m.done?.length ?? 0, waiting ? 0 : dayFor(m.uid), N, isR, m.done ?? []);
           const nd = m.done?.length ?? 0;
           const me = m.uid === live.me;
           return (
@@ -530,7 +536,7 @@ function GroupView({ slot }: { slot: GroupSlot }) {
               <span>
                 <b>{m.name}{me ? ' (vous)' : ''}{m.role === 'admin' ? (g.kind === 'guided' ? ' · encadrant' : ' · admin') : ''}</b>
                 {isR
-                  ? <small>{day < 1 ? `Prêt${m.gender === 'f' ? 'e' : ''} pour le 1er jour` : `${nd}/${N} nuits lues`}</small>
+                  ? <small>{rWait ? 'Le groupe n\'a pas encore commencé' : day < 1 ? `Prêt${m.gender === 'f' ? 'e' : ''} pour le 1er jour` : `${nd}/${N} nuits lues`}</small>
                   : <small>{nd} jour{nd > 1 ? 's' : ''} lu{nd > 1 ? 's' : ''}</small>}
                 {!isR && <span class="mb"><i style={{ width: `${(nd / N) * 100}%` }} /></span>}
               </span>
@@ -693,6 +699,13 @@ function RamadanHead({ slot, day, N, ended, upToDate, counted, finished, isAdmin
           <Moon k={0} size={44} />
           <b>{day === 0 ? 'Demain' : `Dans ${1 - day} jours`}</b>
           <p>Le khatm commence le {formatDate(ramadanStart())}, in shaa Allah. L'accueil du Ramadan s'ouvrira au 1er jour pour préparer votre rythme.</p>
+        </div>
+      ) : rgroupWaiting(s) && slot === 'rgroup' ? (
+        <div class="nc-night">
+          <span><b>En attente</b>
+            <small>Le khatm du groupe commence dès qu'une 2e personne le rejoint. Nous sommes à la nuit {night}.</small>
+          </span>
+          <Moon k={0} size={44} />
         </div>
       ) : (
         <div class="nc-night">

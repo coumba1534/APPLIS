@@ -113,6 +113,8 @@ export interface GroupState {
   joinedOn: string;
   /** Nombre de membres (copie du groupe en ligne) : il faut être au moins 2 pour commencer (21/12/2026). */
   memberCount?: number;
+  /** Groupe du Ramadan : a déjà eu 2 membres (il a commencé ; s'il redevient seul, il continue). */
+  paired?: boolean;
   /**
    * Fuseaux horaires (29/12/2026) : date de début du groupe en ligne et moment où elle a été fixée à « aujourd'hui ».
    * `khatam.start` est la date de début vue d'ici : une sœur déjà au lendemain commence au jour 1 à sa propre date.
@@ -481,6 +483,12 @@ export const groupEnd = (start: string, days: number) => {
  * est arrivée mais personne n'a encore rejoint. Il commence le jour où la 2e personne est acceptée (`acceptRequest`).
  * Un groupe déjà commencé seul (avant cette règle, avec des parts lues) continue.
  */
+/** Groupe du Ramadan sans 2e membre : ce n'est pas encore un groupe, le khatm du Ramadan n'y démarre pas (30/12/2026, à sa demande). */
+export function rgroupWaiting(s: State = state) {
+  const g = s.rgroup;
+  return !!g && (g.memberCount ?? 2) < 2 && !g.paired;
+}
+
 export function groupWaiting(s: State = state) {
   const g = s.group;
   return !!g && g.purpose === 'reading' && !g.share && (g.memberCount ?? 2) < 2 && todayISO() >= g.khatam.start && !g.done.length;

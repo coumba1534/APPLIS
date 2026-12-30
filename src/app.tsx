@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { registerOpener, stopFollow } from './follow';
-import { useStore, currentDay, update, syncRamadanStart, closeRamadanIfOver, ramadanActive, isCurrentSeason, canJoinRamadan, joinRamadan } from './store';
+import { useStore, currentDay, update, syncRamadanStart, closeRamadanIfOver, ramadanActive, isCurrentSeason, canJoinRamadan, joinRamadan, rgroupWaiting } from './store';
 import { todayISO } from './dates';
-import { loadConfig, useConfig } from './config';
+import { loadConfig, useConfig, ramadanJoinOpen, ramadanStart } from './config';
 import { absOf, juzOf, pageOf } from './data/quran';
 import { portion } from './data/khatam';
-import { Toast, icons } from './ui';
+import { Toast, icons, toast } from './ui';
 import { Today, streak } from './screens/Today';
 import { Reader, ReaderTarget } from './screens/Reader';
 import { Programme } from './screens/Programme';
 import { Group, setPendingCode } from './screens/Group';
-import { startGroupSync, setNoticeHandler } from './group';
+import { startGroupSync, setNoticeHandler, leaveGroup } from './group';
 import { startPush } from './push';
 import { startBackup } from './backup';
 import type { Notice } from './group';
@@ -99,8 +99,19 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   // Dans un groupe du Ramadan, on fait le khatm du Ramadan : il démarre tout seul au 1er jour (puis l'accueil du Ramadan s'ouvre).
+  // Pas avant la 2e personne (30/12/2026) : seule, ce n'est pas encore un groupe ; arrivée plus tard, les nuits passées sont à rattraper.
   useEffect(() => {
-    if (s.rgroup && isCurrentSeason(s.rgroup.season) && canJoinRamadan(s)) joinRamadan();
+    if (s.rgroup && isCurrentSeason(s.rgroup.season) && !rgroupWaiting(s) && canJoinRamadan(s)) joinRamadan();
+  });
+  // Toujours seule après la 20e nuit (plus personne ne peut rejoindre) : le groupe est fermé, avec un mot doux.
+  const closing = useRef(false);
+  useEffect(() => {
+    const g = s.rgroup;
+    if (!g || closing.current || !rgroupWaiting(s) || g.role !== 'admin' || ramadanJoinOpen() || todayISO() < ramadanStart()) return;
+    closing.current = true;
+    leaveGroup('rgroup', []).then(
+      () => toast(`Personne n'a rejoint « ${g.name} » : le groupe est fermé.${s.ramadan ? ' Votre khatm du Ramadan continue.' : ''}`),
+      () => { closing.current = false; });
   });
   // Réglages à distance : à l'ouverture et chaque fois qu'on revient dans l'appli.
   useEffect(() => {
