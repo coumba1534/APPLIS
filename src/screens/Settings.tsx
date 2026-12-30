@@ -17,8 +17,7 @@ import { APP_NAME } from '../brand';
 import { TestTools } from './Reminders';
 import { GenderChoice } from './Profile';
 import { AccountForm } from './Account';
-import { emailVerified, resendVerification, resetPassword, ACCOUNT_ERRORS, lastSyncAt, syncInfo, forceSync } from '../backup';
-import { BUILD } from '../update';
+import { emailVerified, resendVerification, resetPassword, ACCOUNT_ERRORS, lastSyncAt } from '../backup';
 import { LogOutSheet, DeleteAccountSheet } from './AccountPage';
 import { streak, pagesRead } from './Today';
 
@@ -72,25 +71,6 @@ function syncLabel() {
   return `Synchronisée sur vos appareils · ${min < 1 ? "à l'instant" : `il y a ${min} min`}`;
 }
 
-/** État de la synchronisation de cet appareil + « Synchroniser maintenant » (30/12/2026, pour comprendre un souci). */
-function SyncRow() {
-  const [, tick] = useState(0);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 5000); return () => window.clearInterval(t); }, []);
-  const i = syncInfo();
-  const ago = (t: number) => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
-  return (
-    <div class="st-box pad st-sync">
-      <b>Synchronisation</b>
-      <p>{i.err ? `Souci : ${i.err}` : i.at ? `À jour · vérifiée ${ago(i.at)}` : 'Pas encore vérifiée sur cet appareil'}</p>
-      <small>Version {BUILD} · appareil {i.dev}{i.base ? ` · copie du ${ago(i.base)}` : ''}</small>
-      <button class="btn ghost wide" disabled={busy} onClick={async () => { setBusy(true); await forceSync(); setBusy(false); tick((x) => x + 1); toast(syncInfo().err ? 'La synchronisation n\'a pas pu se faire' : 'Synchronisé'); }}>
-        {busy ? 'Un instant…' : 'Synchroniser maintenant'}
-      </button>
-    </div>
-  );
-}
-
 /** Mon compte : prénom, e-mail (vérifiée ?), sœur/frère, mot de passe, se déconnecter, supprimer. */
 function AccountView() {
   const s = useStore();
@@ -107,7 +87,6 @@ function AccountView() {
         <b>{s.name || 'Mon compte'}</b>
         <small>{s.accountEmail ? syncLabel() : 'Pas encore de compte'}</small>
       </div>
-      {s.accountEmail && <SyncRow />}
       {s.accountEmail && verified === false && (
         <div class="st-verify" role="status">
           <span class="st-verify-ic" aria-hidden="true"><Icon k="mail" /></span>
