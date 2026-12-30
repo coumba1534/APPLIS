@@ -110,6 +110,19 @@ export const ramadanEnd = () => addDays(ramadanStart(), ramadanMonthDays() - 1);
 /** Jour de l'Aïd : le lendemain du dernier jour du Ramadan. */
 export const eidDate = () => addDays(ramadanEnd(), 1);
 
+/** Dernier jour pour commencer le khatm du Ramadan, seul ou en groupe : la 20e nuit (30/12/2026, à sa demande :
+ * au 28e jour, il faudrait lire presque tout le Coran en 2 jours). Celles qui ont déjà commencé continuent jusqu'au bout. */
+export const RAMADAN_JOIN_LAST_DAY = 20;
+export const ramadanJoinLast = () => addDays(ramadanStart(), RAMADAN_JOIN_LAST_DAY - 1);
+export const ramadanJoinOpen = (today = todayISO()) => today <= ramadanJoinLast();
+/** À partir du 5e jour (à sa demande), l'effort pour finir avant l'Aïd si l'on commence aujourd'hui. */
+export function ramadanLatePace(today = todayISO()): string | null {
+  const day = daysBetween(ramadanStart(), today) + 1;
+  if (day < 5 || today > ramadanEnd()) return null;
+  const left = daysBetween(today, ramadanEnd()) + 1;
+  return `Il reste ${left} jours avant l'Aïd : il faudra lire environ ${Math.ceil(604 / left)} pages par jour pour terminer.`;
+}
+
 /** Jours restants avant le Ramadan (négatif ou nul une fois commencé). */
 export const daysToRamadan = (today = todayISO()) => daysBetween(today, ramadanStart());
 

@@ -8,7 +8,7 @@ import type { Ext } from './data/khatam';
 import { TOTAL_VERSES } from './data/quran';
 import type { CustomSession } from './data/programmes';
 import { addDays, daysBetween, todayISO } from './dates';
-import { ramadanStart, ramadanName, ramadanEnd, ramadanTest, setRamadanTest, daysToRamadan, RAMADAN_KHATAM_DAYS } from './config';
+import { ramadanStart, ramadanName, ramadanEnd, ramadanTest, setRamadanTest, daysToRamadan, RAMADAN_KHATAM_DAYS, ramadanJoinOpen } from './config';
 
 /**
  * Rattrapage d'un jour manqué : la portion de ce jour est lue en `parts` morceaux égaux,
@@ -885,9 +885,10 @@ export function activeTrackId(s: State = state): TrackId | null {
 /** Khatam du Ramadan de cette année déjà terminé (on ne le propose plus). */
 export const ramadanDoneThisYear = (s: State = state) => s.history.some((h) => h.id === currentRamadanId() && h.status === 'done');
 
-/** On peut rejoindre le khatam du Ramadan seulement une fois le mois commencé, et jusqu'à son dernier jour. */
+/** On peut rejoindre le khatam du Ramadan seulement une fois le mois commencé, et jusqu'à la 20e nuit
+ * (`ramadanJoinOpen`) ; dans un groupe du Ramadan (rejoint à temps), il démarre jusqu'au dernier jour. */
 export const canJoinRamadan = (s: State = state) =>
-  !s.ramadan && !ramadanDoneThisYear(s) && daysToRamadan() <= 0 && todayISO() <= ramadanEnd();
+  !s.ramadan && !ramadanDoneThisYear(s) && daysToRamadan() <= 0 && todayISO() <= ramadanEnd() && (!!s.rgroup || ramadanJoinOpen());
 
 /** Rejoint (ou recommence à zéro) le khatam du Ramadan : les jours déjà passés sont à rattraper. */
 export function joinRamadan() {

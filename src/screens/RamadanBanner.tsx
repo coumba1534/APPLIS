@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useStore, update, formatDate, joinRamadan, hasActiveKhatam, canJoinRamadan, ramadanDoneThisYear } from '../store';
-import { daysToRamadan, ramadanStart, ramadanVisible, ramadanName, ramadanEnd, useConfig } from '../config';
+import { daysToRamadan, ramadanStart, ramadanVisible, ramadanName, ramadanEnd, useConfig, ramadanLatePace, RAMADAN_JOIN_LAST_DAY } from '../config';
 import { toast } from '../ui';
 import { addDays } from '../store';
 import { ramadanGroupsOpen, RAMADAN_GROUPS_DAYS_BEFORE } from '../group';
@@ -38,7 +38,7 @@ export function RamadanBanner({ always = false }: { always?: boolean }) {
           <small>{n > 1 ? `Il commence dans ${n} jours, le ${formatDate(start)}, selon l'annonce de la lune.`
             : n === 1 ? `Il commence demain, in shaa Allah.`
             : restart ? `Vous pouvez le recommencer au jour 1 : les jours déjà passés seront à rattraper.`
-            : `${ramadanName()} a commencé : il n'est pas trop tard pour le rejoindre.`}</small>
+            : `${ramadanName()} a commencé : on peut le rejoindre jusqu'à la ${RAMADAN_JOIN_LAST_DAY}e nuit.`}</small>
         </div>
       </div>
       <p>{before
@@ -50,7 +50,7 @@ export function RamadanBanner({ always = false }: { always?: boolean }) {
         <div class="confirm">
           <p>{restart ? 'Recommencer' : 'Rejoindre'} le khatm du {ramadanName()} ?
             {personal ? ` Votre khatm personnel « ${personal.name} » sera mis en pause pendant le Ramadan, puis reprendra le lendemain, là où vous l'aurez laissé.` : ''}
-            {n < 0 ? ` Les jours déjà passés seront à rattraper, jusqu'au ${formatDate(ramadanEnd())}.` : ''}</p>
+            {ramadanLatePace() ? ` ${ramadanLatePace()}` : n < 0 ? ` Les jours déjà passés seront à rattraper, jusqu'au ${formatDate(ramadanEnd())}.` : ''}</p>
           <div class="actions-row">
             <button class="btn" onClick={() => { joinRamadan(); setAsking(false); toast('Bienvenue dans le khatm du Ramadan, bismillah !'); }}>{restart ? 'Recommencer' : 'Rejoindre'}</button>
             <button class="ghost" onClick={() => setAsking(false)}>Annuler</button>

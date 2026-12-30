@@ -15,7 +15,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { getState, update, subscribe, todayISO, addDays, formatDate, requestKey, slotOf , GROUPS_PAUSE_IN_RAMADAN } from './store';
 import type { Gender, GroupState, GroupSlot, State, SharedInfo } from './store';
 import { currentRamadanId, isCurrentSeason } from './store';
-import { ramadanStart, ramadanEnd, RAMADAN_KHATAM_DAYS } from './config';
+import { ramadanStart, ramadanEnd, RAMADAN_KHATAM_DAYS, ramadanJoinOpen } from './config';
 import { myTz, isoAtTz } from './dates';
 import { pushGroupMessage, linkPushToAccount } from './push';
 
@@ -115,6 +115,9 @@ function localGroup(info: GroupInfo, role: 'admin' | 'member', section: Gender, 
 /** Les groupes du Ramadan s'ouvrent 3 jours avant le 1er jour, et jusqu'au dernier jour du mois. */
 export const RAMADAN_GROUPS_DAYS_BEFORE = 3;
 /** Le mois de Ramadan est en cours : les groupes de lecture sont en pause, on ne peut ni en créer ni en rejoindre. */
+/** Créer ou rejoindre un groupe du Ramadan : de l'ouverture jusqu'à la 20e nuit. */
+export const ramadanGroupsJoinable = (today = todayISO()) => ramadanGroupsOpen(today) && ramadanJoinOpen(today);
+export const RAMADAN_CLOSED_MSG = "Les groupes du Ramadan ne sont plus ouverts : on peut les créer ou les rejoindre jusqu'à la 20e nuit.";
 export const inRamadanMonth = (today = todayISO()) => today >= ramadanStart() && today <= ramadanEnd();
 export const ramadanGroupsOpen = (today = todayISO()) => today >= addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE) && today <= ramadanEnd();
 /** Pendant le Ramadan (dès l'ouverture des groupes du Ramadan), 2 groupes au plus, demandes en attente comprises (28/12/2026, à sa demande). */
@@ -131,6 +134,7 @@ export async function createGroup(p: { name: string; kind: 'classic' | 'guided';
   const s = getState();
   if (!s.gender) throw new Error('genre');
   if (ramadanLimit(s)) throw new Error(RAMADAN_LIMIT_MSG);
+  if (p.purpose === 'ramadan' && !ramadanGroupsJoinable()) throw new Error(RAMADAN_CLOSED_MSG);
   const { db, fs, uid } = await fb();
   const ref = fs.doc(fs.collection(db, 'groups'));
   let code = '';
@@ -182,6 +186,7 @@ export function joinBlock(info: GroupInfo, gender: Gender | null, s: State = get
   if (ramadanLimit(s)) return RAMADAN_LIMIT_MSG;
   if (info.purpose === 'reading' && GROUPS_PAUSE_IN_RAMADAN && inRamadanMonth()) return `Pendant le Ramadan, seuls les groupes du Ramadan (29 jours) sont possibles. Vous pourrez rejoindre ce groupe après l'Aïd, à partir du ${formatDate(addDays(ramadanEnd(), 1))}, in shaa Allah.`;
   if (info.purpose === 'ramadan' && !ramadanGroupsOpen()) return `Les groupes du Ramadan s'ouvrent le ${formatDate(addDays(ramadanStart(), -RAMADAN_GROUPS_DAYS_BEFORE))}, in shaa Allah.`;
+  if (info.purpose === 'ramadan' && !ramadanGroupsJoinable() && isCurrentSeason(info.season)) return RAMADAN_CLOSED_MSG;
   if (info.purpose === 'ramadan' && !isCurrentSeason(info.season)) return info.season.endsWith('-essai') ? "Ce groupe a été créé avec les outils de test : simulez aussi un Ramadan sur ce téléphone (Réglages, roue dentée en haut à droite) pour le rejoindre." : 'Ce groupe était pour un Ramadan précédent.';
   if (info.kind === 'classic' && info.gender && info.gender !== gender)
     return info.gender === 'f' ? 'Ce groupe est réservé aux sœurs.' : 'Ce groupe est réservé aux frères.';

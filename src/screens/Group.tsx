@@ -11,7 +11,7 @@ import { useStore, currentDay, endDate, formatDate, todayISO, addDays, groupPaus
 import type { Gender, GroupSlot } from '../store';
 import { BUILT_IN, programmeById } from '../data/programmes';
 import { dayLabel } from '../data/khatam';
-import { ramadanEnd, ramadanStart, ramadanName, daysToRamadan, ramadanVisible, RAMADAN_KHATAM_DAYS } from '../config';
+import { ramadanEnd, ramadanStart, ramadanName, daysToRamadan, ramadanVisible, RAMADAN_KHATAM_DAYS, ramadanLatePace } from '../config';
 import { daysBetween } from '../store';
 import { Moon, Stars, StarBurst } from './RamadanArt';
 import { APP_NAME } from '../brand';
@@ -21,7 +21,7 @@ import { GenderChoice } from './Profile';
 import { update } from '../store';
 import {
   createGroup, findGroup, requestJoin, cancelRequest, acceptRequest, refuseRequest, removeMember, leaveGroup,
-  joinBlock, cleanCode, useLive, MAX_MEMBERS, ramadanGroupsOpen, inRamadanMonth, ramadanLimit, RAMADAN_LIMIT_MSG, RAMADAN_GROUPS_DAYS_BEFORE,
+  joinBlock, cleanCode, useLive, MAX_MEMBERS, ramadanGroupsOpen, inRamadanMonth, ramadanLimit, RAMADAN_LIMIT_MSG, RAMADAN_GROUPS_DAYS_BEFORE, ramadanGroupsJoinable, RAMADAN_CLOSED_MSG,
 } from '../group';
 import type { GroupInfo, Member } from '../group';
 import { SharedView } from './Shared';
@@ -94,7 +94,7 @@ export function Group() {
   const reading = s.group ? <GroupView slot="group" /> : s.groupRequest ? <Pending slot="group" /> : <ReadingHome onMode={setMode} />;
   const shared = s.sgroup ? <SharedView /> : <Pending slot="sgroup" />;
   // Annonce du Ramadan (ou demande en attente) tant qu'on n'est pas dans un groupe du Ramadan.
-  const ramadanBlock = !s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : ramadanLimit(s) ? <LimitCard ramadan /> : (ramadanGroupsOpen() || ramadanVisible()) && <RamadanIntro onMode={setMode} />);
+  const ramadanBlock = !s.rgroup && (s.rgroupRequest ? <Pending slot="rgroup" /> : ramadanLimit(s) ? <LimitCard ramadan /> : (ramadanGroupsOpen() ? ramadanGroupsJoinable() : ramadanVisible()) && <RamadanIntro onMode={setMode} />);
   // Pastilles des groupes en haut (18/12/2026, maquette https://claude.ai/artifact/8XHqGUbNjAtyiiJoAdqjja) :
   // une par groupe (ce sont les onglets quand il y en a plusieurs), plus « + Créer un … » pour l'autre type
   // (remplace les cartes « Groupe de lecture » / « Khatm partagé » qui étaient tout en bas).
@@ -203,7 +203,7 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
       onCreated(info.share ? 'sgroup' : info.purpose === 'ramadan' ? 'rgroup' : 'group'); // le formulaire se ferme : on arrive dans le groupe
     } catch (e) {
       console.error('Création du groupe', e);
-      toast((e as Error)?.message === RAMADAN_LIMIT_MSG ? RAMADAN_LIMIT_MSG : failMsg(e, 'Créer un groupe', "Le groupe n'a pas pu être créé. Vérifiez la connexion et réessayez."));
+      toast([RAMADAN_LIMIT_MSG, RAMADAN_CLOSED_MSG].includes((e as Error)?.message) ? (e as Error).message : failMsg(e, 'Créer un groupe', "Le groupe n'a pas pu être créé. Vérifiez la connexion et réessayez."));
     } finally { setBusy(false); }
   };
   const title = isR ? (kind === 'guided' ? 'Groupe du Ramadan encadré' : 'Créer un groupe du Ramadan') : kind === 'guided' ? 'Créer un groupe encadré' : forced ? 'Créer un khatm partagé' : 'Créer un groupe';
@@ -212,7 +212,7 @@ function CreateForm({ kind, purpose, share: forced, onCancel, onCreated }: { kin
     <div class="card">
       <p class="note">{kind === 'guided'
         ? `Vous en serez l'encadrant. Une section Sœurs et une section Frères : chaque auditeur est placé dans la sienne. ${MAX_MEMBERS.guided} membres au plus.`
-        : `Vous en serez l'administrat${s.gender === 'f' ? 'rice' : 'eur'}. Groupe de ${sectionWord(s.gender!)}, ${MAX_MEMBERS.classic} membres au plus.`}</p>
+        : `Vous en serez l'administrat${s.gender === 'f' ? 'rice' : 'eur'}. Groupe de ${sectionWord(s.gender!)}, ${MAX_MEMBERS.classic} membres au plus.`}{isR && ramadanLatePace() ? ' ' + ramadanLatePace() : ''}</p>
       <label class="field">Nom du groupe
         <input type="text" value={name} maxLength={40} placeholder={kind === 'guided' ? (isR ? 'Ex. Cours du samedi · Ramadan' : 'Ex. Cours du samedi') : (isR ? 'Ex. Famille Diallo · Ramadan' : 'Ex. Famille Diallo')} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
       </label>
@@ -337,7 +337,7 @@ function JoinForm({ onCancel, onSent }: { onCancel: () => void; onSent: (slot: G
           <p class="note">{info.share
             ? `Khatm partagé : les 30 juz répartis entre les membres, ${info.days} jour${info.days > 1 ? 's' : ''} pour lire une fois les juz pris.${info.startedOn ? ' Déjà commencé.' : ''}`
             : info.purpose === 'ramadan'
-            ? `Groupe du Ramadan · khatm du ${ramadanName()} : ${RAMADAN_KHATAM_DAYS} jours à partir du ${formatDate(ramadanStart())}, chacun à son rythme.`
+            ? `Groupe du Ramadan · khatm du ${ramadanName()} : ${RAMADAN_KHATAM_DAYS} jours à partir du ${formatDate(ramadanStart())}, chacun à son rythme.${ramadanLatePace() ? ' ' + ramadanLatePace() : ''}`
             : `Khatm de ${info.days} jours, à partir du ${formatDate(info.start)}.`}</p>
           {block ? <p class="block-msg">{block}</p> : (
             <>
@@ -664,6 +664,7 @@ function RamadanIntro({ onMode }: { onMode: (m: Mode) => void }) {
         <span class="nc-moon"><Moon k={started ? Math.min(ramadanDay() / RAMADAN_KHATAM_DAYS, 1) : 0.08} size={40} /></span>
         <h3>{started ? `${ramadanName()} : le khatm se fait aussi ensemble` : n === 1 ? `${ramadanName()} commence demain, in shaa Allah` : `${ramadanName()} commence dans ${n} jours`}</h3>
         <p>Faites votre khatm du Ramadan seul{s.gender === 'f' ? 'e' : ''} ou en groupe : chacun lit le Coran en entier en {RAMADAN_KHATAM_DAYS} nuits, et vous vous encouragez. Groupe de {sectionWord(s.gender!)}.{s.group ? ' Votre groupe de lecture continue en même temps.' : ''}</p>
+        {ramadanLatePace() && <p class="note">{ramadanLatePace()} On peut créer ou rejoindre un groupe du Ramadan jusqu'à la 20e nuit.</p>}
         <button class="rw-btn wide" onClick={() => onMode({ form: 'create', purpose: 'ramadan' })}>Créer un groupe du Ramadan</button>
         <button class="nc-ghost" onClick={() => onMode({ form: 'join', purpose: 'ramadan' })}>Rejoindre un groupe du Ramadan</button>
         <button class="nc-ghost" onClick={() => onMode({ form: 'guided', purpose: 'ramadan' })}>{s.gender === 'f' ? 'Oustaza' : 'Oustaz'} : créer un groupe encadré</button>
