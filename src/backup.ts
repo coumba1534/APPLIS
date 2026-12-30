@@ -14,27 +14,162 @@ const STATE_KEY = 'khatam-entre-soeurs';
 let last = '';
 let timer: number | undefined;
 
+// ---- Suivre l'appareil le plus récent (30/12/2026, à sa demande) ----
+// Avant : chaque appareil envoyait sa copie à chaque ouverture et ne lisait jamais celle des autres ; un vieux
+// téléphone rouvert remplaçait la sauvegarde par une lecture ancienne. Maintenant chaque appareil retient la
+// version en ligne sur laquelle il s'appuie (`khatm-sync` : heure de la version + copie de l'état d'alors).
+// À l'ouverture et au retour dans l'appli : version en ligne plus récente, faite ailleurs → on la reprend si rien
+// n'a changé ici, sinon on demande laquelle garder (`SyncConflict`). Un appareil n'écrase jamais une version plus
+// récente que la sienne. La copie en ligne porte `_dev`, l'appareil qui l'a écrite (rien à changer dans les règles).
+const SYNC_KEY = 'khatm-sync';
+const DEV_KEY = 'khatm-appareil';
+const REBASE_KEY = 'khatm-sync-rebase';
+type Meta = { at: number; base: string };
+function myDev() {
+  try {
+    let d = localStorage.getItem(DEV_KEY);
+    if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem(DEV_KEY, d); }
+    return d;
+  } catch { return 'x'; }
+}
+const readMeta = (): Meta | null => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); } catch { return null; } };
+const writeMeta = (m: Meta) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); } catch { /* */ } };
+const devOf = (json: string): string | undefined => { try { return JSON.parse(json)._dev; } catch { return undefined; } };
+const stripDev = (json: string) => { try { const o = JSON.parse(json); delete o._dev; return JSON.stringify(o); } catch { return json; } };
+const atOf = (d: Record<string, unknown>) => (d.at as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+/** Ce qui compte vraiment (lecture, khatms, réglages) : sans la place dans Lire, les bulles vues, ni ce que les
+ *  groupes recopient depuis le serveur ; sinon un simple coup d'œil passerait pour un changement. */
+const VOLATILE = ['_dev', 'lastTab', 'readerTarget', 'readerAbs', 'focusHintSeen', 'gestureHintSeen', 'shown', 'notified', 'followAsk', 'hideRamadanBanner', 'accountEmail'];
+function core(json: string) {
+  try {
+    const o = JSON.parse(json);
+    for (const k of VOLATILE) delete o[k];
+    for (const k of ['group', 'rgroup', 'sgroup']) {
+      const g = o[k];
+      if (g) o[k] = { id: g.id, done: g.done, sessions: g.sessions, catchPlan: g.catchPlan, myProgramme: g.myProgramme };
+    }
+    return JSON.stringify(o);
+  } catch { return json; }
+}
+
+/** Deux versions ont changé chacune de leur côté : la personne choisit (feuille dans app.tsx). */
+export interface SyncConflict { at: number; cloud: string }
+let conflict: SyncConflict | null = null;
+const conflictListeners = new Set<(c: SyncConflict | null) => void>();
+export function onSyncConflict(f: (c: SyncConflict | null) => void) { conflictListeners.add(f); f(conflict); return () => { conflictListeners.delete(f); }; }
+function setConflict(c: SyncConflict | null) { conflict = c; for (const f of conflictListeners) f(c); }
+
+/** Prend la version en ligne : elle remplace celle de ce téléphone, puis l'appli se rouvre. */
+function adopt(cloud: string, at: number) {
+  try {
+    const st = JSON.parse(cloud);
+    delete st._dev;
+    st.accountEmail = getState().accountEmail ?? st.accountEmail;
+    const plain = JSON.stringify(st);
+    localStorage.setItem(STATE_KEY, plain);
+    writeMeta({ at, base: plain });
+    localStorage.setItem(REBASE_KEY, '1');
+  } catch { return; }
+  location.reload();
+}
+export function takeOther() { if (conflict) adopt(conflict.cloud, conflict.at); }
+export function keepMine() {
+  if (!conflict) return;
+  writeMeta({ at: conflict.at, base: readMeta()?.base ?? '' });
+  setConflict(null);
+  last = '';
+  void save();
+}
+/** « Plus tard » (feuille fermée) : on garde la question pour la prochaine ouverture, sans rien envoyer d'ici là. */
+let postponed = false;
+export function postponeConflict() { postponed = true; setConflict(null); }
+
+let checking = false;
+/** Compare avec la version en ligne (ouverture, retour dans l'appli, retour du réseau). */
+export async function checkSync(): Promise<void> {
+  const s = getState();
+  if (!s.onboarded || !s.accountEmail || checking || postponed) return;
+  checking = true;
+  try {
+    const { db, fs, auth, uid } = await fb();
+    if (!auth.currentUser?.email) return;
+    const snap = await fs.getDocFromServer(fs.doc(db, 'accounts', uid));
+    if (!snap.exists()) return;
+    const d = snap.data();
+    const at = atOf(d);
+    const cloud = String(d.state);
+    const dev = devOf(cloud);
+    const meta = readMeta();
+    const local = JSON.stringify(getState());
+    if (meta && at <= meta.at) return; // rien de plus récent en ligne
+    if (dev === myDev() || core(cloud) === core(local)) { writeMeta({ at, base: stripDev(cloud) }); return; }
+    if (!meta) {
+      // Premier passage avec cette version : une copie écrite par une ancienne version ne dit pas d'où elle vient ;
+      // comme avant, ce téléphone fait foi. Écrite par un autre appareil à jour : on demande.
+      if (!dev) { writeMeta({ at, base: local }); return; }
+      setConflict({ at, cloud });
+      return;
+    }
+    if (core(local) === core(meta.base)) { adopt(cloud, at); return; }
+    setConflict({ at, cloud });
+    retries = 0;
+  } catch {
+    // Hors connexion, ou réseau qui revient à peine (Firestore se croit encore hors ligne) : on réessaie un peu plus tard.
+    if (retries < 4) { retries++; window.setTimeout(() => void checkSync(), 6000 * retries); }
+  } finally { checking = false; }
+}
+let retries = 0;
+
 /** Envoie la progression ; vrai si elle est bien enregistrée en ligne (ou déjà à jour). */
 async function save(): Promise<boolean> {
   const s = getState();
-  if (!s.onboarded || !s.accountEmail) return false;
+  if (!s.onboarded || !s.accountEmail || conflict || postponed) return false;
   try {
     const { db, fs, auth, uid } = await fb();
     if (!auth.currentUser?.email) return false; // pas encore de compte (sécurité)
-    const payload = JSON.stringify(getState());
+    const plain = JSON.stringify(getState());
+    const payload = JSON.stringify({ ...getState(), _dev: myDev() });
     if (payload === last) return true;
-    await fs.setDoc(fs.doc(db, 'accounts', uid), { state: payload, at: fs.serverTimestamp() });
+    // Rien changé depuis la version en ligne (simple ouverture, ou version reprise d'un autre appareil) : on
+    // n'envoie rien, sinon cet appareil passerait pour « le plus récent » sans rien avoir fait.
+    const meta0 = readMeta();
+    if (meta0 && core(plain) === core(meta0.base)) { last = payload; return true; }
+    const ref = fs.doc(db, 'accounts', uid);
+    const res = await fs.runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (snap.exists()) {
+        const d = snap.data();
+        const dev = devOf(String(d.state));
+        const meta = readMeta();
+        // Jamais par-dessus une version plus récente écrite par un autre appareil.
+        if (dev !== myDev() && (meta ? atOf(d) > meta.at : !!dev)) return 'newer';
+      }
+      tx.set(ref, { state: payload, at: fs.serverTimestamp() });
+      return 'ok';
+    });
+    if (res === 'newer') { void checkSync(); return false; }
     last = payload;
+    try {
+      const back = await fs.getDocFromServer(ref);
+      if (back.exists()) writeMeta({ at: atOf(back.data()), base: plain });
+    } catch { /* l'heure sera reprise à la prochaine vérification (copie écrite par cet appareil) */ }
     return true;
   } catch { return false; /* hors connexion : on réessaiera au prochain changement */ }
 }
 
 /** Sauvegarde quelques secondes après chaque série de changements. */
 export function startBackup() {
+  // Juste après avoir repris la version d'un autre appareil : la référence est l'état tel que l'appli l'a relu.
+  try { if (localStorage.getItem(REBASE_KEY)) { localStorage.removeItem(REBASE_KEY); const m = readMeta(); if (m) writeMeta({ ...m, base: JSON.stringify(getState()) }); } } catch { /* */ }
   const plan = (delay: number) => { window.clearTimeout(timer); timer = window.setTimeout(() => void save(), delay); };
   subscribe(() => plan(5000));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void save(); });
-  plan(4000);
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); void save(); return; }
+    if (Date.now() - hiddenAt > 10_000) void checkSync();
+  });
+  window.addEventListener('online', () => void checkSync());
+  void checkSync().then(() => plan(1500));
 }
 
 const authMod = () => import('firebase/auth');
@@ -110,7 +245,10 @@ export async function logIn(email: string, password: string): Promise<'ok' | 'vi
     const snap = await fs.getDoc(fs.doc(db, 'accounts', cred.user.uid));
     if (!snap.exists()) { update({ accountEmail: email }); return 'vide'; }
     const state = { ...JSON.parse(snap.data().state as string), accountEmail: email };
+    delete state._dev;
     localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    writeMeta({ at: atOf(snap.data()), base: JSON.stringify(state) });
+    localStorage.setItem(REBASE_KEY, '1');
     location.reload();
     return 'ok';
   } catch (e) {

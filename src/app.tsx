@@ -34,6 +34,7 @@ import { Settings } from './screens/Settings';
 import { BigSheet } from './screens/BigSheet';
 import { Reinstall } from './screens/Reinstall';
 import { FollowAskSheet } from './screens/FollowAsk';
+import { SyncConflictSheet } from './screens/SyncConflict';
 import { createPortal } from 'preact/compat';
 
 type Tab = 'today' | 'read' | 'plan' | 'group';
@@ -207,6 +208,7 @@ export function App() {
           document.body,
         )}
         {!welcome && <Reinstall />}
+        {s.onboarded && !welcome && <SyncConflictSheet />}
         {s.onboarded && !welcome && tab !== 'read' && <FollowAskSheet />}
         {tab === 'today' && <Today openReader={openReader} onNewKhatam={openNew} onGroup={() => { setTab('group'); window.scrollTo(0, 0); }} />}
         {tab === 'read' && <Reader target={target} setTarget={setTarget} onTitle={setReaderTitle} start={start} />}
