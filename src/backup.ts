@@ -8,6 +8,7 @@ import { getState, update, subscribe, requestKey, reloadState } from './store';
 import type { GroupSlot } from './store';
 import { fb, lives, leaveGroup, cancelRequest, wakeNetwork } from './group';
 import { disablePush, PUSH_URL } from './push';
+import { autoReport } from './report';
 
 const STATE_KEY = 'khatam-entre-soeurs';
 
@@ -144,19 +145,28 @@ export async function checkSync(): Promise<void> {
       new Promise<never>((_, no) => window.setTimeout(() => no(new Error('délai')), 10_000)),
     ]);
     retries = 0;
-    syncedAt = Date.now();
+    syncedAt = Date.now(); syncErr = '';
     if (!snap.exists()) return;
     const d = snap.data();
     receive(String(d.state), atOf(d));
-  } catch {
+  } catch (e) {
+    syncFail('synchro-lecture', e);
     // Hors connexion, ou réseau qui revient à peine : on réessaie un peu plus tard.
     if (retries < 4) { retries++; window.setTimeout(() => void checkSync(), 6000 * retries); }
   } finally { checking = false; }
 }
 
-/** Dernière fois que la version en ligne a été vue (affiché dans Réglages › Mon compte). */
+/** Dernière fois que la version en ligne a été vue, et dernier souci (affichés dans Réglages › Mon compte). */
 let syncedAt = 0;
+let syncErr = '';
 export const lastSyncAt = () => syncedAt;
+export const syncInfo = () => ({ at: syncedAt, err: syncErr, dev: myDev(), base: readMeta()?.at ?? 0 });
+const syncCode = (e: unknown) => (e as { code?: string })?.code || (e as Error)?.message || String(e);
+/** Un souci de synchronisation qui n'est pas un simple manque de réseau est signalé tout seul (une fois par jour). */
+function syncFail(action: string, e: unknown) {
+  syncErr = syncCode(e).slice(0, 80);
+  if (navigator.onLine && !/délai|unavailable|offline|network/i.test(syncErr)) autoReport(action, e);
+}
 let listening: (() => void) | null = null;
 const stopListening = () => { try { listening?.(); } catch { /* */ } listening = null; };
 /** Écoute la copie en ligne en direct tant que l'appli est ouverte. */
@@ -171,7 +181,7 @@ async function listen() {
       syncedAt = Date.now();
       const d = snap.data();
       receive(String(d.state), atOf(d));
-    }, () => { listening = null; });
+    }, (e) => { listening = null; syncFail('synchro-direct', e); });
   } catch { /* hors connexion : checkSync au retour du réseau */ }
 }
 
@@ -213,11 +223,15 @@ async function save(): Promise<boolean> {
       if (back.exists()) { const m = readMeta(); const at = atOf(back.data()); if (!m || at >= m.at) writeMeta({ at, base: plain }); }
     } catch { /* l'heure sera reprise à la prochaine vérification (copie écrite par cet appareil) */ }
     return true;
-  } catch { plan(20_000); return false; /* hors connexion ou connexion figée : on réessaie dans 20 s */ }
+  } catch (e) { syncFail('synchro-envoi', e); plan(20_000); return false; /* hors connexion ou connexion figée : on réessaie dans 20 s */ }
   finally { saving = false; }
 }
 
 const plan = (delay: number) => { window.clearTimeout(timer); timer = window.setTimeout(() => void save(), delay); };
+
+/** « Synchroniser maintenant » (Réglages › Mon compte). */
+let syncNow: () => Promise<void> = async () => { await checkSync(); };
+export const forceSync = () => syncNow();
 
 /** Sauvegarde peu après chaque changement, et écoute les autres appareils. */
 export function startBackup() {
@@ -233,7 +247,7 @@ export function startBackup() {
   });
   // Retour dans l'appli : sur iPhone la connexion en direct est souvent figée ; on la relance, on se réabonne et
   // on va chercher la version en ligne nous-mêmes.
-  const wake = async () => {
+  const wake = syncNow = async () => {
     await wakeNetwork();
     stopListening();
     void listen();

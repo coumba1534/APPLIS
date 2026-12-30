@@ -1647,3 +1647,9 @@ body > .bs-backdrop { z-index: 20 }
 .sync-opt b { font: 700 14px var(--body); color: var(--ink) }
 .sync-opt span { font-size: 14px; color: var(--muted) }
 .sync-cf .note { margin: 0; text-align: center }
+
+/* Réglages › Mon compte : état de la synchronisation (30/12/2026) */
+.st-sync { display: grid; gap: 6px; margin-bottom: 12px }
+.st-sync p { margin: 0; font-size: 14px }
+.st-sync small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere }
+.st-sync .btn { margin-top: 6px }
