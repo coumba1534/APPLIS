@@ -40,6 +40,7 @@ export default {
       if (path === '/unsubscribe') return json(await unsubscribe(env, body));
       if (path === '/test') return json(await testPush(env, body));
       if (path === '/mail') return json(await mail(env, body, req.headers.get('CF-Connecting-IP') || ''));
+      if (path === '/report') return json(await report(env, body));
       // Envoie tout de suite les rappels arrivés à l'heure (le même travail que le réveil de chaque minute).
       if (path === '/tick') { const n = await sendDue(env); return json({ ok: true, sent: n }); }
       return json({ error: 'route' }, 404);
@@ -410,7 +411,7 @@ async function allowMail(env, email, ip) {
   const now = Date.now(), hour = now - 3600e3, day = now - 86400e3;
   await env.DB.prepare('DELETE FROM maillog WHERE at < ?1').bind(day).run();
   const h = b64u(await crypto.subtle.digest('SHA-256', enc.encode(email))).slice(0, 22); // l'adresse n'est pas gardée en clair
-  const rules = [['e:' + h, 3, hour], ['ip:' + ip.slice(0, 45), 10, hour], ['all', 90, day]];
+  const rules = [['e:' + h, 3, hour], ['ip:' + ip.slice(0, 45), 10, hour], ['all', 75, day]];
   for (const [k, max, since] of rules) {
     const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM maillog WHERE k = ?1 AND at > ?2').bind(k, since).first();
     if (row && row.n >= max) return false;
@@ -475,6 +476,66 @@ async function mail(env, b, ip) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: FROM, to: [email], reply_to: REPLY_TO, subject: m.subject, html: m.html, text: m.text }),
+  });
+  if (!r.ok) throw new Error('envoi ' + r.status);
+  return { ok: true };
+}
+
+// ---- Un e-mail à l'équipe pour chaque signalement (30/12/2026, à sa demande : « tout, à chaque fois ») ----
+// L'appli écrit le signalement dans Firestore (`reports`), puis l'envoie ici avec son jeton de connexion.
+// Limites : 1 e-mail par signalement, 10 par compte et 22 en tout par jour (Resend gratuit : 100 par jour,
+// les e-mails du compte en gardent 75).
+const REPORT_TO = REPLY_TO;
+
+async function allowReport(env, uid, id) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS maillog (at INTEGER, k TEXT)').run();
+  const now = Date.now(), day = now - 86400e3;
+  await env.DB.prepare('DELETE FROM maillog WHERE at < ?1').bind(day).run();
+  if (await env.DB.prepare('SELECT 1 FROM maillog WHERE k = ?1').bind('rid:' + id).first()) return false;
+  const rules = [['ru:' + uid.slice(0, 64), 10], ['rall', 22]];
+  for (const [k, max] of rules) {
+    const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM maillog WHERE k = ?1 AND at > ?2').bind(k, day).first();
+    if (row && row.n >= max) return false;
+  }
+  await env.DB.batch([...rules.map(([k]) => k), 'rid:' + id].map((k) => env.DB.prepare('INSERT INTO maillog (at, k) VALUES (?1, ?2)').bind(now, k)));
+  return true;
+}
+
+export function reportMail(b, c) {
+  const text = clip(b.text, 3000).trim();
+  const auto = text.startsWith('[Rapport automatique]');
+  const name = clip(b.name, 60).replace(/[\r\n]/g, ' ').trim() || '(sans prénom)';
+  const email = c.email || clip(b.email, 200);
+  const subject = auto ? clip(text.replace(/^\[Rapport automatique\]\s*/, 'Rapport automatique · '), 120).replace(/[\r\n]/g, ' ')
+    : `Signalement de ${name} · ${clip(text.replace(/\s+/g, ' '), 60)}`;
+  let info = clip(b.info, 6000);
+  try { info = JSON.stringify(JSON.parse(info), null, 2); } catch { /* tel quel */ }
+  const rows = [['Prénom', name], ['Compte', email || '(pas de compte)'], ['Version', clip(b.version, 40)], ['Onglet', clip(b.screen, 30)],
+    ['Téléphone', clip(b.device, 400)], ['Code du signalement', clip(b.id, 64)]];
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body style="margin:0;padding:20px;background:#EFE7D6;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<div style="max-width:620px;margin:auto;background:#FBF7EE;border:1px solid #E2D5BA;border-radius:18px;padding:24px">
+<p style="margin:0 0 6px;font-size:13px;font-weight:700;color:${auto ? '#9A7A2E' : '#1F5C52'};text-transform:uppercase;letter-spacing:.04em">${auto ? 'Rapport automatique' : 'Problème signalé'}</p>
+<div style="margin:0 0 18px;padding:14px 16px;background:#fff;border-radius:12px;border:1px solid #E2D5BA;font-size:16px;line-height:1.5;color:#173A33;white-space:pre-wrap">${esc(text)}</div>
+<table cellpadding="0" cellspacing="0" style="width:100%;font-size:13.5px;color:#3E5650">${rows.map(([k, v]) => `<tr><td style="padding:4px 10px 4px 0;vertical-align:top;color:#5E6F69;white-space:nowrap">${k}</td><td style="padding:4px 0;word-break:break-word">${esc(v)}</td></tr>`).join('')}</table>
+<p style="margin:16px 0 6px;font-size:13px;color:#5E6F69">État de l'appli</p>
+<pre style="margin:0;padding:12px;background:#F3EDE0;border-radius:10px;font-size:12px;line-height:1.4;white-space:pre-wrap;word-break:break-word;color:#3E5650">${esc(info)}</pre>
+${email && !auto ? '<p style="margin:16px 0 0;font-size:13px;color:#5E6F69">Répondez à cet e-mail pour lui écrire.</p>' : ''}
+</div></body></html>`;
+  const plain = `${auto ? 'Rapport automatique' : 'Problème signalé'}\n\n${text}\n\n${rows.map(([k, v]) => `${k} : ${v}`).join('\n')}\n\nÉtat de l'appli :\n${info}\n`;
+  return { subject, html, text: plain, replyTo: email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : REPLY_TO };
+}
+
+async function report(env, b) {
+  if (!env.RESEND_KEY) throw new Error('config');
+  const c = await verifyFirebase(b.token);
+  const id = String(b.id || '');
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id) || typeof b.text !== 'string' || b.text.trim().length < 3) throw new Error('signalement');
+  if (b.uid && b.uid !== c.uid) throw new Error('refusé');
+  if (!(await allowReport(env, c.uid, id))) return { ok: false, error: 'trop' };
+  const m = reportMail(b, c);
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: FROM, to: [REPORT_TO], reply_to: m.replyTo, subject: m.subject, html: m.html, text: m.text }),
   });
   if (!r.ok) throw new Error('envoi ' + r.status);
   return { ok: true };

@@ -5,6 +5,19 @@ import { fb } from './group';
 import { getState, currentDay, isPaused } from './store';
 import { BUILD } from './update';
 import { isStandalone } from './device';
+import { PUSH_URL } from './push';
+
+// Un e-mail à l'équipe pour chaque signalement, rapports automatiques compris (30/12/2026, à sa demande :
+// « tout, à chaque fois »). Envoyé par le programme des notifications (push/worker.js, /report), sans attendre ;
+// s'il échoue, le signalement reste dans Firestore (`reports`).
+async function mailReport(id: string, doc: Record<string, string>) {
+  try {
+    const { auth } = await fb();
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) return;
+    await fetch(PUSH_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, id, ...doc }) });
+  } catch { /* jamais bloquant */ }
+}
 
 /** Résumé de l'état utile pour comprendre un problème (pas de données personnelles en plus du prénom et de l'e-mail). */
 function summary() {
@@ -26,11 +39,13 @@ export async function sendReport(text: string): Promise<void> {
   const s = getState();
   const send = (async () => {
     const { db, fs, uid } = await fb();
-    await fs.addDoc(fs.collection(db, 'reports'), {
+    const doc = {
       uid, name: (s.name || '').slice(0, 60), email: (s.accountEmail || '').slice(0, 200),
       text: text.trim().slice(0, 3000), version: BUILD, device: navigator.userAgent.slice(0, 400),
-      screen: document.documentElement.dataset.tab || '', info: summary(), at: fs.serverTimestamp(),
-    });
+      screen: document.documentElement.dataset.tab || '', info: summary(),
+    };
+    const ref = await fs.addDoc(fs.collection(db, 'reports'), { ...doc, at: fs.serverTimestamp() });
+    void mailReport(ref.id, doc);
   })();
   const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('offline')), 15000));
   await Promise.race([send, timeout]);
