@@ -24,7 +24,6 @@ export const SCRIPTS = [
 const SIZES = [18, 20, 23, 26, 29, 32, 36, 40, 44];
 /** Tailles du français (17/12/2026 : réglable à part, curseur de la fenêtre « Aa »). */
 const FR_SIZES = [12, 14, 16, 18, 20];
-const nearestLevel = (size: number) => SIZES.reduce((best, v, i) => (Math.abs(v - size) < Math.abs(SIZES[best] - size) ? i : best), 0);
 
 export type ReaderTarget = { mode: 'juz'; juz: number } | { mode: 'sura'; sura: number } | { mode: 'page'; page: number };
 
@@ -470,7 +469,6 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
     if (!pageMode && anchor.current && ('french' in p || 'size' in p || 'spacing' in p || 'script' in p || 'frSize' in p)) restore.current = { ...anchor.current };
     update({ reader: { ...prefs, ...p } });
   };
-  const level = nearestLevel(prefs.size);
   const toggleFocus = () => {
     const on = !focusMode;
     // L'écran entier passe en focus en même temps que le mushaf (sinon, pendant une image, la page est
@@ -682,10 +680,12 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
         const theme = prefs.paper ? 'papier' : isDark() ? 'sombre' : 'clair';
         const setLook = (t: 'clair' | 'papier' | 'sombre') => { setTheme(t === 'sombre' ? 'dark' : 'light'); setPrefs({ paper: t === 'papier' }); };
         const spacing = prefs.spacing ?? script.spacing ?? 2.1;
-        const frLevel = FR_SIZES.indexOf(prefs.frSize ?? 14);
-        const dLevel = draft.size !== undefined ? nearestLevel(draft.size) : level;
-        const dFrLevel = draft.frSize !== undefined ? FR_SIZES.indexOf(draft.frSize) : frLevel;
-        const pct = (v: number, max: number) => ({ '--v': `${(v / max) * 100}%` });
+        // Curseurs continus (31/12/2026, à sa demande : « ça bouge d'un point après un autre ») : la taille suit le doigt.
+        const AR_MIN = SIZES[0], AR_MAX = SIZES[SIZES.length - 1], FR_MIN = FR_SIZES[0], FR_MAX = FR_SIZES[FR_SIZES.length - 1];
+        const dSize = draft.size ?? prefs.size;
+        const dFr = draft.frSize ?? prefs.frSize ?? 14;
+        const pct = (v: number, min: number, max: number) => ({ '--v': `${((v - min) / (max - min)) * 100}%` });
+        const num = (e: Event) => Number((e.target as HTMLInputElement).value);
         const prevAr = ar && ar.kind === textKind ? ar.data[93][4] : null;
         return (
           <BigSheet compact label="Réglages de lecture" onClose={() => { commitDraft(); setPanel(false); }}>
@@ -719,9 +719,9 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
                   </div></div>
                   <div><h3 class="aa-lbl">Taille de l'arabe</h3><div class="aa-range">
                     <span class="s" aria-hidden="true">ع</span>
-                    <input type="range" min={0} max={SIZES.length - 1} value={dLevel} style={pct(dLevel, SIZES.length - 1)} aria-label="Taille de l'arabe"
-                      onInput={(e) => setDraft({ ...draft, size: SIZES[Number((e.target as HTMLInputElement).value)] })}
-                      onChange={(e) => { setPrefs({ size: SIZES[Number((e.target as HTMLInputElement).value)] }); setDraft(({ size: _, ...d }) => d); }} />
+                    <input type="range" min={AR_MIN} max={AR_MAX} step={0.5} value={dSize} style={pct(dSize, AR_MIN, AR_MAX)} aria-label="Taille de l'arabe"
+                      onInput={(e) => setDraft({ ...draft, size: num(e) })}
+                      onChange={(e) => { setPrefs({ size: num(e) }); setDraft(({ size: _, ...d }) => d); }} />
                     <span class="l" aria-hidden="true">ع</span>
                   </div></div>
                   <div class="aa-grp">
@@ -730,9 +730,9 @@ function Measurer({ sizes, near, lastScroll, render, onMeasured }: {
                     {prefs.french && (
                       <div class="aa-range">
                         <span class="s fr" aria-hidden="true">A</span>
-                        <input type="range" min={0} max={FR_SIZES.length - 1} value={dFrLevel} style={pct(dFrLevel, FR_SIZES.length - 1)} aria-label="Taille du français"
-                          onInput={(e) => setDraft({ ...draft, frSize: FR_SIZES[Number((e.target as HTMLInputElement).value)] })}
-                          onChange={(e) => { setPrefs({ frSize: FR_SIZES[Number((e.target as HTMLInputElement).value)] }); setDraft(({ frSize: _, ...d }) => d); }} />
+                        <input type="range" min={FR_MIN} max={FR_MAX} step={0.25} value={dFr} style={pct(dFr, FR_MIN, FR_MAX)} aria-label="Taille du français"
+                          onInput={(e) => setDraft({ ...draft, frSize: num(e) })}
+                          onChange={(e) => { setPrefs({ frSize: num(e) }); setDraft(({ frSize: _, ...d }) => d); }} />
                         <span class="l fr" aria-hidden="true">A</span>
                       </div>
                     )}

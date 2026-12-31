@@ -94,6 +94,7 @@ PWA (Vite + Preact + TypeScript), hors connexion grâce au service worker (`publ
 - Gardé : marque-page et « Aa » en simples icônes, plus de trait sous l'en-tête ; Défilement : versets sans cartes, trait fin, ⋯ discret, numéro en or devant la traduction, ruban doré à droite du verset du marque-page ; mode Page : sans cadre (sauf Papier), deux flèches (`.marr`) au lieu de « Suivante / Précédente ».
 - **Refusé par elle (v109)** : le fil « Part du jour » sous l'en-tête (retiré, avec `todayPart`) ; le nouvel « Aller à » (ancienne fenêtre remise) ; l'en-tête sans pastille (flèche trop discrète : **pastille verte avec médaille et ⌄ remise**, on doit voir que c'est là qu'on change de sourate).
 - « Aa » (v109) : curseurs de taille fluides (pendant le glissement seul l'aperçu change, `draft` ; la lecture change en lâchant), un curseur ne ferme plus la feuille, et `BigSheet` se ferme plus facilement (90 px ou geste vif de 30 px, animation 0,18 s) — vaut pour toutes les grandes feuilles.
+- **Curseurs de taille continus (31/12/2026, à sa demande, v164 : « ça bouge d'un point après un autre »)** : plus de crans (9 pour l'arabe, 5 pour le français), la taille suit le doigt (arabe 18 à 44 px par 0,5, français 12 à 20 px par 0,25) ; toujours appliquée à la lecture en lâchant. Test : `scratchpad/aa/f/t.mjs`.
 - Tests : `scratchpad/lire/t2.mjs`, `aa/t/test.mjs`.
 
 ## Programme : confirmations en feuille (17/12/2026, à sa demande, v108)
