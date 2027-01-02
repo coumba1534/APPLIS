@@ -72,7 +72,7 @@ async function subscribe(env, b) {
 
 async function schedule(env, b) {
   if (!isId(b.id)) throw new Error('id');
-  const sub = await env.DB.prepare('SELECT id FROM subs WHERE id = ?1').bind(b.id).first();
+  const sub = await env.DB.prepare('SELECT id, uid FROM subs WHERE id = ?1').bind(b.id).first();
   if (!sub) return { ok: false, error: 'unknown' };
   const now = Date.now();
   const items = (Array.isArray(b.items) ? b.items : [])
@@ -83,6 +83,13 @@ async function schedule(env, b) {
   for (const x of items) {
     stmts.push(env.DB.prepare('INSERT OR IGNORE INTO items (sub, at, title, body, tag) VALUES (?1, ?2, ?3, ?4, ?5)')
       .bind(b.id, Math.round(x.at), clip(x.title, 80), clip(x.body, 200), clip(x.tag, 80)));
+  }
+  // Même compte sur plusieurs appareils (02/01/2027, signalé : rappels reçus khatm en pause) : la lecture est
+  // synchronisée, donc les rappels aussi. Un appareil pas rouvert depuis un changement (pause, séance cochée
+  // ailleurs) gardait sa vieille liste ; la dernière liste envoyée vaut maintenant pour tous les appareils du compte.
+  if (sub.uid) {
+    stmts.push(env.DB.prepare('DELETE FROM items WHERE at > ?3 AND sub IN (SELECT id FROM subs WHERE uid = ?1 AND id <> ?2)').bind(sub.uid, b.id, now));
+    stmts.push(env.DB.prepare('INSERT OR IGNORE INTO items (sub, at, title, body, tag) SELECT s.id, i.at, i.title, i.body, i.tag FROM items i JOIN subs s ON s.uid = ?1 AND s.id <> ?2 WHERE i.sub = ?2 AND i.at > ?3').bind(sub.uid, b.id, now));
   }
   await env.DB.batch(stmts);
   return { ok: true, count: items.length };
